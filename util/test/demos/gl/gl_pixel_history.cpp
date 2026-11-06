@@ -63,6 +63,9 @@ layout(location = 0) INTERP in COL_TYPE inCol;
 #if COLOR == 1
 layout(location = 0, index = 0) out COL_TYPE Color;
 #endif
+#ifdef DUAL_SRC
+layout(location = 0, index = 1) out COL_TYPE Color1;
+#endif
 
 void main()
 {
@@ -72,6 +75,10 @@ void main()
     discard;
 #if COLOR == 1
 	Color = inCol + COL_TYPE(0, 0, 0, ProcessColor(vec4(ALPHA_ADD)).x);
+#endif
+#ifdef DUAL_SRC
+	Color = inCol;
+	Color1 = vec4(1.0f, 0.5f, 0.25f, 0.75f);
 #endif
 }
 
@@ -150,6 +157,8 @@ void main()
     GLuint sampleMask;
     GLuint colorMask;
 
+    bool blendEnable;
+
     void set() const
     {
       glSampleMaski(0, sampleMask);
@@ -172,6 +181,12 @@ void main()
       glStencilFuncSeparate(GL_FRONT, stencilFunc, stencilRef, stencilMask);
       glCullFace(cullMode);
       glColorMask(colorMask & 0x1, colorMask & 0x2, colorMask & 0x4, colorMask & 0x8);
+
+      if(blendEnable)
+        glEnable(GL_BLEND);
+      else
+        glDisable(GL_BLEND);
+      glBlendFuncSeparate(GL_ONE, GL_SRC1_COLOR, GL_ONE, GL_SRC1_ALPHA);
     }
   };
 
@@ -208,6 +223,7 @@ void main()
     GLStateSetup cullFrontState;
     GLStateSetup depthBoundsState;
     GLStateSetup sampleColourState;
+    GLStateSetup dualSourceState;
   };
 
   std::vector<GLTestBatch> batches;
@@ -434,6 +450,7 @@ vec4 ProcessColor(vec4 col)
     stateInfo.sampleMask = ~0U;
     stateInfo.colorMask = 0xf;
     stateInfo.depthBounds = false;
+    stateInfo.blendEnable = false;
 
     batch.depthWriteState = stateInfo;
 
@@ -495,6 +512,15 @@ vec4 ProcessColor(vec4 col)
     stateInfo.stencilFunc = GL_GREATER;
     batch.basicState = stateInfo;
     stateInfo.stencilTest = GL_FALSE;
+
+    if(!batch.uint && colourFormat != GL_NONE)
+    {
+      stateInfo.blendEnable = true;
+      batch.dualSourceState = stateInfo;
+      batch.dualSourceState.program =
+          MakeProgram(common + defines + vertex, common + defines + "#define DUAL_SRC 1\n" + pixel);
+      stateInfo.blendEnable = false;
+    }
 
     {
       GLStateSetup maskStateInfo = stateInfo;
@@ -629,6 +655,13 @@ vec4 ProcessColor(vec4 col)
     setMarker("Sample Colouring");
     b.sampleColourState.set();
     RunDraw(PixelHistory::SampleColour);
+
+    if(b.dualSourceState.program || b.dualSourceState.pipeline)
+    {
+      setMarker("Dual Source Blending");
+      b.dualSourceState.set();
+      RunDraw(PixelHistory::DualSource);
+    }
 
     setMarker("Depth Equal Fail");
     b.depthEqualState.set();

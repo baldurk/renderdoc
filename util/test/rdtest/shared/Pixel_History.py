@@ -149,6 +149,7 @@ class Pixel_History(rdtest.TestCase):
             'stencil_test_failed': lambda x: x.stencilTestFailed,
             'shader_discarded': lambda x: x.shaderDiscarded,
             'shader_out_col': lambda x: self.value_func(x.shaderOut.col),
+            'dual_src_col': lambda x: [self.value_func(x.shaderOut.col), self.value_func(x.dualSourceColor.col)],
             'shader_out_depth': lambda x: x.shaderOut.depth,
             'pre_mod_col': lambda x: self.value_func(x.preMod.col),
             'post_mod_col': lambda x: roundToInf(self.value_func(x.postMod.col)),
@@ -203,6 +204,7 @@ class Pixel_History(rdtest.TestCase):
             self.fetch_property['pre_mod_col'] = None
             self.fetch_property['post_mod_col'] = None
             self.fetch_property['shader_out_col'] = None
+            self.fetch_property['dual_src_col'] = None
             self.fetch_property['pre_mod_depth'] = None
             self.fetch_property['shader_out_depth'] = None
             self.fetch_property['post_mod_depth'] = None
@@ -686,6 +688,30 @@ class Pixel_History(rdtest.TestCase):
 
             sub.sample = 0
 
+        # dual source blending test should be present as long as we have a
+        # colour output and aren't int
+        if self.has_colour and self.comp != rd.CompType.UInt and self.comp != rd.CompType.SInt:
+            rdtest.log.print("Testing Dual Source Blending")
+            test_marker = self.find_action("Dual Source Blending", base_eid)
+            assert test_marker is not None
+            self.set_event(test_marker.nextAction.eventId, True)
+            x, y = self.relative_xy(330, 40)
+            rdtest.log.print(f"Testing pixel {x}, {y}")
+            events = [
+                {
+                    'event_name': 'Begin RenderPass',
+                    'passed': True
+                },
+                {
+                    'event_name': 'Dual Source Blending',
+                    'passed': True,
+                    'primitive_id': 0,
+                    'dual_src_col': [fmt_adjusted(0.25, 0.5, 0.75, 0.1), fmt_adjusted(1.0, 0.5, 0.25, 0.75)],
+                },
+            ]
+            with self.pixel_history(tex, x, y, sub, comp) as history:
+                self.check_events(events, history.modifs)
+
         rdtest.log.print("Testing depth-equal testing")
         test_marker = self.find_action("Depth Equal Pass", base_eid)
         self.set_event(test_marker.nextAction.eventId, True)
@@ -945,6 +971,11 @@ class Pixel_History(rdtest.TestCase):
                 if prop_name == 'shader_out_depth':
                     # reasonable F32 epsilon close to 1.0
                     epsilon = 6.0e-8
+
+                # if we're just testing normal shader_out_col, we shouldn't get
+                # any dual source color
+                if prop_name == 'shader_out_col':
+                    assert not m.dualSourceColor.IsValid()
 
                 if not rdtest.value_compare(actual, expected, eps=epsilon):
                     self.error(

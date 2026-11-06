@@ -422,6 +422,7 @@ extern draw DepthEqualPass32;
 extern draw ColourMask;
 extern draw OverflowingDraw;
 extern draw PerFragDiscard;
+extern draw DualSource;
 };
 
 namespace TextureZoo

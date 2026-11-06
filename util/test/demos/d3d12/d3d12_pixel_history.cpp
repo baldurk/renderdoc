@@ -45,6 +45,9 @@ void main(float4 pos : SV_POSITION, COL_TYPE col : COLOR0
 #if COLOR == 1
   , out COL_TYPE outCol : SV_Target0
 #endif
+#ifdef DUAL_SRC
+  , out COL_TYPE outCol1 : SV_Target1
+#endif
   )
 {
   if (pos.x < DISCARD_X+1 && pos.x > DISCARD_X)
@@ -52,7 +55,11 @@ void main(float4 pos : SV_POSITION, COL_TYPE col : COLOR0
   if (col.x > 10000 && col.y > 10000 && col.z > 10000)
     discard;
 #if COLOR == 1
-	outCol = col + COL_TYPE(0, 0, 0, ProcessColor((ALPHA_ADD).xxxx).x);
+  outCol = col + COL_TYPE(0, 0, 0, ProcessColor((ALPHA_ADD).xxxx).x);
+#endif
+#ifdef DUAL_SRC
+  outCol = col;
+  outCol1 = float4(1.0f, 0.5f, 0.25f, 0.75f);
 #endif
 }
 
@@ -147,6 +154,7 @@ void main()
     ID3D12PipelineStatePtr cullFrontPipe;
     ID3D12PipelineStatePtr depthBoundsPipe;
     ID3D12PipelineStatePtr sampleColourPipe;
+    ID3D12PipelineStatePtr dualSourcePipe;
   };
 
   std::vector<D3D12TestBatch> batches;
@@ -275,10 +283,17 @@ float4 ProcessColor(float4 col)
     ID3DBlobPtr psBlob = Compile(defines + pixel, "main", ("ps_" + sm_suffix).c_str());
     ID3DBlobPtr psMsaaBlob = Compile(defines + mspixel, "main", ("ps_" + sm_suffix).c_str());
 
-    ID3DBlobPtr nooutpsBlob;
+    ID3DBlobPtr nooutpsBlob, dualPSBlob;
 
     if(colourFormat != DXGI_FORMAT_UNKNOWN)
     {
+      if(!batch.uint)
+      {
+        defines += "#define DUAL_SRC 1\n";
+        dualPSBlob = Compile(defines + pixel, "main", ("ps_" + sm_suffix).c_str());
+        defines += "#undef DUAL_SRC\n";
+      }
+
       defines += "#undef COLOR\n#define COLOR 0\n";
       nooutpsBlob = Compile(defines + pixel, "main", ("ps_" + sm_suffix).c_str());
 
@@ -314,8 +329,12 @@ float4 ProcessColor(float4 col)
 
     batch.depthFormat = depthStencilFormat;
 
+    bool hasDepth = false;
+
     if(depthStencilFormat != DXGI_FORMAT_UNKNOWN)
     {
+      hasDepth = true;
+
       // can't create 2D views of 3D with depth images, so we just use a normal 2D array image
       if(depth > 1)
       {
@@ -361,7 +380,7 @@ float4 ProcessColor(float4 col)
     pipeInfo.GraphicsDesc.RasterizerState.DepthClipEnable = TRUE;
     pipeInfo.GraphicsDesc.RasterizerState.CullMode = D3D12_CULL_MODE_BACK;
 
-    pipeInfo.GraphicsDesc.DepthStencilState.DepthEnable = TRUE;
+    pipeInfo.GraphicsDesc.DepthStencilState.DepthEnable = hasDepth;
     pipeInfo.GraphicsDesc.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_ALWAYS;
     pipeInfo.GraphicsDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
     pipeInfo.GraphicsDesc.DepthStencilState.StencilEnable = FALSE;
@@ -371,6 +390,13 @@ float4 ProcessColor(float4 col)
     pipeInfo.GraphicsDesc.DepthStencilState.StencilWriteMask = 0xff;
     pipeInfo.GraphicsDesc.DepthStencilState.BackFace =
         pipeInfo.GraphicsDesc.DepthStencilState.FrontFace;
+
+    pipeInfo.GraphicsDesc.BlendState.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+    pipeInfo.GraphicsDesc.BlendState.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
+    pipeInfo.GraphicsDesc.BlendState.RenderTarget[0].SrcBlend = D3D12_BLEND_ONE;
+    pipeInfo.GraphicsDesc.BlendState.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
+    pipeInfo.GraphicsDesc.BlendState.RenderTarget[0].DestBlend = D3D12_BLEND_SRC1_COLOR;
+    pipeInfo.GraphicsDesc.BlendState.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_SRC1_ALPHA;
 
     {
       const D3D12_DEPTH_STENCIL_DESC &depthState = pipeInfo.GraphicsDesc.DepthStencilState;
@@ -406,6 +432,15 @@ float4 ProcessColor(float4 col)
     setName(batch.depthWritePipe, batch.name + " depthWritePipe");
 
     {
+      D3D12PSOCreator dualSourcePipePipeInfo = pipeInfo;
+      dualSourcePipePipeInfo.GraphicsDesc.BlendState.RenderTarget[0].BlendEnable = TRUE;
+      dualSourcePipePipeInfo.PS(dualPSBlob);
+
+      batch.dualSourcePipe = dualSourcePipePipeInfo;
+      setName(batch.dualSourcePipe, batch.name + " dualSourcePipe");
+    }
+
+    {
       D3D12PSOCreator depthEqualPipeInfo = pipeInfo;
       depthEqualPipeInfo.GraphicsDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
       depthEqualPipeInfo.GraphicsDesc.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_EQUAL;
@@ -419,7 +454,7 @@ float4 ProcessColor(float4 col)
       scissorStencilPipes.GraphicsDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
       scissorStencilPipes.GraphicsDesc.DepthStencilState.DepthEnable = FALSE;
 
-      scissorStencilPipes.GraphicsDesc.DepthStencilState.StencilEnable = TRUE;
+      scissorStencilPipes.GraphicsDesc.DepthStencilState.StencilEnable = hasDepth;
 
       batch.scissorPipe = scissorStencilPipes;
       setName(batch.scissorPipe, batch.name + " scissorPipe");
@@ -444,7 +479,7 @@ float4 ProcessColor(float4 col)
                                        (void **)&batch.depthPipe));
     setName(batch.depthPipe, batch.name + " depthPipe");
 
-    pipeInfo.GraphicsDesc.DepthStencilState.StencilEnable = TRUE;
+    pipeInfo.GraphicsDesc.DepthStencilState.StencilEnable = hasDepth;
     batch.stencilWritePipe = pipeInfo;
     setName(batch.stencilWritePipe, batch.name + " stencilWritePipe");
 
@@ -455,7 +490,7 @@ float4 ProcessColor(float4 col)
     {
       D3D12_SHADER_BYTECODE PS = pipeInfo.GraphicsDesc.PS;
       pipeInfo.GraphicsDesc.PS = {};
-      pipeInfo.GraphicsDesc.DepthStencilState.StencilEnable = TRUE;
+      pipeInfo.GraphicsDesc.DepthStencilState.StencilEnable = hasDepth;
       batch.noPsPipe = pipeInfo;
       setName(batch.noPsPipe, batch.name + " noPsPipe");
       pipeInfo.GraphicsDesc.PS = PS;
@@ -465,13 +500,13 @@ float4 ProcessColor(float4 col)
     {
       D3D12_SHADER_BYTECODE PS = pipeInfo.GraphicsDesc.PS;
       pipeInfo.PS(nooutpsBlob);
-      pipeInfo.GraphicsDesc.DepthStencilState.StencilEnable = TRUE;
+      pipeInfo.GraphicsDesc.DepthStencilState.StencilEnable = hasDepth;
       batch.noOutPipe = pipeInfo;
       setName(batch.noOutPipe, batch.name + " noOutPipe");
       pipeInfo.GraphicsDesc.PS = PS;
     }
 
-    pipeInfo.GraphicsDesc.DepthStencilState.StencilEnable = TRUE;
+    pipeInfo.GraphicsDesc.DepthStencilState.StencilEnable = hasDepth;
     pipeInfo.GraphicsDesc.DepthStencilState.FrontFace.StencilFunc = D3D12_COMPARISON_FUNC_GREATER;
     batch.basicPipe = pipeInfo;
     setName(batch.basicPipe, batch.name + " basicPipe");
@@ -627,6 +662,13 @@ float4 ProcessColor(float4 col)
     setMarker(cmd, "Sample Colouring");
     cmd->SetPipelineState(b.sampleColourPipe);
     RunDraw(cmd, PixelHistory::SampleColour);
+
+    if(b.dualSourcePipe)
+    {
+      setMarker(cmd, "Dual Source Blending");
+      cmd->SetPipelineState(b.dualSourcePipe);
+      RunDraw(cmd, PixelHistory::DualSource);
+    }
 
     setMarker(cmd, "Depth Equal Fail");
     cmd->SetPipelineState(b.depthEqualPipe);

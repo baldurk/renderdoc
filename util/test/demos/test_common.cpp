@@ -653,6 +653,7 @@ draw DepthEqualPass32;
 draw ColourMask;
 draw OverflowingDraw;
 draw PerFragDiscard;
+draw DualSource;
 
 void init()
 {
@@ -856,6 +857,13 @@ void init()
       {Vec3f(-0.7f, -0.2f, 0.33f), Vec4f(-1.0f, -1.0f, -1.0f, 1.0f), Vec2f(0.0f, 1.0f)},
       {Vec3f(-0.8f, 0.0f, 0.33f), Vec4f(-1.0f, -1.0f, -1.0f, 1.0f), Vec2f(1.0f, 0.0f)},
       {Vec3f(-0.6f, 0.0f, 0.33f), Vec4f(-1.0f, -1.0f, -1.0f, 1.0f), Vec2f(0.0f, 0.0f)},
+  });
+
+  // dual source colour blending
+  DualSource = makeDraw({
+      {Vec3f(0.6f, 0.7f, 0.3f), Vec4f(0.25f, 0.5f, 0.75f, 0.1f), Vec2f(0.0f, 0.0f)},
+      {Vec3f(0.7f, 0.9f, 0.5f), Vec4f(0.25f, 0.5f, 0.75f, 0.1f), Vec2f(0.0f, 1.0f)},
+      {Vec3f(0.8f, 0.7f, 0.7f), Vec4f(0.25f, 0.5f, 0.75f, 0.1f), Vec2f(1.0f, 0.0f)},
   });
 };
 

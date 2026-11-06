@@ -45,6 +45,9 @@ void main(float4 pos : SV_POSITION, COL_TYPE col : COLOR0
 #if COLOR == 1
   , out COL_TYPE outCol : SV_Target0
 #endif
+#ifdef DUAL_SRC
+  , out COL_TYPE outCol1 : SV_Target1
+#endif
   )
 {
   if (pos.x < DISCARD_X+1 && pos.x > DISCARD_X)
@@ -52,7 +55,11 @@ void main(float4 pos : SV_POSITION, COL_TYPE col : COLOR0
   if (col.x > 10000 && col.y > 10000 && col.z > 10000)
     discard;
 #if COLOR == 1
-	outCol = col + COL_TYPE(0, 0, 0, ProcessColor((ALPHA_ADD).xxxx).x);
+  outCol = col + COL_TYPE(0, 0, 0, ProcessColor((ALPHA_ADD).xxxx).x);
+#endif
+#ifdef DUAL_SRC
+  outCol = col;
+  outCol1 = float4(1.0f, 0.5f, 0.25f, 0.75f);
 #endif
 }
 
@@ -170,6 +177,7 @@ void main()
     D3D11StateSetup colorMaskState;
     D3D11StateSetup cullFrontState;
     D3D11StateSetup sampleColourState;
+    D3D11StateSetup dualSourceState;
   };
 
   std::vector<D3D11TestBatch> batches;
@@ -270,10 +278,17 @@ float4 ProcessColor(float4 col)
     ID3DBlobPtr psBlob = Compile(defines + pixel, "main", "ps_5_0");
     ID3DBlobPtr psMsaaBlob = Compile(defines + mspixel, "main", "ps_5_0");
 
-    ID3DBlobPtr noOutPSBlob;
+    ID3DBlobPtr noOutPSBlob, dualPSBlob;
 
     if(colourFormat != DXGI_FORMAT_UNKNOWN)
     {
+      if(!batch.uint)
+      {
+        defines += "#define DUAL_SRC 1\n";
+        dualPSBlob = Compile(defines + pixel, "main", "ps_5_0");
+        defines += "#undef DUAL_SRC\n";
+      }
+
       defines += "#undef COLOR\n#define COLOR 0\n";
       noOutPSBlob = Compile(defines + pixel, "main", "ps_5_0");
 
@@ -362,7 +377,21 @@ float4 ProcessColor(float4 col)
       SetDebugName(noOutPS, batch.name + " NoOutPS");
     }
 
+    ID3D11PixelShaderPtr dualPS;
+
+    if(dualPSBlob)
+    {
+      dualPS = CreatePS(dualPSBlob);
+      SetDebugName(dualPS, batch.name + " DualPS");
+    }
+
     stateInfo.BlendState.RenderTarget[0].RenderTargetWriteMask = 0xf;
+    stateInfo.BlendState.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
+    stateInfo.BlendState.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
+    stateInfo.BlendState.RenderTarget[0].SrcBlend = D3D11_BLEND_ONE;
+    stateInfo.BlendState.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ONE;
+    stateInfo.BlendState.RenderTarget[0].DestBlend = D3D11_BLEND_SRC1_COLOR;
+    stateInfo.BlendState.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_SRC1_ALPHA;
 
     stateInfo.RasterizerState.FillMode = D3D11_FILL_SOLID;
     stateInfo.RasterizerState.MultisampleEnable = sampleCount > 1;
@@ -384,6 +413,14 @@ float4 ProcessColor(float4 col)
 
     stateInfo.DepthStencilState.DepthFunc = D3D11_COMPARISON_ALWAYS;
     batch.depthWriteState.init(dev, stateInfo);
+
+    if(!batch.uint && colourFormat != DXGI_FORMAT_UNKNOWN)
+    {
+      D3D11StateSetup::SetupInfo dualSourceStateInfo = stateInfo;
+      dualSourceStateInfo.BlendState.RenderTarget[0].BlendEnable = TRUE;
+      dualSourceStateInfo.PS = dualPS;
+      batch.dualSourceState.init(dev, dualSourceStateInfo);
+    }
 
     {
       D3D11StateSetup::SetupInfo depthEqualStateInfo = stateInfo;
@@ -569,6 +606,13 @@ float4 ProcessColor(float4 col)
     setMarker("Sample Colouring");
     b.sampleColourState.set(ctx);
     RunDraw(PixelHistory::SampleColour);
+
+    if(b.dualSourceState.VS)
+    {
+      setMarker("Dual Source Blending");
+      b.dualSourceState.set(ctx);
+      RunDraw(PixelHistory::DualSource);
+    }
 
     setMarker("Depth Equal Fail");
     b.depthEqualState.set(ctx);
