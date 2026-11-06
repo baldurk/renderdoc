@@ -1843,6 +1843,24 @@ void D3D11Replay::PixelHistory::Init(WrappedID3D11Device *device)
   }
 
   {
+    D3D11_BLEND_DESC blendDesc = {};
+
+    blendDesc.AlphaToCoverageEnable = FALSE;
+    blendDesc.IndependentBlendEnable = FALSE;
+    blendDesc.RenderTarget[0].BlendEnable = TRUE;
+    blendDesc.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
+    blendDesc.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
+    blendDesc.RenderTarget[0].SrcBlend = D3D11_BLEND_ZERO;
+    blendDesc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ZERO;
+    // the target will be filled with 1.0, so this means we write src1
+    blendDesc.RenderTarget[0].DestBlend = D3D11_BLEND_SRC1_COLOR;
+    blendDesc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_SRC1_ALPHA;
+    blendDesc.RenderTarget[0].RenderTargetWriteMask = 0xf;
+
+    hr = device->CreateBlendState(&blendDesc, &DualSrcBlendState);
+  }
+
+  {
     D3D11_DEPTH_STENCIL_DESC desc;
 
     desc.BackFace.StencilFailOp = desc.BackFace.StencilPassOp = desc.BackFace.StencilDepthFailOp =
@@ -1917,6 +1935,7 @@ void D3D11Replay::PixelHistory::Init(WrappedID3D11Device *device)
 void D3D11Replay::PixelHistory::Release()
 {
   SAFE_RELEASE(NopBlendState);
+  SAFE_RELEASE(DualSrcBlendState);
   SAFE_RELEASE(NopDepthState);
   SAFE_RELEASE(AllPassDepthState);
   SAFE_RELEASE(AllPassIncrDepthState);

@@ -539,6 +539,7 @@ private:
     void Release();
 
     ID3D11BlendState *NopBlendState = NULL;
+    ID3D11BlendState *DualSrcBlendState = NULL;
     ID3D11DepthStencilState *NopDepthState = NULL;
     ID3D11DepthStencilState *AllPassDepthState = NULL;
     ID3D11DepthStencilState *AllPassIncrDepthState = NULL;

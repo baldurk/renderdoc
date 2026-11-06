@@ -3115,6 +3115,14 @@ pixel.
 :type: ModificationValue
 )");
   ModificationValue shaderOut;
+  DOCUMENT(R"(The dual source second-color value that this fragment wrote from the pixel shader.
+
+This is valid if and only if dual-source blending is active for this event, but only the colour
+values are used.
+
+:type: ModificationValue
+)");
+  ModificationValue dualSourceColor;
   DOCUMENT(R"(The value of the texture after this fragment ran.
 
 :type: ModificationValue

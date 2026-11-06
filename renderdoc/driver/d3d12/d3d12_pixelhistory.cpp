@@ -68,6 +68,8 @@
  * 1) with a fragment shader that outputs primitive ID only
  * 2) with blending OFF, to get shader output value
  * 3) with blending ON, to get post modification value
+ * 4) if dual-source blending is used, fill the output texture with 1.0 and run the draw with
+ *    a SRC=ZERO <ADD> DST=COL/ALPHA1 to get the shader output color1 value.
  * For each such replay we set the stencil reference to the fragment number and set the
  * stencil compare to equal, so it passes for that particular fragment only.
  *
@@ -188,6 +190,7 @@ struct D3D12PerFragmentInfo
   int32_t primitiveID;
   uint32_t padding[3];
   D3D12PixelHistoryValue shaderOut;
+  D3D12PixelHistoryValue dualSource;
   D3D12PixelHistoryValue postMod;
 };
 
@@ -216,6 +219,8 @@ enum D3D12PixelHistoryTests : uint32_t
   TestMustFail_StencilTesting = 1 << 14,
   TestMustFail_SampleMask = 1 << 15,
 
+  Blending_DualSource = 1 << 16,
+
   DepthTest_Shift = 29,
   DepthTest_Mask = 0x7U << DepthTest_Shift,
   DepthTest_Always = uint32_t(CompareFunction::AlwaysTrue) << DepthTest_Shift,
@@ -227,6 +232,38 @@ enum D3D12PixelHistoryTests : uint32_t
   DepthTest_Greater = uint32_t(CompareFunction::Greater) << DepthTest_Shift,
   DepthTest_GreaterEqual = uint32_t(CompareFunction::GreaterEqual) << DepthTest_Shift,
 };
+
+static bool IsDualSource(D3D12_BLEND Factor)
+{
+  return Factor == D3D12_BLEND_SRC1_COLOR || Factor == D3D12_BLEND_SRC1_ALPHA ||
+         Factor == D3D12_BLEND_INV_SRC1_COLOR || Factor == D3D12_BLEND_INV_SRC1_ALPHA;
+}
+
+static bool IsDualSource(const D3D12_RENDER_TARGET_BLEND_DESC &RenderTarget)
+{
+  if(!RenderTarget.BlendEnable)
+    return false;
+
+  return IsDualSource(RenderTarget.SrcBlend) || IsDualSource(RenderTarget.SrcBlendAlpha) ||
+         IsDualSource(RenderTarget.DestBlend) || IsDualSource(RenderTarget.DestBlendAlpha);
+}
+
+static bool IsDualSource(const D3D12_BLEND_DESC &Blend, UINT RTVCount)
+{
+  if(Blend.IndependentBlendEnable)
+  {
+    for(size_t i = 0; i < RTVCount; ++i)
+      if(IsDualSource(Blend.RenderTarget[i]))
+        return true;
+  }
+  else
+  {
+    if(IsDualSource(Blend.RenderTarget[0]))
+      return true;
+  }
+
+  return false;
+}
 
 static bool IsDepthFormat(D3D12_RESOURCE_DESC desc)
 {
@@ -1689,25 +1726,27 @@ private:
     }
 
     // Blending
+    if(pipeDesc.BlendState.IndependentBlendEnable)
     {
-      if(pipeDesc.BlendState.IndependentBlendEnable)
+      for(size_t i = 0; i < pipeState.rts.size(); ++i)
       {
-        for(size_t i = 0; i < pipeState.rts.size(); ++i)
+        if(pipeDesc.BlendState.RenderTarget[i].BlendEnable)
         {
-          if(pipeDesc.BlendState.RenderTarget[i].BlendEnable)
-          {
-            flags |= Blending_Enabled;
-            break;
-          }
+          flags |= Blending_Enabled;
         }
       }
-      else
+    }
+    else
+    {
+      // Might not have render targets if rasterization is disabled
+      if(pipeState.rts.size() > 0 && pipeDesc.BlendState.RenderTarget[0].BlendEnable)
       {
-        // Might not have render targets if rasterization is disabled
-        if(pipeState.rts.size() > 0 && pipeDesc.BlendState.RenderTarget[0].BlendEnable)
-          flags |= Blending_Enabled;
+        flags |= Blending_Enabled;
       }
     }
+
+    if(IsDualSource(pipeDesc.BlendState, pipeDesc.RTVFormats.NumRenderTargets))
+      flags |= Blending_DualSource;
 
     // TODO: Is there a better test for this?
     if(pipeDesc.PS.pShaderBytecode == NULL)
@@ -2084,6 +2123,8 @@ struct D3D12PixelHistoryPerFragmentCallback : D3D12PixelHistoryCallback
     ID3D12PipelineState *primitiveIdPipe;
     // Turn off blending.
     ID3D12PipelineState *shaderOutPipe;
+    // Set blending such that we get the dual-source output value
+    ID3D12PipelineState *dualSrcPipe;
     // Enable blending to get post event values.
     ID3D12PipelineState *postModPipe;
   };
@@ -2136,9 +2177,25 @@ struct D3D12PixelHistoryPerFragmentCallback : D3D12PixelHistoryCallback
 
     PerFragmentPipelines pipes = CreatePerFragmentPipelines(state, eid, 0, renderTargetIndex);
 
-    ID3D12PipelineState *psosIter[2];
-    psosIter[0] = pipes.primitiveIdPipe;
-    psosIter[1] = pipes.shaderOutPipe;
+    enum PerFragmentOutputPass
+    {
+      Pass_PrimitiveID,
+      Pass_ShaderOut,
+      Pass_DualSource,
+      Pass_Count,
+    };
+
+    ID3D12PipelineState *psosIter[Pass_Count] = {
+        pipes.primitiveIdPipe,
+        pipes.shaderOutPipe,
+        pipes.dualSrcPipe,
+    };
+
+    const char *passNames[Pass_Count] = {
+        "primitive ID",
+        "shader output",
+        "dual source",
+    };
 
     D3D12CopyPixelParams colorCopyParams = {};
     colorCopyParams.srcImage = m_CallbackInfo.colorImage;
@@ -2176,17 +2233,22 @@ struct D3D12PixelHistoryPerFragmentCallback : D3D12PixelHistoryCallback
                maxFrags, fragsProcessed, numFragmentsInEvent);
         break;
       }
-      for(uint32_t i = 0; i < 2; i++)
+      for(uint32_t pass = 0; pass < Pass_Count; pass++)
       {
         uint32_t storeOffset = (fragsProcessed + f) * sizeof(D3D12PerFragmentInfo);
 
-        bool isPrimPass = (i == 0);
+        if(pass == Pass_PrimitiveID)
+          storeOffset += offsetof(struct D3D12PerFragmentInfo, primitiveID);
+        else if(pass == Pass_ShaderOut)
+          storeOffset += offsetof(struct D3D12PerFragmentInfo, shaderOut);
+        else if(pass == Pass_DualSource)
+          storeOffset += offsetof(struct D3D12PerFragmentInfo, dualSource);
 
-        D3D12MarkerRegion region(
-            cmd, StringFormat::Fmt("Getting %s for %u",
-                                   isPrimPass ? "primitive ID" : "shader output", eid));
+        bool isPrimPass = (pass == Pass_PrimitiveID);
 
-        if(psosIter[i] == NULL)
+        D3D12MarkerRegion region(cmd, StringFormat::Fmt("Getting %s for %u", passNames[pass], eid));
+
+        if(psosIter[pass] == NULL)
         {
           // Without one of the pipelines (e.g. if there was a geometry shader in use and we can't
           // read primitive ID in the fragment shader) we can't continue.
@@ -2220,7 +2282,7 @@ struct D3D12PixelHistoryPerFragmentCallback : D3D12PixelHistoryCallback
           state.rts[renderTargetIndex] = *m_CallbackInfo.typedColorDescriptor;
         }
         state.dsv = *m_CallbackInfo.dsDescriptor;
-        state.pipe = GetResID(psosIter[i]);
+        state.pipe = GetResID(psosIter[pass]);
 
         // Update stencil reference to the current fragment index, so that we
         // get values for a single fragment only.
@@ -2228,12 +2290,20 @@ struct D3D12PixelHistoryPerFragmentCallback : D3D12PixelHistoryCallback
         state.stencilRefBack = f;
         state.ApplyState(m_pDevice, cmd);
 
+        // clear colour image to 1.0
+        if(pass == Pass_DualSource)
+        {
+          float ones[] = {1.0f, 1.0f, 1.0f, 1.0f};
+          cmd->ClearRenderTargetView(
+              m_pDevice->GetDebugManager()->GetCPUHandle(PIXEL_HISTORY_FLOAT_RTV), ones, 1,
+              &pixelScissor);
+        }
+
         const ActionDescription *action = m_pDevice->GetAction(eid);
         m_pDevice->ReplayDraw(cmd, *action);
 
         if(!isPrimPass)
         {
-          storeOffset += offsetof(struct D3D12PerFragmentInfo, shaderOut);
           if(depthEnabled)
           {
             DXGI_FORMAT depthFormat = m_CallbackInfo.dsImage->GetDesc().Format;
@@ -2369,6 +2439,8 @@ struct D3D12PixelHistoryPerFragmentCallback : D3D12PixelHistoryCallback
     D3D12_EXPANDED_PIPELINE_STATE_STREAM_DESC pipeDesc;
     origPSO->Fill(pipeDesc);
 
+    const bool isDualSource = IsDualSource(pipeDesc.BlendState, pipeDesc.RTVFormats.NumRenderTargets);
+
     if(colorOutputIndex != D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT)
     {
       // TODO: We provide our own render target here, but some of the PSOs use the original shader,
@@ -2470,6 +2542,27 @@ struct D3D12PixelHistoryPerFragmentCallback : D3D12PixelHistoryCallback
     }
 
     m_PSOsToDestroy.push_back(pipes.shaderOutPipe);
+
+    if(isDualSource)
+    {
+      pipeDesc.BlendState.IndependentBlendEnable = FALSE;
+      pipeDesc.BlendState.RenderTarget[0].BlendEnable = TRUE;
+      pipeDesc.BlendState.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+      pipeDesc.BlendState.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
+      pipeDesc.BlendState.RenderTarget[0].SrcBlend = D3D12_BLEND_ZERO;
+      pipeDesc.BlendState.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ZERO;
+      pipeDesc.BlendState.RenderTarget[0].DestBlend = D3D12_BLEND_SRC1_COLOR;
+      pipeDesc.BlendState.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_SRC1_ALPHA;
+
+      hr = m_pDevice->CreatePipeState(pipeDesc, &pipes.dualSrcPipe);
+      if(FAILED(hr))
+      {
+        RDCERR("Failed to create PSO for pixel history.");
+        return pipes;
+      }
+
+      m_PSOsToDestroy.push_back(pipes.dualSrcPipe);
+    }
 
     {
       pipeDesc.DepthStencilState.DepthEnable = FALSE;
@@ -3211,6 +3304,14 @@ rdcarray<PixelModification> D3D12Replay::PixelHistory(rdcarray<EventUsage> event
         if(flags & UnboundFragmentShader)
           mod.unboundPS = true;
 
+        mod.dualSourceColor.SetInvalid();
+        if(flags & Blending_DualSource)
+        {
+          mod.dualSourceColor.col = PixelValue();
+          mod.dualSourceColor.depth = -1.0f;
+          mod.dualSourceColor.stencil = -1;
+        }
+
         D3D12UpdateTestsFailed(tfCb, eventId, flags, mod);
       }
       history.push_back(mod);
@@ -3240,6 +3341,7 @@ rdcarray<PixelModification> D3D12Replay::PixelHistory(rdcarray<EventUsage> event
       mod.preMod.SetInvalid();
       mod.postMod.SetInvalid();
       mod.shaderOut.SetInvalid();
+      mod.dualSourceColor.SetInvalid();
       h++;
       continue;
     }
@@ -3482,6 +3584,16 @@ rdcarray<PixelModification> D3D12Replay::PixelHistory(rdcarray<EventUsage> event
                      history[h].shaderOut.col.floatValue.byteSize());
             else
               FillInColor(shaderOutFormat, fragInfo[offset].shaderOut, history[h].shaderOut);
+
+            if(history[h].dualSourceColor.IsValid())
+            {
+              if(multisampled)
+                memcpy(history[h].dualSourceColor.col.floatValue.data(),
+                       &fragInfo[offset].dualSource.color[0],
+                       history[h].dualSourceColor.col.floatValue.byteSize());
+              else
+                FillInColor(shaderOutFormat, fragInfo[offset].dualSource, history[h].dualSourceColor);
+            }
           }
 
           if(hasDepth)

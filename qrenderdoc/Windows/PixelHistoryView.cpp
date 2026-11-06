@@ -284,7 +284,13 @@ public:
                 ret = tr("Unknown primitive\n");
 
               if(!mod.Passed())
-                ret += failureString(mod);
+                ret += failureString(mod) + lit("\n");
+
+              if(mod.dualSourceColor.IsValid())
+              {
+                ret += tr("\nDual-source Color1:\n\n") +
+                       modString(mod.dualSourceColor, ModFlags(Mod_ForceAlpha | Mod_DualSource));
+              }
 
               return ret;
             }
@@ -310,7 +316,7 @@ public:
             }
             if(mod.directShaderWrite)
               return tr("Tex Before\n\n") + modString(mod.preMod);
-            return tr("Shader Out\n\n") + modString(mod.shaderOut, true);
+            return tr("Shader Out\n\n") + modString(mod.shaderOut, Mod_ForceAlpha);
           }
         }
 
@@ -545,16 +551,31 @@ private:
                                   (int)(255.0f * b + 0.5f)));
   }
 
-  QString modString(const ModificationValue &val, bool forceShowAlpha = false) const
+  enum ModFlags
+  {
+    Mod_NoFlags = 0x0,
+    Mod_ForceAlpha = 0x1,
+    Mod_DualSource = 0x2,
+  };
+
+  QString modString(const ModificationValue &val, ModFlags flags = Mod_NoFlags) const
   {
     QString s;
+
+    const bool forceShowAlpha = (flags & Mod_ForceAlpha);
+    const bool dualSource = (flags & Mod_DualSource);
 
     if(!val.IsValid())
       return tr("Unavailable");
 
     int numComps = (int)(m_Tex->format.compCount);
 
-    static const QString colourLetterPrefix[] = {lit("R: "), lit("G: "), lit("B: "), lit("A: ")};
+    const QString colourLetterPrefix[] = {
+        dualSource ? lit("R1: ") : lit("R: "),
+        dualSource ? lit("G1: ") : lit("G: "),
+        dualSource ? lit("B1: ") : lit("B: "),
+        dualSource ? lit("A1: ") : lit("A: "),
+    };
 
     if(!m_IsDepth)
     {
@@ -589,6 +610,9 @@ private:
         }
       }
     }
+
+    if(dualSource)
+      return s;
 
     if(val.depth >= 0.0f)
       s += lit("\nD: ") + Formatter::Format(val.depth);
