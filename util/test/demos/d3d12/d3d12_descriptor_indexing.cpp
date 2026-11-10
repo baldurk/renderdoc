@@ -229,7 +229,7 @@ float4 main(v2f IN) : SV_Target0
         ret += tex1.SampleLevel(s1, uv.xy, 0);
         ret += tex2.SampleLevel(s2, uv.xy, 0);
         ret += tex3.SampleLevel(s3, uv.xy, 0);
-        RWStructuredBuffer<uint> uav = ResourceDescriptorHeap[10];
+        RWBuffer<uint> uav = ResourceDescriptorHeap[10];
         uav[0] = t.binding;
       }
       else if(t.tex == 1)

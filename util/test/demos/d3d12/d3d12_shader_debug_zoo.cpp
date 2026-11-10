@@ -2678,7 +2678,7 @@ void main(uint3 inDTID : SV_DispatchThreadID, uint3 inGID : SV_GroupThreadID, ui
     MakeUAV(smileyUAV).Format(DXGI_FORMAT_R8G8B8A8_UNORM).CreateGPU(33);
     ID3D12ResourcePtr atomicBuffer = MakeBuffer().Size(1024).UAV();
     atomicBuffer->SetName(L"atomicBuffer");
-    MakeUAV(atomicBuffer).Format(DXGI_FORMAT_R32_UINT).CreateGPU(34);
+    MakeUAV(atomicBuffer).Format(DXGI_FORMAT_R32_SINT).CreateGPU(34);
     ID3D12ResourcePtr oneIntBuffer = MakeBuffer().Size(4).UAV();
     oneIntBuffer->SetName(L"oneIntBuffer");
     MakeUAV(oneIntBuffer).Format(DXGI_FORMAT_R32_SINT).CreateGPU(100);

@@ -273,7 +273,7 @@ float4 main(v2f IN) : SV_Target0
 
   std::string compute = R"EOSHADER(
 
-RWStructuredBuffer<float4> bufOut : register(u0);
+RWBuffer<float4> bufOut : register(u0);
 
 void SetOutput(uint index, float4 data)
 {
