@@ -122,7 +122,7 @@ void main()
         delete win2;
       }
 
-      win2 = MakeWindow(256, 256, NULL);
+      win2 = MakeWindow(256, 256, "win2");
       ctx2 = MakeContext(win2, NULL);
 
       ActivateContext(win2, ctx2);

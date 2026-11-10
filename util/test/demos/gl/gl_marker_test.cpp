@@ -57,9 +57,12 @@ RD_TEST(GL_Marker_Test, OpenGLGraphicsTest)
 
       glViewport(0, 0, GLsizei(screenWidth), GLsizei(screenHeight));
 
-      glPushGroupMarkerEXT(-1, "EXT marker 1");
-      glPushGroupMarkerEXT(0, "EXT marker 2");
-      glPushGroupMarkerEXT(12, "EXT marker 3foobar");
+      if(GLAD_GL_EXT_debug_marker)
+      {
+        glPushGroupMarkerEXT(-1, "EXT marker 1");
+        glPushGroupMarkerEXT(0, "EXT marker 2");
+        glPushGroupMarkerEXT(12, "EXT marker 3foobar");
+      }
 
       glPushDebugGroupKHR(GL_DEBUG_SOURCE_APPLICATION, 0, -1, "KHR marker 1");
       glPushDebugGroupKHR(GL_DEBUG_SOURCE_APPLICATION, 0, 0, "KHR marker 2");
@@ -69,9 +72,12 @@ RD_TEST(GL_Marker_Test, OpenGLGraphicsTest)
       glPushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0, 0, "Core marker 2");
       glPushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0, 13, "Core marker 3foobar");
 
-      glInsertEventMarkerEXT(-1, "EXT event 1");
-      glInsertEventMarkerEXT(0, "EXT event 2");
-      glInsertEventMarkerEXT(11, "EXT event 3foobar");
+      if(GLAD_GL_EXT_debug_marker)
+      {
+        glInsertEventMarkerEXT(-1, "EXT event 1");
+        glInsertEventMarkerEXT(0, "EXT event 2");
+        glInsertEventMarkerEXT(11, "EXT event 3foobar");
+      }
 
       glDebugMessageInsertKHR(GL_DEBUG_SOURCE_APPLICATION, GL_DEBUG_TYPE_MARKER, 0,
                               GL_DEBUG_SEVERITY_NOTIFICATION, -1, "KHR event 1");
@@ -87,9 +93,12 @@ RD_TEST(GL_Marker_Test, OpenGLGraphicsTest)
       glDebugMessageInsert(GL_DEBUG_SOURCE_APPLICATION, GL_DEBUG_TYPE_MARKER, 0,
                            GL_DEBUG_SEVERITY_NOTIFICATION, 12, "Core event 3foobar");
 
-      glStringMarkerGREMEDY(-1, "GREMEDY event 1");
-      glStringMarkerGREMEDY(0, "GREMEDY event 2");
-      glStringMarkerGREMEDY(15, "GREMEDY event 3foobar");
+      if(GLAD_GL_GREMEDY_string_marker)
+      {
+        glStringMarkerGREMEDY(-1, "GREMEDY event 1");
+        glStringMarkerGREMEDY(0, "GREMEDY event 2");
+        glStringMarkerGREMEDY(15, "GREMEDY event 3foobar");
+      }
 
       glDrawArrays(GL_TRIANGLES, 0, 3);
 
@@ -101,9 +110,12 @@ RD_TEST(GL_Marker_Test, OpenGLGraphicsTest)
       glPopDebugGroupKHR();
       glPopDebugGroupKHR();
 
-      glPopGroupMarkerEXT();
-      glPopGroupMarkerEXT();
-      glPopGroupMarkerEXT();
+      if(GLAD_GL_EXT_debug_marker)
+      {
+        glPopGroupMarkerEXT();
+        glPopGroupMarkerEXT();
+        glPopGroupMarkerEXT();
+      }
 
       Present();
     }
