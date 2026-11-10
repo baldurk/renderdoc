@@ -32,6 +32,9 @@ RD_TEST(D3D11_Counter_Query_Pred, D3D11GraphicsTest)
 
   int main()
   {
+    // this is irrelevant to our purposes. We do call GetData but don't write the results anywhere
+    mutedMessages.push_back(D3D11_MESSAGE_ID_QUERY_BEGIN_ABANDONING_PREVIOUS_RESULTS);
+
     // initialise, create window, create device, etc
     if(!Init())
       return 3;

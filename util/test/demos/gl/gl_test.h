@@ -85,7 +85,7 @@ struct OpenGLGraphicsTest : public GraphicsTest
   void *mainContext = NULL;
   bool inited = false;
 
-  bool ignoreErrors = false;
+  std::vector<std::string> mutedMessages;
 
   struct
   {

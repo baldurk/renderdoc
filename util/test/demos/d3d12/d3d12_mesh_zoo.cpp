@@ -88,6 +88,9 @@ float4 main(v2f IN) : SV_Target0
 
   int main()
   {
+    // we do this deliberately for testing
+    mutedMessages.push_back(D3D12_MESSAGE_ID_COMMAND_LIST_DRAW_INSTANCE_COUNT_ZERO);
+
     // initialise, create window, create device, etc
     if(!Init())
       return 3;

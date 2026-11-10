@@ -161,6 +161,20 @@ void main()
 
     void set() const
     {
+      if(pipeline)
+      {
+        glValidateProgramPipeline(pipeline);
+        GLint valid = 0;
+        glGetProgramPipelineiv(pipeline, GL_VALIDATE_STATUS, &valid);
+        TEST_ASSERT(valid, "Pipeline did not validate");
+      }
+      if(program)
+      {
+        glValidateProgram(program);
+        GLint valid = 0;
+        glGetProgramiv(program, GL_VALIDATE_STATUS, &valid);
+        TEST_ASSERT(valid, "Pipeline did not validate");
+      }
       glSampleMaski(0, sampleMask);
       glUseProgram(program);
       glBindProgramPipeline(pipeline);

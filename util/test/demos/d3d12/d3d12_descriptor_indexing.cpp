@@ -274,6 +274,9 @@ float4 main(v2f IN) : SV_Target0
 
   int main()
   {
+    // deliberately testing this - applications WILL do this.
+    mutedMessages.push_back(D3D12_MESSAGE_ID_GPU_BASED_VALIDATION_DESCRIPTOR_HEAP_INDEX_OUT_OF_BOUNDS);
+
     // initialise, create window, create device, etc
     if(!Init())
       return 3;

@@ -32,6 +32,9 @@ RD_TEST(D3D12_Map_PlacedAlias, D3D12GraphicsTest)
 
   int main()
   {
+    // this is part of what we're testing and an inevitable issue
+    mutedMessages.push_back(D3D12_MESSAGE_ID_HEAP_ADDRESS_RANGE_INTERSECTS_MULTIPLE_BUFFERS);
+
     // initialise, create window, create device, etc
     if(!Init())
       return 3;

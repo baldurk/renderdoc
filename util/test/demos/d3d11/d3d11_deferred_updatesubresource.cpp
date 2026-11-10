@@ -51,6 +51,9 @@ float4 main(v2f IN) : SV_Target0
 
   int main()
   {
+    // this is exactly what we're testing
+    mutedMessages.push_back(D3D11_MESSAGE_ID_UPDATESUBRESOURCE_PREFERUPDATESUBRESOURCE1);
+
     // initialise, create window, create device, etc
     if(!Init())
       return 3;

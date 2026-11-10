@@ -72,6 +72,9 @@ float4 main(v2f IN) : SV_Target0
 
   int main()
   {
+    // deliberate test
+    mutedMessages.push_back(D3D11_MESSAGE_ID_DEVICE_DRAW_VERTEX_BUFFER_TOO_SMALL);
+
     // initialise, create window, create device, etc
     if(!Init())
       return 3;

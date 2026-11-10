@@ -85,11 +85,20 @@ static void APIENTRY debugCallback(GLenum source, GLenum type, GLuint id, GLenum
   OpenGLGraphicsTest *test = (OpenGLGraphicsTest *)userParam;
 
   // too much spam on these types
-  if(type != GL_DEBUG_TYPE_PERFORMANCE && type != GL_DEBUG_TYPE_OTHER &&
-     source != GL_DEBUG_SOURCE_APPLICATION)
+  if(type != GL_DEBUG_TYPE_PERFORMANCE && type != GL_DEBUG_TYPE_PORTABILITY &&
+     type != GL_DEBUG_TYPE_OTHER && source != GL_DEBUG_SOURCE_APPLICATION)
   {
+    if(test)
+    {
+      for(std::string &msg : test->mutedMessages)
+      {
+        if(strstr(message, msg.c_str()))
+          return;
+      }
+    }
+
     TEST_WARN("Debug message: %s", message);
-    if(test && test->breakOnDebug && !test->ignoreErrors)
+    if(test && test->breakOnDebug)
       UNCONDITIONAL_DEBUG_BREAK();
   }
 }

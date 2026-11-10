@@ -145,6 +145,8 @@ void main()
 
   int main()
   {
+    mutedMessages.push_back("08798");    // index buffer must be in range even for empty draw
+
     // initialise, create window, create context, etc
     if(!Init())
       return 3;

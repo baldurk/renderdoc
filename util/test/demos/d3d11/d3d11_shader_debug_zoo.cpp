@@ -999,6 +999,9 @@ float4 main(v2f IN, uint samp : SV_SampleIndex) : SV_Target0
 
   int main()
   {
+    // deliberately using unbound sampler
+    mutedMessages.push_back(D3D11_MESSAGE_ID_DEVICE_DRAW_SAMPLER_NOT_SET);
+
     // initialise, create window, create device, etc
     if(!Init())
       return 3;

@@ -101,6 +101,10 @@ void main()
 
   int main()
   {
+    // we deliberately send glUniform calls with bad locations
+    mutedMessages.push_back("<location>");
+    mutedMessages.push_back("glUniform");
+
     // initialise, create window, create context, etc
     if(!Init())
       return 3;
@@ -198,6 +202,7 @@ void main()
       glViewport(0, hh, hw, hh);
 
       glUniform4f(9, 0.0f, 1.0f, 0.0f, 1.0f);
+      // the shader edit we apply in the test moves uniform location 9 to location 10
       glUniform4f(10, 1.0f, 0.0f, 0.0f, 1.0f);
 
       glDrawArrays(GL_TRIANGLES, 0, 3);
@@ -218,6 +223,13 @@ void main()
       glDrawArrays(GL_TRIANGLES, 0, 3);
 
       glViewport(hw, 0, hw, hh);
+
+      {
+        glValidateProgramPipeline(pipe);
+        GLint valid = 0;
+        glGetProgramPipelineiv(pipe, GL_VALIDATE_STATUS, &valid);
+        TEST_ASSERT(valid, "Pipeline did not validate");
+      }
 
       // finally draw with the separable pipeline to ensure we can edit that
       glBindProgramPipeline(pipe);

@@ -44,6 +44,9 @@ RD_TEST(D3D12_Annotations, D3D12GraphicsTest)
 
   int main()
   {
+    // we do this deliberately for testing
+    mutedMessages.push_back(D3D12_MESSAGE_ID_EXECUTE_INDIRECT_ZERO_COMMAND_COUNT);
+
     // initialise, create window, create device, etc
     if(!Init())
       return 3;

@@ -53,6 +53,11 @@ void main()
     // so that running individually we get errors
     debugDevice = true;
 
+    // we are testing these hazards on purpose
+    mutedMessages.push_back(D3D11_MESSAGE_ID_DEVICE_CSSETUNORDEREDACCESSVIEWS_HAZARD);
+    mutedMessages.push_back(D3D11_MESSAGE_ID_DEVICE_OMSETRENDERTARGETSANDUNORDEREDACCESSVIEWS_HAZARD);
+    mutedMessages.push_back(D3D11_MESSAGE_ID_OMSETRENDERTARGETS_INVALIDVIEW);
+
     // initialise, create window, create device, etc
     if(!Init())
       return 3;

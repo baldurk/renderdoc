@@ -75,6 +75,9 @@ float4 main() : SV_Target0
 
   int main()
   {
+    // this is OK as it is what we are testing
+    mutedMessages.push_back(D3D12_MESSAGE_ID_COMMAND_LIST_DRAW_INDEX_BUFFER_TOO_SMALL);
+
     // initialise, create window, create device, etc
     if(!Init())
       return 3;

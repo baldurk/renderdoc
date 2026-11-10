@@ -620,6 +620,9 @@ int4 main(float4 pos : SV_Position, uint samp : SV_SampleIndex) : SV_Target0
 
   int main()
   {
+    // we do this deliberately for testing
+    mutedMessages.push_back(D3D12_MESSAGE_ID_COMMAND_LIST_DRAW_INSTANCE_COUNT_ZERO);
+
     // initialise, create window, create device, etc
     if(!Init())
       return 3;

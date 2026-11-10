@@ -268,6 +268,9 @@ void main(uint3 gid : SV_GroupID)
 
   int main()
   {
+    // we do this deliberately for testing
+    mutedMessages.push_back(D3D12_MESSAGE_ID_EXECUTE_INDIRECT_ZERO_COMMAND_COUNT);
+
     // initialise, create window, create device, etc
     if(!Init())
       return 3;
