@@ -1121,9 +1121,20 @@ RD_TEST(VK_Descriptor_Buffer_Analyse, VulkanGraphicsTest)
 
     for(uint32_t i = 0; i < memProps->memoryTypeCount; i++)
     {
-      if(memProps->memoryTypes[i].propertyFlags & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)
+      if((memProps->memoryTypes[i].propertyFlags & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) &&
+         !(memProps->memoryTypes[i].propertyFlags & VK_MEMORY_PROPERTY_DEVICE_COHERENT_BIT_AMD))
       {
         vkCreateBuffer(device, bda_buffer_info, NULL, &buffer[i]);
+
+        VkMemoryRequirements bufmrq = {};
+        vkGetBufferMemoryRequirements(device, buffer[i], &bufmrq);
+
+        if((bufmrq.memoryTypeBits & (1u << i)) == 0)
+        {
+          vkDestroyBuffer(device, buffer[i], NULL);
+          buffer[i] = VK_NULL_HANDLE;
+          continue;
+        }
 
         memAllocInfo.memoryTypeIndex = i;
         memAllocInfo.allocationSize = bda_buffer_info.size;
