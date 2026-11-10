@@ -102,8 +102,8 @@ float4 main() : SV_Target0
     ID3D11BufferPtr typedbuf = MakeBuffer().Data(data).SRV();
     ID3D11ShaderResourceViewPtr typedbufSRV = MakeSRV(typedbuf).Format(DXGI_FORMAT_R32G32B32_FLOAT);
 
-    ID3D11BufferPtr outbuf = MakeBuffer().Structured(4 * sizeof(float)).Size(1024).UAV();
-    ID3D11UnorderedAccessViewPtr outbufUAV = MakeUAV(outbuf);
+    ID3D11BufferPtr outbuf = MakeBuffer().Size(1024).UAV();
+    ID3D11UnorderedAccessViewPtr outbufUAV = MakeUAV(outbuf).Format(DXGI_FORMAT_R32G32B32A32_FLOAT);
 
     while(Running())
     {
@@ -122,8 +122,8 @@ float4 main() : SV_Target0
 
       RSSetViewport({0.0f, 0.0f, (float)screenWidth, (float)screenHeight, 0.0f, 1.0f});
 
-      float zeros[4] = {};
-      ctx->ClearUnorderedAccessViewFloat(outbufUAV, zeros);
+      uint32_t zeros[4] = {};
+      ctx->ClearUnorderedAccessViewUint(outbufUAV, zeros);
 
       ctx->OMSetRenderTargetsAndUnorderedAccessViews(1, &bbRTV.GetInterfacePtr(), NULL, 1, 1,
                                                      &outbufUAV.GetInterfacePtr(), NULL);

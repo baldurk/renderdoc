@@ -195,6 +195,8 @@ RD_TEST(D3D11_Stream_Out, D3D11GraphicsTest)
       ctx->Draw(3, 0);
       ctx->SOSetTargets(0, NULL, NULL);
 
+      ctx->GSSetShader(NULL, NULL, 0);
+
       RSSetViewport({0.0f, 0.0f, (float)screenWidth / 4.0f, (float)screenHeight / 4.0f, 0.0f, 1.0f});
 
       ctx->IASetVertexBuffers(0, 2, bufs, &strides[0], offs);
@@ -236,7 +238,6 @@ RD_TEST(D3D11_Stream_Out, D3D11GraphicsTest)
       ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
       ctx->VSSetShader(vs, NULL, 0);
-      ctx->GSSetShader(gs, NULL, 0);
       ctx->PSSetShader(ps, NULL, 0);
 
       ctx->OMSetRenderTargets(1, &bbRTV.GetInterfacePtr(), NULL);

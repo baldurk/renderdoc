@@ -113,7 +113,7 @@ float4 main(v2f IN) : SV_Target0
 
       // Check trying to create tiled resources fails
       D3D11_BUFFER_DESC bufDesc = {};
-      bufDesc.ByteWidth = 1024;
+      bufDesc.ByteWidth = 65536;
       bufDesc.Usage = D3D11_USAGE_DEFAULT;
       bufDesc.StructureByteStride = 1;
       bufDesc.CPUAccessFlags = 0;
@@ -122,6 +122,7 @@ float4 main(v2f IN) : SV_Target0
       if(FAILED(dev2->CreateBuffer(&bufDesc, NULL, NULL)))
         create_tiled_buffer = "CreateTiledBuffer: Failed";
 
+      bufDesc.BindFlags = 0;
       bufDesc.MiscFlags = D3D11_RESOURCE_MISC_TILE_POOL;
       if(FAILED(dev2->CreateBuffer(&bufDesc, NULL, NULL)))
         create_tile_pool_buffer = "CreateTile_PoolBuffer: Failed";

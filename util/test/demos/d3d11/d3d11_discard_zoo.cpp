@@ -97,11 +97,14 @@ RD_TEST(D3D11_Discard_Zoo, D3D11GraphicsTest)
   }                                                                                \
   tex = texs[t++];
 
+    const int stagingSize = 1022;
+    const int dynamicSize = 1026;
+
     ID3D11BufferPtr rtvbuf = MakeBuffer().Size(1024).RTV();
     ID3D11BufferPtr srvbuf = MakeBuffer().Size(1024).SRV();
     ID3D11BufferPtr buf = MakeBuffer().Size(1024).Vertex();
-    ID3D11BufferPtr stagingBuf = MakeBuffer().Size(1022).Staging();
-    ID3D11BufferPtr dynamicBuf = MakeBuffer().Size(1026).Vertex().Mappable();
+    ID3D11BufferPtr stagingBuf = MakeBuffer().Size(stagingSize).Staging();
+    ID3D11BufferPtr dynamicBuf = MakeBuffer().Size(dynamicSize).Vertex().Mappable();
 
     SetDebugName(buf, "Buffer");
     SetDebugName(dynamicBuf, "Buffer Staging");
@@ -133,8 +136,18 @@ RD_TEST(D3D11_Discard_Zoo, D3D11GraphicsTest)
         ctx->UpdateSubresource(rtvbuf, 0, NULL, empty, 1024, 1024);
         ctx->UpdateSubresource(srvbuf, 0, NULL, empty, 1024, 1024);
         ctx->UpdateSubresource(buf, 0, NULL, empty, 1024, 1024);
-        ctx->UpdateSubresource(stagingBuf, 0, NULL, empty, 1024, 1024);
-        ctx->UpdateSubresource(dynamicBuf, 0, NULL, empty, 1024, 1024);
+
+        {
+          D3D11_MAPPED_SUBRESOURCE mapped = Map(dynamicBuf, 0, D3D11_MAP_WRITE_DISCARD);
+          memset(mapped.pData, 0x88, dynamicSize);
+          ctx->Unmap(dynamicBuf, 0);
+        }
+
+        {
+          D3D11_MAPPED_SUBRESOURCE mapped = Map(stagingBuf, 0, D3D11_MAP_WRITE);
+          memset(mapped.pData, 0x88, stagingSize);
+          ctx->Unmap(stagingBuf, 0);
+        }
 
         ID3D11RenderTargetViewPtr rt;
 

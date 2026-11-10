@@ -146,6 +146,8 @@ RD_TEST(D3D11_Refcount_Check, D3D11GraphicsTest)
       infoQueue->ClearRetrievalFilter();
       infoQueue->ClearStoredMessages();
 
+      infoQueue->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_WARNING, FALSE);
+
       ID3D11Debug *dbg = NULL;
       reftest.dev.QueryInterface(__uuidof(ID3D11Debug), &dbg);
 
@@ -401,7 +403,17 @@ RD_TEST(D3D11_Refcount_Check, D3D11GraphicsTest)
       CHECK_REFCOUNT(localdefctx, 1);
       CHECK_REFCOUNT(localvb, 1);
 
-      localdefctx->Draw(0, 0);
+      // set minimal state needed for empty draw
+      {
+        localdefctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_POINTLIST);
+        ID3D11VertexShaderPtr tmpVS;
+        ID3DBlobPtr blob = Compile(D3DFullscreenQuadVertex, "main", "vs_4_0");
+        CHECK_HR(localdev->CreateVertexShader(blob->GetBufferPointer(), blob->GetBufferSize(), NULL,
+                                              &tmpVS));
+        localdefctx->VSSetShader(tmpVS, NULL, 0);
+        localdefctx->Draw(0, 0);
+        localdefctx->VSSetShader(NULL, NULL, 0);
+      }
 
       ID3D11CommandList *locallist = NULL;
       localdefctx->FinishCommandList(FALSE, &locallist);
