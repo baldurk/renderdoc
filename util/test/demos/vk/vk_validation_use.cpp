@@ -38,7 +38,19 @@ RD_TEST(VK_Validation_Use, VulkanGraphicsTest)
         VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT,
     };
 
-    instInfoNext = &valFeatures;
+    bool gpuva = false;
+    for(int i = 0; i < argc; i++)
+    {
+      if(!strcmp(argv[i], "--gpuva"))
+      {
+        gpuva = true;
+        break;
+      }
+    }
+
+    // internally gpuva will add this struct. We're not doing anything so we don't care about the clash
+    if(!gpuva)
+      instInfoNext = &valFeatures;
 
     VulkanGraphicsTest::Prepare(argc, argv);
   }
