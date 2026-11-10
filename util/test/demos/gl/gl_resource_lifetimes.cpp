@@ -487,6 +487,9 @@ void main()
       Present();
     }
 
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+    glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+
     // destroy resources
     TrashFBO(fbo);
     TrashVAO(vao);
@@ -494,6 +497,7 @@ void main()
     TrashProgram(vsprog);
     TrashProgram(fsprog);
     TrashPipe(pipe);
+    TrashTex(tex);
     TrashBuf(buf);
 
     return 0;

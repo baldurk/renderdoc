@@ -835,6 +835,15 @@ void D3D12GraphicsTest::Shutdown()
   m_ReadbackBuffer = NULL;
   m_UploadBuffer = NULL;
 
+  swapBlitPso = NULL;
+  swapBlitSig = NULL;
+
+  DefaultTriPSO = NULL;
+  DefaultTriSig = NULL;
+  DefaultTriVB = NULL;
+
+  m_CBVUAVSRV = NULL;
+
   m_RTV = m_DSV = m_CBVUAVSRV = m_Sampler = m_Clear = NULL;
 
   m_Alloc = NULL;
@@ -851,7 +860,20 @@ void D3D12GraphicsTest::Shutdown()
 
   queue = NULL;
   dev = NULL;
+  dev1 = NULL;
+  dev2 = NULL;
+  dev3 = NULL;
+  dev4 = NULL;
+  dev5 = NULL;
+  dev6 = NULL;
+  dev7 = NULL;
+  dev8 = NULL;
+  devFactory = NULL;
   devConfig = NULL;
+  d3d12Debug = NULL;
+
+  factory = NULL;
+  adapters.clear();
 
   PFN_GET_DEBUG_INTERFACE1 getDebug =
       (PFN_GET_DEBUG_INTERFACE1)GetProcAddress(dxgi, "DXGIGetDebugInterface1");

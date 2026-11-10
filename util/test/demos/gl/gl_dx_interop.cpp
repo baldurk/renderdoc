@@ -314,6 +314,16 @@ void main()
     wglDXUnregisterObjectNV(interop_dev, interop_tod3d);
     wglDXCloseDeviceNV(interop_dev);
 
+    vs = NULL;
+    ps = NULL;
+    d3d_fromd3d = d3d_tod3d = NULL;
+    rtv = rtv2 = NULL;
+    srv = NULL;
+    buf = NULL;
+    ctx = NULL;
+
+    d3d.Shutdown();
+
     return 0;
   }
 };

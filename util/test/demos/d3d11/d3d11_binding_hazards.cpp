@@ -66,16 +66,22 @@ void main()
 
     ID3D11Texture2DPtr tex0 = MakeTexture(DXGI_FORMAT_R32_UINT, 8, 8).UAV().RTV();
     ID3D11UnorderedAccessViewPtr uav0 = MakeUAV(tex0);
+    SetDebugName(uav0, "uav0");
     ID3D11RenderTargetViewPtr rtv0 = MakeRTV(tex0);
+    SetDebugName(rtv0, "rtv0");
 
     ID3D11Texture2DPtr tex1 = MakeTexture(DXGI_FORMAT_R32_UINT, 8, 8).UAV().RTV();
     ID3D11UnorderedAccessViewPtr uav1 = MakeUAV(tex1);
+    SetDebugName(uav1, "uav1");
     ID3D11RenderTargetViewPtr rtv1 = MakeRTV(tex1);
+    SetDebugName(rtv1, "rtv1");
 
     ID3D11BufferPtr buf1 = MakeBuffer().Size(65536).SRV().UAV();
     ID3D11BufferPtr buf2 = MakeBuffer().Size(65536).SRV();
     ID3D11ShaderResourceViewPtr buf1SRV = MakeSRV(buf1).Format(DXGI_FORMAT_R32_UINT);
+    SetDebugName(buf1SRV, "buf1SRV");
     ID3D11UnorderedAccessViewPtr buf1UAV = MakeUAV(buf1).Format(DXGI_FORMAT_R32_UINT);
+    SetDebugName(buf1UAV, "buf1UAV");
 
     while(Running())
     {
@@ -85,20 +91,21 @@ void main()
 
       ID3D11ShaderResourceViewPtr tempSRV =
           MakeSRV(buf2).Format(DXGI_FORMAT_R32_UINT).NumElements(128);
+      SetDebugName(tempSRV, "tempSRV");
 
       ctx->CSSetShaderResources(1, 1, &tempSRV.GetInterfacePtr());
 
       tempSRV->AddRef();
       ULONG refcount = tempSRV->Release();
 
-      ID3D11ShaderResourceView *srvs[2] = {NULL, tempSRV.GetInterfacePtr()};
+      ID3D11ShaderResourceViewPtr srvs[] = {NULL, tempSRV};
 
-      ctx->CSSetShaderResources(1, 2, srvs);
+      ctx->CSSetShaderResources(1, 2, &srvs[0].GetInterfacePtr());
 
       refcount = tempSRV->AddRef();
       refcount = tempSRV->Release();
 
-      ctx->CSSetShaderResources(3, 2, srvs);
+      ctx->CSSetShaderResources(3, 2, &srvs[0].GetInterfacePtr());
 
       refcount = tempSRV->AddRef();
       refcount = tempSRV->Release();
@@ -110,14 +117,15 @@ void main()
       ctx->CSSetUnorderedAccessViews(1, 1, &buf1UAV.GetInterfacePtr(), NULL);
       ctx->CSSetUnorderedAccessViews(3, 1, &buf1UAV.GetInterfacePtr(), NULL);
 
-      ID3D11UnorderedAccessView *getCSUAVs[4] = {};
-      ID3D11RenderTargetView *getOMRTV = NULL;
-      ID3D11RenderTargetView *getOMRTVs[2] = {};
-      ID3D11UnorderedAccessView *getOMUAV = NULL;
+      ID3D11UnorderedAccessViewPtr getCSUAVs[4] = {};
+      ID3D11RenderTargetViewPtr getOMRTV = NULL;
+      ID3D11RenderTargetViewPtr getOMRTVs[2] = {};
+      ID3D11UnorderedAccessViewPtr getOMUAV = NULL;
 
       // Dispatch each time so we can also check state in UI
       ctx->Dispatch(1, 1, 1);
-      ctx->CSGetUnorderedAccessViews(0, 4, getCSUAVs);
+      getCSUAVs[0] = getCSUAVs[1] = getCSUAVs[2] = getCSUAVs[3] = NULL;
+      ctx->CSGetUnorderedAccessViews(0, 4, &getCSUAVs[0]);
 
       TEST_ASSERT(getCSUAVs[0] == uav0, "Unexpected binding");
       TEST_ASSERT(getCSUAVs[1] == NULL, "Unexpected binding");
@@ -131,7 +139,8 @@ void main()
 
       ctx->Dispatch(1, 1, 1);
       ctx->OMGetRenderTargetsAndUnorderedAccessViews(1, &getOMRTV, NULL, 1, 1, &getOMUAV);
-      ctx->CSGetUnorderedAccessViews(0, 4, getCSUAVs);
+      getCSUAVs[0] = getCSUAVs[1] = getCSUAVs[2] = getCSUAVs[3] = NULL;
+      ctx->CSGetUnorderedAccessViews(0, 4, &getCSUAVs[0]);
 
       TEST_ASSERT(getOMRTV == rtv0, "Unexpected binding");
       TEST_ASSERT(getOMUAV == uav1, "Unexpected binding");
@@ -162,7 +171,7 @@ void main()
       ctx->OMSetRenderTargetsAndUnorderedAccessViews(1, &rtv0.GetInterfacePtr(), NULL, 1, 1,
                                                      &uav1.GetInterfacePtr(), NULL);
 
-      ID3D11RenderTargetView *empty = NULL;
+      ID3D11RenderTargetViewPtr empty;
       ctx->OMSetRenderTargetsAndUnorderedAccessViews(1, &empty, NULL, 1,
                                                      D3D11_KEEP_UNORDERED_ACCESS_VIEWS, NULL, NULL);
 
@@ -188,7 +197,8 @@ void main()
 
       ctx->Dispatch(1, 1, 1);
       ctx->OMGetRenderTargetsAndUnorderedAccessViews(1, &getOMRTV, NULL, 1, 1, &getOMUAV);
-      ctx->CSGetUnorderedAccessViews(0, 4, getCSUAVs);
+      getCSUAVs[0] = getCSUAVs[1] = getCSUAVs[2] = getCSUAVs[3] = NULL;
+      ctx->CSGetUnorderedAccessViews(0, 4, &getCSUAVs[0]);
 
       TEST_ASSERT(getOMRTV == NULL, "Unexpected binding");
       TEST_ASSERT(getOMUAV == NULL, "Unexpected binding");
@@ -201,16 +211,17 @@ void main()
 
       ctx->CSSetShader(cs, NULL, 0);
 
-      ID3D11RenderTargetView *RTVs[] = {
+      ID3D11RenderTargetViewPtr RTVs[] = {
           rtv0,
           rtv0,
       };
 
       // can't bind the same RTV to two slots
-      ctx->OMSetRenderTargets(2, RTVs, NULL);
+      ctx->OMSetRenderTargets(2, &RTVs[0].GetInterfacePtr(), NULL);
 
       ctx->Dispatch(1, 1, 1);
-      ctx->OMGetRenderTargetsAndUnorderedAccessViews(2, getOMRTVs, NULL, 2, 1, &getOMUAV);
+      getOMRTVs[0] = getOMRTVs[1] = NULL;
+      ctx->OMGetRenderTargetsAndUnorderedAccessViews(2, &getOMRTVs[0], NULL, 2, 1, &getOMUAV);
       TEST_ASSERT(getOMRTVs[0] == NULL, "Unexpected binding");
       TEST_ASSERT(getOMRTVs[1] == NULL, "Unexpected binding");
       TEST_ASSERT(getOMUAV == NULL, "Unexpected binding");
@@ -219,11 +230,12 @@ void main()
       RTVs[1] = rtv0;
 
       // this bind is fine, no overlapping state
-      ctx->OMSetRenderTargetsAndUnorderedAccessViews(2, RTVs, NULL, 2, 1,
+      ctx->OMSetRenderTargetsAndUnorderedAccessViews(2, &RTVs[0].GetInterfacePtr(), NULL, 2, 1,
                                                      &buf1UAV.GetInterfacePtr(), NULL);
 
       ctx->Dispatch(1, 1, 1);
-      ctx->OMGetRenderTargetsAndUnorderedAccessViews(2, getOMRTVs, NULL, 2, 1, &getOMUAV);
+      getOMRTVs[0] = getOMRTVs[1] = NULL;
+      ctx->OMGetRenderTargetsAndUnorderedAccessViews(2, &getOMRTVs[0], NULL, 2, 1, &getOMUAV);
       TEST_ASSERT(getOMRTVs[0] == rtv1, "Unexpected binding");
       TEST_ASSERT(getOMRTVs[1] == rtv0, "Unexpected binding");
       TEST_ASSERT(getOMUAV == buf1UAV, "Unexpected binding");
@@ -232,11 +244,12 @@ void main()
       RTVs[1] = rtv1;
 
       // this bind is discarded, because rtv0 overlaps uav0.
-      ctx->OMSetRenderTargetsAndUnorderedAccessViews(2, RTVs, NULL, 2, 1, &uav0.GetInterfacePtr(),
-                                                     NULL);
+      ctx->OMSetRenderTargetsAndUnorderedAccessViews(2, &RTVs[0].GetInterfacePtr(), NULL, 2, 1,
+                                                     &uav0.GetInterfacePtr(), NULL);
 
       ctx->Dispatch(1, 1, 1);
-      ctx->OMGetRenderTargetsAndUnorderedAccessViews(2, getOMRTVs, NULL, 2, 1, &getOMUAV);
+      getOMRTVs[0] = getOMRTVs[1] = NULL;
+      ctx->OMGetRenderTargetsAndUnorderedAccessViews(2, &getOMRTVs[0], NULL, 2, 1, &getOMUAV);
       TEST_ASSERT(getOMRTVs[0] == rtv1, "Unexpected binding");
       TEST_ASSERT(getOMRTVs[1] == rtv0, "Unexpected binding");
       TEST_ASSERT(getOMUAV == buf1UAV, "Unexpected binding");

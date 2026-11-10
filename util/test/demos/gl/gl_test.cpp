@@ -345,7 +345,9 @@ GLuint OpenGLGraphicsTest::MakeProgram()
 GLuint OpenGLGraphicsTest::MakePipelineProgram(GLenum type, std::string src)
 {
   const char *c_str = src.c_str();
-  return glCreateShaderProgramv(type, 1, &c_str);
+  GLuint program = glCreateShaderProgramv(type, 1, &c_str);
+  managedResources.progs.push_back(program);
+  return program;
 }
 
 GLuint OpenGLGraphicsTest::MakeBuffer()

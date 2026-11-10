@@ -1628,6 +1628,7 @@ RD_TEST(VK_Resource_Usage, VulkanGraphicsTest)
       Present();
     }
 
+    vkDestroyEvent(device, testEvent, NULL);
     vkDestroyFence(device, barrierCmdSubmitFence, NULL);
     vkDestroyCommandPool(device, barrierCmdPool, NULL);
 

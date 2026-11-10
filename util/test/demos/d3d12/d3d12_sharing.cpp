@@ -37,6 +37,7 @@ RD_TEST(D3D12_Sharing, D3D12GraphicsTest)
   void Prepare(int argc, char **argv)
   {
     d3d11.headless = true;
+    d3d11.subtest = true;
 
     d3d11.Prepare(argc, argv);
 
@@ -209,6 +210,8 @@ RD_TEST(D3D12_Sharing, D3D12GraphicsTest)
     }
 
     devB = NULL;
+
+    d3d11.Shutdown();
 
     return 0;
   }

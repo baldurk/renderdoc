@@ -263,10 +263,10 @@ int4 main(float4 pos : SV_Position, uint samp : SV_SampleIndex) : SV_Target0
     return name;
   }
 
+  std::map<uint32_t, ID3D11PixelShaderPtr> shaderCache;
+
   ID3D11PixelShaderPtr GetShader(const TestCase &test)
   {
-    static std::map<uint32_t, ID3D11PixelShaderPtr> shaders;
-
     bool isStencilOut = (test.fmt.viewFmt == DXGI_FORMAT_X32_TYPELESS_G8X24_UINT ||
                          test.fmt.viewFmt == DXGI_FORMAT_X24_TYPELESS_G8_UINT);
 
@@ -275,7 +275,7 @@ int4 main(float4 pos : SV_Position, uint samp : SV_SampleIndex) : SV_Target0
     key |= test.isMSAA ? 0x80000 : 0;
     key |= isStencilOut ? 0x100000 : 0;
 
-    ID3D11PixelShaderPtr ret = shaders[key];
+    ID3D11PixelShaderPtr ret = shaderCache[key];
     if(!ret)
     {
       std::string texType = "Texture" + std::to_string(test.dim) + "D";
@@ -304,7 +304,7 @@ int4 main(float4 pos : SV_Position, uint samp : SV_SampleIndex) : SV_Target0
       else
         src.replace(src.find("&swizzle"), 8, "xyzw");
 
-      ret = shaders[key] = CreatePS(Compile(src, "main", "ps_5_0"));
+      ret = shaderCache[key] = CreatePS(Compile(src, "main", "ps_5_0"));
     }
 
     return ret;
@@ -1158,6 +1158,8 @@ int4 main(float4 pos : SV_Position, uint samp : SV_SampleIndex) : SV_Target0
 
       Present();
     }
+
+    shaderCache.clear();
 
     return 0;
   }

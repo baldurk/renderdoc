@@ -251,6 +251,9 @@ void main()
       Present();
     }
 
+    glDeleteProgram(vssepprog);
+    glDeleteProgram(fssepprog);
+
     return 0;
   }
 };

@@ -136,6 +136,12 @@ void main()
       Present();
     }
 
+    if(win2)
+    {
+      DestroyContext(ctx2);
+      delete win2;
+    }
+
     return 0;
   }
 };

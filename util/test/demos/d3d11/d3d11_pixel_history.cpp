@@ -743,6 +743,8 @@ float4 ProcessColor(float4 col)
       Present();
     }
 
+    batches.clear();
+
     return 0;
   }
 };
