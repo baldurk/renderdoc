@@ -264,23 +264,35 @@ float4 main(float4 pos : SV_Position) : SV_Target0
     for(uint32_t i = 0; i < 12; ++i)
       MakeCBV(cbArray).SizeBytes(256).Offset(i * sizeof(AlignedCB)).CreateGPU(i);
 
-    ID3D12ResourcePtr res1 = MakeTexture(DXGI_FORMAT_R8G8B8A8_UNORM, 2, 2)
-                                 .Mips(1)
-                                 .InitialState(D3D12_RESOURCE_STATE_COPY_DEST)
-                                 .UAV();
-    MakeSRV(res1).CreateGPU(56);
-    ID3D12ResourcePtr res2 = MakeTexture(DXGI_FORMAT_R8G8B8A8_UNORM, 2, 2)
-                                 .Mips(1)
-                                 .InitialState(D3D12_RESOURCE_STATE_COPY_DEST)
-                                 .UAV();
-    D3D12ViewCreator srvRes2 = MakeSRV(res2);
+    ID3D12ResourcePtr res1uav = MakeTexture(DXGI_FORMAT_R8G8B8A8_UNORM, 2, 2)
+                                    .Mips(1)
+                                    .InitialState(D3D12_RESOURCE_STATE_COPY_DEST)
+                                    .UAV();
+    res1uav->SetName(L"res1");
+    ID3D12ResourcePtr res1srv =
+        MakeTexture(DXGI_FORMAT_R8G8B8A8_UNORM, 2, 2).Mips(1).InitialState(D3D12_RESOURCE_STATE_COPY_DEST);
+    res1srv->SetName(L"res1");
+
+    MakeSRV(res1srv).CreateGPU(56);
+
+    ID3D12ResourcePtr res2uav = MakeTexture(DXGI_FORMAT_R8G8B8A8_UNORM, 2, 2)
+                                    .Mips(1)
+                                    .InitialState(D3D12_RESOURCE_STATE_COPY_DEST)
+                                    .UAV();
+    res2uav->SetName(L"res2uav");
+    ID3D12ResourcePtr res2srv =
+        MakeTexture(DXGI_FORMAT_R8G8B8A8_UNORM, 2, 2).Mips(1).InitialState(D3D12_RESOURCE_STATE_COPY_DEST);
+    res2srv->SetName(L"res2srv");
+
+    D3D12ViewCreator srvRes2 = MakeSRV(res2srv);
     srvRes2.CreateGPU(57);
     ID3D12ResourcePtr res3 =
         MakeTexture(DXGI_FORMAT_R8G8B8A8_SNORM, 2, 2).Mips(1).InitialState(D3D12_RESOURCE_STATE_COPY_DEST);
+    res3->SetName(L"res3");
     D3D12ViewCreator srvRes3 = MakeSRV(res3);
     srvRes3.CreateGPU(58);
-    MakeUAV(res1).CreateGPU(20);
-    MakeUAV(res2).CreateGPU(21);
+    MakeUAV(res1uav).CreateGPU(20);
+    MakeUAV(res2uav).CreateGPU(21);
 
     // Create a few unused SRVs so that a bindless descriptor table has a lot of things to report
     srvRes2.CreateGPU(500);
@@ -306,17 +318,27 @@ float4 main(float4 pos : SV_Position) : SV_Target0
 
     // In UNORM, 1/10, 2/10, 3/10, 4/10 for the first row, then reverse for the second row
     byte res1Data[16] = {26, 51, 77, 102, 26, 51, 77, 102, 102, 77, 51, 26, 102, 77, 51, 26};
-    UploadTexture(uploadBuf, res1, res1Data, 4);
+    UploadTexture(uploadBuf, res1srv, res1Data, 4);
+    UploadTexture(uploadBuf, res1uav, res1Data, 4);
 
     // In UNORM, 5/10, 6/10, 7/10, 8/10
     byte res2Data[16] = {128, 153, 179, 204, 128, 153, 179, 204,
                          128, 153, 179, 204, 128, 153, 179, 204};
-    UploadTexture(uploadBuf, res2, res2Data, 4);
+    UploadTexture(uploadBuf, res2srv, res2Data, 4);
+    UploadTexture(uploadBuf, res2uav, res2Data, 4);
 
     // In SNORM, 8/10, 7/10, 6/10, 5/10
     byte res3Data[16] = {204, 179, 153, 128, 204, 179, 153, 128,
                          204, 179, 153, 128, 204, 179, 153, 128};
     UploadTexture(uploadBuf, res3, res3Data, 4);
+
+    ResourceBarrier(res1uav, D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+    ResourceBarrier(res2uav, D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+
+    ResourceBarrier(res1srv, D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+    ResourceBarrier(res2srv, D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+
+    ResourceBarrier(res3, D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
     // Test the same resource mappings both with explicitly specified resources,
     // and a bindless style table param

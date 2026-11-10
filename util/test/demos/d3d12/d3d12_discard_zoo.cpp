@@ -78,7 +78,11 @@ float4 main(v2f IN) : SV_Target0
                                                 .NumMips(1)
                                                 .CreateCPU(1);
 
+          ResourceBarrier(cmd, tex, D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_RENDER_TARGET);
+
           ClearRenderTargetView(cmd, rtv, {0.0f, 1.0f, 0.0f, 1.0f});
+
+          ResourceBarrier(cmd, tex, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_COMMON);
         }
       }
     }
@@ -91,13 +95,19 @@ float4 main(v2f IN) : SV_Target0
           D3D12_CPU_DESCRIPTOR_HANDLE dsv =
               MakeDSV(tex).FirstSlice(slice).NumSlices(1).FirstMip(mip).NumMips(1).CreateCPU(0);
 
+          ResourceBarrier(cmd, tex, D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_DEPTH_WRITE);
+
           ClearDepthStencilView(cmd, dsv, D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL, 0.4f,
                                 0x40);
+
+          ResourceBarrier(cmd, tex, D3D12_RESOURCE_STATE_DEPTH_WRITE, D3D12_RESOURCE_STATE_COMMON);
         }
       }
     }
     else
     {
+      ResourceBarrier(cmd, tex, D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_COPY_DEST);
+
       for(UINT slice = 0; slice < desc.DepthOrArraySize; slice++)
       {
         for(UINT mip = 0; mip < desc.MipLevels; mip++)
@@ -119,6 +129,8 @@ float4 main(v2f IN) : SV_Target0
         if(desc.Dimension == D3D12_RESOURCE_DIMENSION_TEXTURE3D)
           break;
       }
+
+      ResourceBarrier(cmd, tex, D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_COMMON);
     }
   }
 
@@ -155,7 +167,17 @@ float4 main(v2f IN) : SV_Target0
       reg.pRects = &rect;
     }
 
+    if(desc.Flags & D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET)
+      ResourceBarrier(cmd, res, D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    else if(desc.Flags & D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL)
+      ResourceBarrier(cmd, res, D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_DEPTH_WRITE);
+
     cmd->DiscardResource(res, &reg);
+
+    if(desc.Flags & D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET)
+      ResourceBarrier(cmd, res, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_COMMON);
+    else if(desc.Flags & D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL)
+      ResourceBarrier(cmd, res, D3D12_RESOURCE_STATE_DEPTH_WRITE, D3D12_RESOURCE_STATE_COMMON);
   }
 
   int main()
@@ -285,24 +307,12 @@ float4 main(v2f IN) : SV_Target0
   }                                                                                        \
   tex = texs[t++];
 
-    ID3D12ResourcePtr tex1d = MakeTexture(DXGI_FORMAT_R16G16B16A16_FLOAT, 300)
-                                  .Array(5)
-                                  .Mips(3)
-                                  .RTV()
-                                  .InitialState(D3D12_RESOURCE_STATE_RENDER_TARGET);
-    ID3D12ResourcePtr tex3d = MakeTexture(DXGI_FORMAT_R16G16B16A16_FLOAT, 300, 300, 15)
-                                  .Mips(3)
-                                  .RTV()
-                                  .InitialState(D3D12_RESOURCE_STATE_RENDER_TARGET);
-    ID3D12ResourcePtr tex1drtv = MakeTexture(DXGI_FORMAT_R16G16B16A16_FLOAT, 300)
-                                     .Array(5)
-                                     .Mips(3)
-                                     .RTV()
-                                     .InitialState(D3D12_RESOURCE_STATE_RENDER_TARGET);
-    ID3D12ResourcePtr tex3drtv = MakeTexture(DXGI_FORMAT_R16G16B16A16_FLOAT, 300, 300, 15)
-                                     .Mips(3)
-                                     .RTV()
-                                     .InitialState(D3D12_RESOURCE_STATE_RENDER_TARGET);
+    ID3D12ResourcePtr tex1d = MakeTexture(DXGI_FORMAT_R16G16B16A16_FLOAT, 300).Array(5).Mips(3).RTV();
+    ID3D12ResourcePtr tex3d = MakeTexture(DXGI_FORMAT_R16G16B16A16_FLOAT, 300, 300, 15).Mips(3).RTV();
+    ID3D12ResourcePtr tex1drtv =
+        MakeTexture(DXGI_FORMAT_R16G16B16A16_FLOAT, 300).Array(5).Mips(3).RTV();
+    ID3D12ResourcePtr tex3drtv =
+        MakeTexture(DXGI_FORMAT_R16G16B16A16_FLOAT, 300, 300, 15).Mips(3).RTV();
 
     tex1d->SetName(L"Tex1D: DiscardAll");
     tex3d->SetName(L"Tex3D: DiscardAll");
@@ -425,126 +435,73 @@ float4 main(v2f IN) : SV_Target0
       DiscardResource(cmd, tex);
 
       // test MSAA textures
-      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_R16G16B16A16_FLOAT, 300, 300)
-                                  .Multisampled(4)
-                                  .RTV()
-                                  .InitialState(D3D12_RESOURCE_STATE_RENDER_TARGET));
+      TEX_TEST(L"DiscardAll",
+               MakeTexture(DXGI_FORMAT_R16G16B16A16_FLOAT, 300, 300).Multisampled(4).RTV());
       DiscardResource(cmd, tex);
-      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_R16G16B16A16_FLOAT, 300, 300)
-                                  .Multisampled(4)
-                                  .Array(5)
-                                  .RTV()
-                                  .InitialState(D3D12_RESOURCE_STATE_RENDER_TARGET));
+      TEX_TEST(L"DiscardAll",
+               MakeTexture(DXGI_FORMAT_R16G16B16A16_FLOAT, 300, 300).Multisampled(4).Array(5).RTV());
       DiscardResource(cmd, tex);
-      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_R16G16B16A16_UINT, 300, 300)
-                                  .Multisampled(4)
-                                  .Array(5)
-                                  .RTV()
-                                  .InitialState(D3D12_RESOURCE_STATE_RENDER_TARGET));
+      TEX_TEST(L"DiscardAll",
+               MakeTexture(DXGI_FORMAT_R16G16B16A16_UINT, 300, 300).Multisampled(4).Array(5).RTV());
       DiscardResource(cmd, tex);
-      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_R16G16B16A16_SINT, 300, 300)
-                                  .Multisampled(4)
-                                  .Array(5)
-                                  .RTV()
-                                  .InitialState(D3D12_RESOURCE_STATE_RENDER_TARGET));
+      TEX_TEST(L"DiscardAll",
+               MakeTexture(DXGI_FORMAT_R16G16B16A16_SINT, 300, 300).Multisampled(4).Array(5).RTV());
       DiscardResource(cmd, tex);
 
       // test depth textures
-      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_D32_FLOAT, 300, 300)
-                                  .DSV()
-                                  .InitialState(D3D12_RESOURCE_STATE_DEPTH_WRITE));
+      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_D32_FLOAT, 300, 300).DSV());
       DiscardResource(cmd, tex);
-      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_D32_FLOAT_S8X24_UINT, 300, 300)
-                                  .DSV()
-                                  .InitialState(D3D12_RESOURCE_STATE_DEPTH_WRITE));
+      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_D32_FLOAT_S8X24_UINT, 300, 300).DSV());
       DiscardResource(cmd, tex);
-      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_D24_UNORM_S8_UINT, 300, 300)
-                                  .DSV()
-                                  .InitialState(D3D12_RESOURCE_STATE_DEPTH_WRITE));
+      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_D24_UNORM_S8_UINT, 300, 300).DSV());
       DiscardResource(cmd, tex);
-      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_D32_FLOAT, 300, 300)
-                                  .DSV()
-                                  .Mips(5)
-                                  .InitialState(D3D12_RESOURCE_STATE_DEPTH_WRITE));
+      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_D32_FLOAT, 300, 300).DSV().Mips(5));
       DiscardResource(cmd, tex);
-      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_D32_FLOAT, 300, 300)
-                                  .DSV()
-                                  .Array(4)
-                                  .InitialState(D3D12_RESOURCE_STATE_DEPTH_WRITE));
+      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_D32_FLOAT, 300, 300).DSV().Array(4));
       DiscardResource(cmd, tex);
-      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_D32_FLOAT, 300, 300)
-                                  .DSV()
-                                  .Array(4)
-                                  .Mips(5)
-                                  .InitialState(D3D12_RESOURCE_STATE_DEPTH_WRITE));
+      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_D32_FLOAT, 300, 300).DSV().Array(4).Mips(5));
       DiscardResource(cmd, tex);
-      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_D32_FLOAT_S8X24_UINT, 300, 300)
-                                  .DSV()
-                                  .Mips(5)
-                                  .InitialState(D3D12_RESOURCE_STATE_DEPTH_WRITE));
+      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_D32_FLOAT_S8X24_UINT, 300, 300).DSV().Mips(5));
       DiscardResource(cmd, tex);
-      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_D32_FLOAT_S8X24_UINT, 300, 300)
-                                  .DSV()
-                                  .Array(4)
-                                  .InitialState(D3D12_RESOURCE_STATE_DEPTH_WRITE));
+      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_D32_FLOAT_S8X24_UINT, 300, 300).DSV().Array(4));
       DiscardResource(cmd, tex);
-      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_D32_FLOAT_S8X24_UINT, 300, 300)
-                                  .DSV()
-                                  .Array(4)
-                                  .Mips(5)
-                                  .InitialState(D3D12_RESOURCE_STATE_DEPTH_WRITE));
+      TEX_TEST(L"DiscardAll",
+               MakeTexture(DXGI_FORMAT_D32_FLOAT_S8X24_UINT, 300, 300).DSV().Array(4).Mips(5));
       DiscardResource(cmd, tex);
-      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_D32_FLOAT_S8X24_UINT, 300, 300)
-                                  .Multisampled(4)
-                                  .DSV()
-                                  .InitialState(D3D12_RESOURCE_STATE_DEPTH_WRITE));
+      TEX_TEST(L"DiscardAll",
+               MakeTexture(DXGI_FORMAT_D32_FLOAT_S8X24_UINT, 300, 300).Multisampled(4).DSV());
       DiscardResource(cmd, tex);
-      TEX_TEST(L"DiscardAll", MakeTexture(DXGI_FORMAT_D32_FLOAT_S8X24_UINT, 300, 300)
-                                  .Multisampled(4)
-                                  .Array(5)
-                                  .DSV()
-                                  .InitialState(D3D12_RESOURCE_STATE_DEPTH_WRITE));
+      TEX_TEST(
+          L"DiscardAll",
+          MakeTexture(DXGI_FORMAT_D32_FLOAT_S8X24_UINT, 300, 300).Multisampled(4).Array(5).DSV());
       DiscardResource(cmd, tex);
 
       // test discarding rects within a texture using DiscardView1. Only supported on RTVs and DSVs
-      TEX_TEST(L"DiscardRect Mip0", MakeTexture(DXGI_FORMAT_R16G16B16A16_FLOAT, 300, 300)
-                                        .RTV()
-                                        .InitialState(D3D12_RESOURCE_STATE_RENDER_TARGET));
+      TEX_TEST(L"DiscardRect Mip0", MakeTexture(DXGI_FORMAT_R16G16B16A16_FLOAT, 300, 300).RTV());
       DiscardResource(cmd, tex, 0, 1, 50, 50, 75, 75);
-      TEX_TEST(L"DiscardRect Mip1", MakeTexture(DXGI_FORMAT_R16G16B16A16_FLOAT, 300, 300)
-                                        .Mips(2)
-                                        .RTV()
-                                        .InitialState(D3D12_RESOURCE_STATE_RENDER_TARGET));
+      TEX_TEST(L"DiscardRect Mip1",
+               MakeTexture(DXGI_FORMAT_R16G16B16A16_FLOAT, 300, 300).Mips(2).RTV());
       DiscardResource(cmd, tex, 1, 1, 50, 50, 75, 75);
 
-      TEX_TEST(L"DiscardRect Mip0", MakeTexture(DXGI_FORMAT_D32_FLOAT_S8X24_UINT, 300, 300)
-                                        .Mips(2)
-                                        .DSV()
-                                        .InitialState(D3D12_RESOURCE_STATE_DEPTH_WRITE));
+      TEX_TEST(L"DiscardRect Mip0",
+               MakeTexture(DXGI_FORMAT_D32_FLOAT_S8X24_UINT, 300, 300).Mips(2).DSV());
       DiscardResource(cmd, tex, 0, 1, 50, 50, 75, 75);    // depth mip0
       DiscardResource(cmd, tex, 2, 1, 50, 50, 75, 75);    // stencil mip1
-      TEX_TEST(L"DiscardRect Mip1", MakeTexture(DXGI_FORMAT_D32_FLOAT_S8X24_UINT, 300, 300)
-                                        .Mips(2)
-                                        .DSV()
-                                        .InitialState(D3D12_RESOURCE_STATE_DEPTH_WRITE));
+      TEX_TEST(L"DiscardRect Mip1",
+               MakeTexture(DXGI_FORMAT_D32_FLOAT_S8X24_UINT, 300, 300).Mips(2).DSV());
       DiscardResource(cmd, tex, 1, 1, 50, 50, 75, 75);    // depth mip1
       DiscardResource(cmd, tex, 3, 1, 50, 50, 75, 75);    // stencil mip1
 
-      TEX_TEST(L"DiscardAll Slice2", MakeTexture(DXGI_FORMAT_R16G16B16A16_FLOAT, 300, 300)
-                                         .Multisampled(4)
-                                         .Array(5)
-                                         .RTV()
-                                         .InitialState(D3D12_RESOURCE_STATE_RENDER_TARGET));
+      TEX_TEST(L"DiscardAll Slice2",
+               MakeTexture(DXGI_FORMAT_R16G16B16A16_FLOAT, 300, 300).Multisampled(4).Array(5).RTV());
       DiscardResource(cmd, tex, 2, 1);
 
       // test discarding only depth or only stencil
-      TEX_TEST(L"DiscardRect DepthOnly", MakeTexture(DXGI_FORMAT_D32_FLOAT_S8X24_UINT, 300, 300)
-                                             .DSV()
-                                             .InitialState(D3D12_RESOURCE_STATE_DEPTH_WRITE));
+      TEX_TEST(L"DiscardRect DepthOnly",
+               MakeTexture(DXGI_FORMAT_D32_FLOAT_S8X24_UINT, 300, 300).DSV());
       DiscardResource(cmd, tex, 0, 1, 50, 50, 75, 75);
-      TEX_TEST(L"DiscardRect StencilOnly", MakeTexture(DXGI_FORMAT_D32_FLOAT_S8X24_UINT, 300, 300)
-                                               .DSV()
-                                               .InitialState(D3D12_RESOURCE_STATE_DEPTH_WRITE));
+      TEX_TEST(L"DiscardRect StencilOnly",
+               MakeTexture(DXGI_FORMAT_D32_FLOAT_S8X24_UINT, 300, 300).DSV());
       DiscardResource(cmd, tex, 1, 1, 50, 50, 75, 75);
 
       // test 1D/3D textures

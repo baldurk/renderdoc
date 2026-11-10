@@ -61,11 +61,11 @@ void main()
     ID3D12PipelineStatePtr pso = MakePSO().RootSig(sig).CS(csblob);
 
     ID3D12ResourcePtr texin = MakeTexture(DXGI_FORMAT_R32_UINT, 8, 8)
-                                  .InitialState(D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE)
-                                  .UAV();
-    ID3D12ResourcePtr texout = MakeTexture(DXGI_FORMAT_R32_UINT, 8, 8)
-                                   .InitialState(D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE)
-                                   .UAV();
+                                  .InitialState(D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+    ID3D12ResourcePtr texout =
+        MakeTexture(DXGI_FORMAT_R32_UINT, 8, 8).InitialState(D3D12_RESOURCE_STATE_UNORDERED_ACCESS).UAV();
+    texin->SetName(L"texin");
+    texout->SetName(L"texout");
     D3D12_TEXTURE_COPY_LOCATION dstLocation;
     dstLocation.pResource = texin;
     dstLocation.SubresourceIndex = 0;
@@ -99,7 +99,7 @@ void main()
     toDestState[1].Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
     toDestState[1].Transition.pResource = texout;
     toDestState[1].Transition.Subresource = 0;
-    toDestState[1].Transition.StateBefore = D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
+    toDestState[1].Transition.StateBefore = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
     toDestState[1].Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_DEST;
 
     D3D12_RESOURCE_BARRIER toUseState[2] = {};
@@ -112,7 +112,7 @@ void main()
     toUseState[1].Transition.pResource = texout;
     toUseState[1].Transition.Subresource = 0;
     toUseState[1].Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
-    toUseState[1].Transition.StateAfter = D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
+    toUseState[1].Transition.StateAfter = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
 
     while(Running())
     {
