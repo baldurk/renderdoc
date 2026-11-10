@@ -30,11 +30,22 @@ RD_TEST(VK_Discard_Rectangles, VulkanGraphicsTest)
       "Draws a large number of triangles using VK_EXT_discard_rectangles discard rectangles to "
       "either cut-out or filter for a series of rects";
 
+  static const int numDiscardRects = 6;
+
   void Prepare(int argc, char **argv)
   {
     devExts.push_back(VK_EXT_DISCARD_RECTANGLES_EXTENSION_NAME);
 
     VulkanGraphicsTest::Prepare(argc, argv);
+
+    VkPhysicalDeviceDiscardRectanglePropertiesEXT discardProps = {
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DISCARD_RECTANGLE_PROPERTIES_EXT,
+    };
+
+    vkGetPhysicalDeviceProperties2KHR(phys, vkh::PhysicalDeviceProperties2KHR().next(&discardProps));
+
+    if(discardProps.maxDiscardRectangles < numDiscardRects)
+      Avail = "not enough discard rectangles supported";
   }
 
   int main()
@@ -43,15 +54,10 @@ RD_TEST(VK_Discard_Rectangles, VulkanGraphicsTest)
     if(!Init())
       return 3;
 
-    VkPhysicalDeviceDiscardRectanglePropertiesEXT discardProps = {
-        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DISCARD_RECTANGLE_PROPERTIES_EXT};
-
-    vkGetPhysicalDeviceProperties2KHR(phys, vkh::PhysicalDeviceProperties2KHR().next(&discardProps));
-
     const int32_t w = (int32_t)mainWindow->scissor.extent.width;
     const int32_t h = (int32_t)mainWindow->scissor.extent.height;
 
-    VkRect2D discardRects[] = {
+    static const VkRect2D discardRects[] = {
         // TL eye
         {{64, 64}, {64, 64}},
         // TR eye
@@ -66,8 +72,8 @@ RD_TEST(VK_Discard_Rectangles, VulkanGraphicsTest)
         {{w - 96, h - 48 - 32}, {32, 32}},
     };
 
-    TEST_ASSERT(discardProps.maxDiscardRectangles >= ARRAY_COUNT(discardRects),
-                "not enough discard rectangles supported");
+    static_assert(ARRAY_COUNT(discardRects) == numDiscardRects,
+                  "discard rectangles array size changed");
 
     VkPipelineLayout layout = createPipelineLayout(vkh::PipelineLayoutCreateInfo());
 
