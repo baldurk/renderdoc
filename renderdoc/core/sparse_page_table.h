@@ -190,6 +190,19 @@ public:
         m_TextureDim.x, m_TextureDim.y, m_TextureDim.z);
     return {(uint32_t)m_TextureDim.x, (uint32_t)m_TextureDim.y, (uint32_t)m_TextureDim.z};
   }
+  inline Coord32 getResourceTileDim() const
+  {
+    // check the downcast but we assume it will be OK as texture dimensions in tiles are not
+    // expected to be more than 32-bit.
+    RDCASSERT(m_TextureDim.x / m_PageTexelSize.x < 0xffffffff &&
+                  m_TextureDim.y / m_PageTexelSize.y < 0xffffffff &&
+                  m_TextureDim.z / m_PageTexelSize.z < 0xffffffff,
+              m_TextureDim.x, m_TextureDim.y, m_TextureDim.z, m_PageTexelSize.x, m_PageTexelSize.y,
+              m_PageTexelSize.z);
+    return {(uint32_t)(m_TextureDim.x / m_PageTexelSize.x),
+            (uint32_t)(m_TextureDim.y / m_PageTexelSize.y),
+            (uint32_t)(m_TextureDim.z / m_PageTexelSize.z)};
+  }
   inline uint64_t getBufferSize() const { return m_TextureDim.x; }
   const Coord getSubresourceDim(uint32_t subresource) const;
   // useful for D3D where the mip tail is indexed by subresource/array slice even if we treat it all
