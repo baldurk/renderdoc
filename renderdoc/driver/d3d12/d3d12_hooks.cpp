@@ -37,6 +37,12 @@ typedef HRESULT(WINAPI *PFN_D3D12_ENABLE_EXPERIMENTAL_FEATURES)(UINT NumFeatures
                                                                 void *pConfigurationStructs,
                                                                 UINT *pConfigurationStructSizes);
 
+// UUID for returning unwrapped ID3D12Debug3 {ECA446F1-BA4C-4F42-997F-40EF2F6F333B}
+static const GUID unwrappedID3D12Debug3__uuid = {0xeca446f1,
+                                                 0xba4c,
+                                                 0x4f42,
+                                                 {0x99, 0x7f, 0x40, 0xef, 0x2f, 0x6f, 0x33, 0x3b}};
+
 ID3DDevice *GetD3D12DeviceIfAlloc(IUnknown *dev)
 {
   if(WrappedID3D12CommandQueue::IsAlloc(dev))
@@ -962,6 +968,12 @@ private:
       return E_NOINTERFACE;
     }
 
+    if(riid == unwrappedID3D12Debug3__uuid)
+    {
+      RDCLOG("Trying to return real unwrapped ID3D12Debug3");
+      return d3d12hooks.GetDebugInterface()(__uuidof(ID3D12Debug3), ppvDebug);
+    }
+
     IUnknown *realUnk = NULL;
     HRESULT real = d3d12hooks.GetDebugInterface()(riid, (void **)&realUnk);
 
@@ -1018,6 +1030,12 @@ HRESULT CreateD3D12_Internal(RealD3D12CreateFunction real, D3D12DevConfiguration
 HRESULT STDMETHODCALLTYPE WrappedID3D12DeviceFactory::GetConfigurationInterface(
     REFCLSID clsid, REFIID iid, _COM_Outptr_ void **ppv)
 {
+  if(iid == unwrappedID3D12Debug3__uuid)
+  {
+    RDCLOG("Trying to return real unwrapped ID3D12Debug3");
+    return m_pReal->GetConfigurationInterface(clsid, __uuidof(ID3D12Debug3), ppv);
+  }
+
   IUnknown *realUnk = NULL;
   HRESULT real = m_pReal->GetConfigurationInterface(clsid, iid, (void **)&realUnk);
 

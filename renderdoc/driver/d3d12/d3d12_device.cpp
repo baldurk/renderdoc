@@ -1085,6 +1085,10 @@ HRESULT WrappedID3D12Device::QueryInterface(REFIID riid, void **ppvObject)
   static const GUID ID3D12CompatibilityDevice_uuid = {
       0x8f1c0e3c, 0xfae3, 0x4a82, {0xb0, 0x98, 0xbf, 0xe1, 0x70, 0x82, 0x07, 0xff}};
 
+  // UUID for returning unwrapped ID3D12InfoQueue {6757945B-B78B-4556-B675-B0267068F1B8}
+  static const GUID unwrappedID3D12InfoQueue__uuid = {
+      0x6757945b, 0xb78b, 0x4556, {0xb6, 0x75, 0xb0, 0x26, 0x70, 0x68, 0xf1, 0xb8}};
+
   // unknown/undocumented internal interface
   // {de18ef3a-0x2089-0x4936-0xa3 0xf3- 0xec 0x78 0x7a 0xc6 0xa4 0x0d}
   static const GUID ID3D12DeviceDriverDetails_RS5_uuid = {
@@ -1456,6 +1460,26 @@ HRESULT WrappedID3D12Device::QueryInterface(REFIID riid, void **ppvObject)
     *ppvObject = (ID3D12InfoQueue1 *)&m_DummyInfoQueue;
     m_DummyInfoQueue.AddRef();
     return S_OK;
+  }
+  else if(riid == unwrappedID3D12InfoQueue__uuid)
+  {
+    if(m_pInfoQueue)
+    {
+      *ppvObject = (ID3D12InfoQueue *)m_pInfoQueue;
+      m_pInfoQueue->AddRef();
+      return S_OK;
+    }
+    else
+    {
+      if(!RenderDoc::Inst().GetCaptureOptions().apiValidation)
+      {
+        RDCWARN("API Validation is not enabled, RenderDoc disabled the debug layer.");
+        RDCWARN(
+            "Enable this either in the capture options, or using the RenderDoc API before device "
+            "creation.");
+      }
+      return E_NOINTERFACE;
+    }
   }
   else if(riid == __uuidof(INVAPID3DDevice))
   {

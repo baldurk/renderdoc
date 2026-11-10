@@ -264,8 +264,6 @@ void main(uint3 threadID : SV_DispatchThreadID)
     swapBlitSig = NULL;
     swapBlitPso = NULL;
 
-    infoqueue = NULL;
-
     dev1 = NULL;
     dev2 = NULL;
     dev3 = NULL;

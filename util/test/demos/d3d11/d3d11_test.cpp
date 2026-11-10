@@ -322,12 +322,25 @@ void D3D11GraphicsTest::PostDeviceCreate()
     }
   }
 
-  if(breakOnDebug)
+  if(debugDevice)
   {
-    ID3D11InfoQueuePtr info = dev;
-    info->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_CORRUPTION, TRUE);
-    info->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_ERROR, TRUE);
-    info->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_WARNING, TRUE);
+    ID3D11InfoQueuePtr info;
+
+    // get real info queue if we're running through RenderDoc
+    static const GUID unwrappedID3D11InfoQueue__uuid = {
+        0x3fc4e618, 0x3f70, 0x452a, {0x8b, 0x8f, 0xa7, 0x3a, 0xcc, 0xb5, 0x8e, 0x3d}};
+
+    dev.QueryInterface(unwrappedID3D11InfoQueue__uuid, &info);
+
+    if(info == NULL)
+      info = dev;
+
+    if(breakOnDebug)
+    {
+      info->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_CORRUPTION, TRUE);
+      info->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_ERROR, TRUE);
+      info->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_WARNING, TRUE);
+    }
 
     D3D11_INFO_QUEUE_FILTER filter = {};
     filter.DenyList.NumIDs = (UINT)mutedMessages.size();

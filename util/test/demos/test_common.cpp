@@ -588,6 +588,15 @@ void GraphicsTest::Prepare(int argc, char **argv)
 
     if(ret != 1)
       rdoc = NULL;
+
+    if(rdoc)
+    {
+      if(debugDevice)
+      {
+        rdoc->SetCaptureOptionU32(eRENDERDOC_Option_APIValidation, 1);
+        rdoc->SetCaptureOptionU32(eRENDERDOC_Option_DebugOutputMute, 0);
+      }
+    }
   }
 }
 

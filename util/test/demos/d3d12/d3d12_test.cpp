@@ -240,13 +240,30 @@ DevicePointers PrepareCreateDeviceFromDLL(const std::string &d3d12path, bool deb
 
   if(debug)
   {
+    // UUID for returning unwrapped ID3D12Debug3 {ECA446F1-BA4C-4F42-997F-40EF2F6F333B}
+    static const GUID unwrappedID3D12Debug3__uuid = {
+        0xeca446f1, 0xba4c, 0x4f42, {0x99, 0x7f, 0x40, 0xef, 0x2f, 0x6f, 0x33, 0x3b}};
+
     if(devfactory)
     {
-      hr = devfactory->GetConfigurationInterface(CLSID_D3D12Debug, __uuidof(ID3D12Debug),
-                                                 (void **)&ret.debug);
+      {
+        ID3D12Debug3Ptr realdebug3;
+        hr = devfactory->GetConfigurationInterface(CLSID_D3D12Debug, unwrappedID3D12Debug3__uuid,
+                                                   (void **)&realdebug3);
+        if(FAILED(hr))
+          realdebug3 = NULL;
 
-      if(FAILED(hr))
-        ret.debug = NULL;
+        ret.debug = realdebug3;
+      }
+
+      if(ret.debug == NULL)
+      {
+        hr = devfactory->GetConfigurationInterface(CLSID_D3D12Debug, __uuidof(ID3D12Debug),
+                                                   (void **)&ret.debug);
+
+        if(FAILED(hr))
+          ret.debug = NULL;
+      }
     }
     else
     {
@@ -259,10 +276,22 @@ DevicePointers PrepareCreateDeviceFromDLL(const std::string &d3d12path, bool deb
         return {};
       }
 
-      hr = getD3D12DebugInterface(__uuidof(ID3D12Debug), (void **)&ret.debug);
+      {
+        ID3D12Debug3Ptr realdebug3;
+        hr = getD3D12DebugInterface(unwrappedID3D12Debug3__uuid, (void **)&realdebug3);
+        if(FAILED(hr))
+          realdebug3 = NULL;
 
-      if(FAILED(hr))
-        ret.debug = NULL;
+        ret.debug = realdebug3;
+      }
+
+      if(ret.debug == NULL)
+      {
+        hr = getD3D12DebugInterface(__uuidof(ID3D12Debug), (void **)&ret.debug);
+
+        if(FAILED(hr))
+          ret.debug = NULL;
+      }
     }
 
     if(ret.debug)
@@ -489,18 +518,36 @@ bool D3D12GraphicsTest::Init()
   if(!dev)
     return false;
 
-  if(breakOnDebug)
+  // mute useless messages
+  mutedMessages.push_back(D3D12_MESSAGE_ID_CLEARRENDERTARGETVIEW_MISMATCHINGCLEARVALUE);
+  mutedMessages.push_back(D3D12_MESSAGE_ID_CLEARDEPTHSTENCILVIEW_MISMATCHINGCLEARVALUE);
+
+  if(debugDevice)
   {
-    ID3D12InfoQueuePtr info = dev;
-    info->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_CORRUPTION, TRUE);
-    info->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_ERROR, TRUE);
-    info->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_WARNING, TRUE);
+    ID3D12InfoQueuePtr info;
+
+    // get real info queue if we're running through RenderDoc
+    static const GUID unwrappedID3D12InfoQueue__uuid = {
+        0x6757945b, 0xb78b, 0x4556, {0xb6, 0x75, 0xb0, 0x26, 0x70, 0x68, 0xf1, 0xb8}};
+
+    dev.QueryInterface(unwrappedID3D12InfoQueue__uuid, &info);
+
+    if(info == NULL)
+      info = dev;
+
+    if(breakOnDebug)
+    {
+      info->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_CORRUPTION, TRUE);
+      info->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_ERROR, TRUE);
+      info->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_WARNING, TRUE);
+    }
 
     D3D12_INFO_QUEUE_FILTER filter = {};
     filter.DenyList.NumIDs = (UINT)mutedMessages.size();
     filter.DenyList.pIDList = mutedMessages.data();
 
-    info->PushStorageFilter(&filter);
+    info->PushCopyOfStorageFilter();
+    info->AddStorageFilterEntries(&filter);
   }
 
   {
@@ -698,15 +745,6 @@ void D3D12GraphicsTest::PostDeviceCreate()
     swapBlitPso = MakePSO().RootSig(swapBlitSig).VS(vsblob).PS(psblob);
   }
 
-  // mute useless messages
-  D3D12_MESSAGE_ID mute[] = {
-      // super spammy, mostly just perf warning
-      D3D12_MESSAGE_ID_CLEARRENDERTARGETVIEW_MISMATCHINGCLEARVALUE,
-      D3D12_MESSAGE_ID_CLEARDEPTHSTENCILVIEW_MISMATCHINGCLEARVALUE,
-  };
-
-  infoqueue = dev;
-
   dev1 = dev;
   dev2 = dev;
   dev3 = dev;
@@ -715,15 +753,6 @@ void D3D12GraphicsTest::PostDeviceCreate()
   dev6 = dev;
   dev7 = dev;
   dev8 = dev;
-
-  if(infoqueue)
-  {
-    D3D12_INFO_QUEUE_FILTER filter = {};
-    filter.DenyList.NumIDs = ARRAY_COUNT(mute);
-    filter.DenyList.pIDList = mute;
-
-    infoqueue->AddStorageFilterEntries(&filter);
-  }
 
   {
     ID3DBlobPtr vsblob = Compile(D3DDefaultVertex, "main", "vs_4_0");
@@ -826,8 +855,6 @@ GraphicsWindow *D3D12GraphicsTest::MakeWindow(int width, int height, const char 
 void D3D12GraphicsTest::Shutdown()
 {
   GPUSync();
-
-  infoqueue = NULL;
 
   pendingCommandBuffers.clear();
   freeCommandBuffers.clear();
