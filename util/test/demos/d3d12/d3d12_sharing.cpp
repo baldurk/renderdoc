@@ -118,7 +118,7 @@ RD_TEST(D3D12_Sharing, D3D12GraphicsTest)
     ID3D12ResourcePtr d3d12tex =
         MakeTexture(DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, screenWidth / 2, screenHeight / 2)
             .RTV()
-            .InitialState(D3D12_RESOURCE_STATE_COPY_SOURCE)
+            .InitialState(D3D12_RESOURCE_STATE_COMMON)
             .Shared();
 
     dev->CreateSharedHandle(d3d12tex, NULL, GENERIC_ALL, NULL, &handle);

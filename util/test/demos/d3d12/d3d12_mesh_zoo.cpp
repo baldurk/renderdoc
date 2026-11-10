@@ -143,6 +143,10 @@ float4 main(v2f IN) : SV_Target0
 
     ID3D12PipelineStatePtr pointspso = creator;
 
+    creator.GraphicsDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_LINE;
+
+    ID3D12PipelineStatePtr linespso = creator;
+
     ResourceBarrier(vb, D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER);
 
     ID3D12ResourcePtr dsv = MakeTexture(DXGI_FORMAT_D32_FLOAT_S8X24_UINT, screenWidth, screenHeight)
@@ -198,6 +202,8 @@ float4 main(v2f IN) : SV_Target0
 
       cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_LINELIST);
 
+      cmd->SetPipelineState(linespso);
+
       cmd->DrawInstanced(4, 1, 6, 0);
 
       setMarker(cmd, "Stride 0");
@@ -205,6 +211,8 @@ float4 main(v2f IN) : SV_Target0
       IASetVertexBuffer(cmd, vb, 0, 0);
 
       cmd->DrawInstanced(1, 1, 0, 0);
+
+      cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
       cmd->SetPipelineState(pso);
 

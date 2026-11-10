@@ -287,8 +287,7 @@ float4 mainPS(in float4 pos : SV_POSITION) : SV_Target0
                                    .ClearVal(clearVal);
     D3D12_CPU_DESCRIPTOR_HANDLE hDsvCpuDesc = MakeDSV(dsvTex).CreateCPU(0);
 
-    ID3D12ResourcePtr buffer =
-        MakeBuffer().Size(32).UAV().InitialState(D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+    ID3D12ResourcePtr buffer = MakeBuffer().Size(32).UAV().InitialState(D3D12_RESOURCE_STATE_COMMON);
     buffer->SetName(L"buffer");
     D3D12_GPU_DESCRIPTOR_HANDLE hBuffUavGpuDesc =
         MakeUAV(buffer).StructureStride(16).CreateGPU((uint32_t)CBVUAVSRVHeapIdx::eBufferUAV);

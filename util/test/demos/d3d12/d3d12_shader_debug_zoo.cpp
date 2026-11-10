@@ -2975,6 +2975,7 @@ void main(uint3 inDTID : SV_DispatchThreadID, uint3 inGID : SV_GroupThreadID, ui
     samplers[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
     samplers[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
     samplers[1].ComparisonFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
+    samplers[1].Filter = D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR;
     samplers[1].ShaderRegister = 1;
 
     ID3D12RootSignaturePtr sigComputeDerivs = MakeSig(

@@ -119,6 +119,7 @@ void main()
 
       // create a buffer on another unrelated device
       ID3D12ResourcePtr bufferB = D3D12BufferCreator(devB, this).Data(DefaultTri);
+      bufferB->SetName(L"bufferB");
     }
 
     ID3DBlobPtr vsblob = Compile(D3DDefaultVertex, "main", "vs_4_0");
@@ -129,6 +130,7 @@ void main()
     dev->CreateConstantBufferView(NULL, m_CBVUAVSRV->GetCPUDescriptorHandleForHeapStart());
 
     ID3D12ResourcePtr vb = MakeBuffer().Data(DefaultTri);
+    vb->SetName(L"vb");
 
     D3D12_HEAP_DESC heapDesc;
     heapDesc.SizeInBytes = 4096;
@@ -161,6 +163,7 @@ void main()
     ID3D12ResourcePtr ib;
     CHECK_HR(dev->CreatePlacedResource(ibHeap, 0, &resDesc, D3D12_RESOURCE_STATE_COMMON, NULL,
                                        __uuidof(ID3D12Resource), (void **)&ib));
+    ib->SetName(L"ib");
 
     SetBufferData(ib, D3D12_RESOURCE_STATE_COMMON, (const byte *)indices, sizeof(indices));
 
@@ -174,6 +177,7 @@ void main()
                                          NULL, __uuidof(ID3D12Resource), (void **)&vb2));
     }
 
+    vb2->SetName(L"vb2");
     SetBufferData(vb2, D3D12_RESOURCE_STATE_COMMON, (const byte *)DefaultTri, sizeof(DefaultTri));
 
     // test residency refcounting
@@ -258,7 +262,11 @@ void main()
 
     psoCreator.DSV(DXGI_FORMAT_D32_FLOAT);
 
+    psoCreator.GraphicsDesc.DepthStencilState.DepthEnable = TRUE;
+
     ID3D12PipelineStatePtr psoDepth = psoCreator;
+
+    psoCreator.GraphicsDesc.DepthStencilState.DepthEnable = FALSE;
 
     psoCreator.DSV(DXGI_FORMAT_UNKNOWN);
     psoCreator.RTVs({DXGI_FORMAT_R16G16B16A16_FLOAT});
@@ -271,6 +279,7 @@ void main()
     ID3D12ResourcePtr dsvtex = MakeTexture(DXGI_FORMAT_D32_FLOAT, screenWidth, screenHeight)
                                    .DSV()
                                    .InitialState(D3D12_RESOURCE_STATE_DEPTH_WRITE);
+    dsvtex->SetName(L"dsvtex");
 
     ID3D12PipelineStatePtr pso2;
 
@@ -379,6 +388,7 @@ void main()
                                               __uuidof(ID3D12Resource), (void **)&vb));
 
       SetBufferData(vb, D3D12_RESOURCE_STATE_COMMON, (const byte *)DefaultTri, sizeof(DefaultTri));
+      vbPageable = (ID3D12Pageable *)vb.GetInterfacePtr();
 
       ID3D12Heap1Ptr heap;
       CHECK_HR(dev4->CreateHeap1(&heapDesc, NULL, __uuidof(ID3D12Heap1), (void **)&heap));
@@ -410,11 +420,14 @@ void main()
     ID3D12ResourcePtr rtvtex = MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT, 4, 4)
                                    .RTV()
                                    .InitialState(D3D12_RESOURCE_STATE_RENDER_TARGET);
+    rtvtex->SetName(L"rtvtex");
 
     ID3D12CommandSignaturePtr cmdsig = MakeCommandSig(NULL, {vbArg(0), drawArg()});
     ID3D12ResourcePtr argBuf = MakeBuffer().Upload().Size(1024);
+    argBuf->SetName(L"argBuf");
 
     ID3D12ResourcePtr bufout = MakeBuffer().Size(1024).UAV();
+    bufout->SetName(L"bufout");
 
     ID3D12ResourcePtr sparseMSAA;
     {
@@ -434,6 +447,7 @@ void main()
       dev->CreateReservedResource(&desc, D3D12_RESOURCE_STATE_RENDER_TARGET, NULL,
                                   __uuidof(ID3D12Resource), (void **)&sparseMSAA);
     }
+    sparseMSAA->SetName(L"sparseMSAA");
 
     while(Running())
     {
@@ -570,6 +584,7 @@ void main()
       D3D12_CPU_DESCRIPTOR_HANDLE msrtv = MakeRTV(sparseMSAA).CreateCPU(1);
       cmd->SetPipelineState(psoMSAA);
       cmd->OMSetRenderTargets(1, &msrtv, FALSE, NULL);
+      ClearRenderTargetView(cmd, msrtv, {0.0f, 0.0f, 0.0f, 1.0f});
       cmd->DrawIndexedInstanced(3, 1, 0, 0, 0);
 
       FinishUsingBackbuffer(cmd, D3D12_RESOURCE_STATE_RENDER_TARGET);
