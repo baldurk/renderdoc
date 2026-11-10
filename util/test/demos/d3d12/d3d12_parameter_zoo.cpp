@@ -354,7 +354,12 @@ void main()
       streamDesc.SizeInBytes = sizeof(StreamStructMesh);
 
       // if the device understands the options7 query we assume it can handle mesh shader structs?
-      HRESULT hr = dev2->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS7, &opts7, sizeof(opts7));
+      HRESULT hr = S_OK;
+      if(dev16)
+        hr = dev16->CheckFeatureSupport1(D3D12_FEATURE_D3D12_OPTIONS7, &opts7, sizeof(opts7),
+                                         D3D12_SDK_VERSION);
+      else
+        hr = dev2->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS7, &opts7, sizeof(opts7));
       if(hr != S_OK)
       {
         streamDesc.SizeInBytes = sizeof(StreamStructBase);

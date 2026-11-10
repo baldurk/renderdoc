@@ -548,7 +548,11 @@ int4 main(float4 pos : SV_Position, uint samp : SV_SampleIndex) : SV_Target0
 
     D3D12_FEATURE_DATA_FORMAT_SUPPORT supp = {};
     supp.Format = queryFormat;
-    dev->CheckFeatureSupport(D3D12_FEATURE_FORMAT_SUPPORT, &supp, sizeof(supp));
+    if(dev16)
+      dev16->CheckFeatureSupport1(D3D12_FEATURE_FORMAT_SUPPORT, &supp, sizeof(supp),
+                                  D3D12_SDK_VERSION);
+    else
+      dev->CheckFeatureSupport(D3D12_FEATURE_FORMAT_SUPPORT, &supp, sizeof(supp));
 
     bool renderable = (supp.Support1 & D3D12_FORMAT_SUPPORT1_RENDER_TARGET) != 0;
     bool depth = (supp.Support1 & D3D12_FORMAT_SUPPORT1_DEPTH_STENCIL) != 0;

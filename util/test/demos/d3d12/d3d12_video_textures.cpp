@@ -223,7 +223,11 @@ float4 main(v2f IN) : SV_Target0
                         DXGI_FORMAT viewFmt, DXGI_FORMAT view2Fmt, Vec4i config, void *data) {
       D3D12_FEATURE_DATA_FORMAT_SUPPORT supp = {};
       supp.Format = texFmt;
-      dev->CheckFeatureSupport(D3D12_FEATURE_FORMAT_SUPPORT, &supp, sizeof(supp));
+      if(dev16)
+        dev16->CheckFeatureSupport1(D3D12_FEATURE_FORMAT_SUPPORT, &supp, sizeof(supp),
+                                    D3D12_SDK_VERSION);
+      else
+        dev->CheckFeatureSupport(D3D12_FEATURE_FORMAT_SUPPORT, &supp, sizeof(supp));
 
       {
         TEST_LOG("%s supports:", name);
@@ -301,7 +305,11 @@ float4 main(v2f IN) : SV_Target0
 
         D3D12_FEATURE_DATA_FORMAT_INFO info;
         info.Format = texFmt;
-        dev->CheckFeatureSupport(D3D12_FEATURE_FORMAT_INFO, &info, sizeof(info));
+        if(dev16)
+          dev16->CheckFeatureSupport1(D3D12_FEATURE_FORMAT_INFO, &info, sizeof(info),
+                                      D3D12_SDK_VERSION);
+        else
+          dev->CheckFeatureSupport(D3D12_FEATURE_FORMAT_INFO, &info, sizeof(info));
         UINT numPlanes = info.PlaneCount;
 
         TEST_ASSERT(numPlanes <= 2, "Don't support 3-plane textures");

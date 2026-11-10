@@ -279,14 +279,22 @@ PixOut main(v2f IN)
         D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS qualData = {};
         qualData.Format = fmt;
         qualData.SampleCount = 4;
-        dev->CheckFeatureSupport(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &qualData,
-                                 sizeof(qualData));
+        if(dev16)
+          dev16->CheckFeatureSupport1(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &qualData,
+                                      sizeof(qualData), D3D12_SDK_VERSION);
+        else
+          dev->CheckFeatureSupport(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &qualData,
+                                   sizeof(qualData));
 
         D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS qualData2 = {};
         qualData2.Format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
         qualData2.SampleCount = 4;
-        dev->CheckFeatureSupport(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &qualData2,
-                                 sizeof(qualData2));
+        if(dev16)
+          dev16->CheckFeatureSupport1(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &qualData2,
+                                      sizeof(qualData2), D3D12_SDK_VERSION);
+        else
+          dev->CheckFeatureSupport(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &qualData2,
+                                   sizeof(qualData2));
 
         UINT qual = std::min(qualData.NumQualityLevels, qualData2.NumQualityLevels) > 1 ? 1 : 0;
 
@@ -379,7 +387,12 @@ PixOut main(v2f IN)
     D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS qualData2 = {};
     qualData2.Format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
     qualData2.SampleCount = 4;
-    dev->CheckFeatureSupport(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &qualData2, sizeof(qualData2));
+    if(dev16)
+      dev16->CheckFeatureSupport1(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &qualData2,
+                                  sizeof(qualData2), D3D12_SDK_VERSION);
+    else
+      dev->CheckFeatureSupport(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &qualData2,
+                               sizeof(qualData2));
 
     ID3D12ResourcePtr dsvs[countFmts];
     ID3D12ResourcePtr msaadsvs[countFmts];
@@ -390,7 +403,12 @@ PixOut main(v2f IN)
       D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS qualData = {};
       qualData.Format = fmt;
       qualData.SampleCount = 4;
-      dev->CheckFeatureSupport(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &qualData, sizeof(qualData));
+      if(dev16)
+        dev16->CheckFeatureSupport1(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &qualData,
+                                    sizeof(qualData), D3D12_SDK_VERSION);
+      else
+        dev->CheckFeatureSupport(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &qualData,
+                                 sizeof(qualData));
 
       UINT qual = std::min(qualData.NumQualityLevels, qualData2.NumQualityLevels) > 1 ? 1 : 0;
 

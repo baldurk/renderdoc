@@ -272,6 +272,7 @@ void main(uint3 threadID : SV_DispatchThreadID)
     dev6 = NULL;
     dev7 = NULL;
     dev8 = NULL;
+    dev16 = NULL;
 
     // and swapchain & related
     swap = NULL;

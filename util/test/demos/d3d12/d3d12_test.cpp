@@ -437,21 +437,55 @@ void D3D12GraphicsTest::Prepare(int argc, char **argv)
 
       if(tmpdev)
       {
-        tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS, &caps.opts, sizeof(caps.opts));
-        tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS1, &caps.opts1, sizeof(caps.opts1));
-        tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS2, &caps.opts2, sizeof(caps.opts2));
-        tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS3, &caps.opts3, sizeof(caps.opts3));
-        tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS4, &caps.opts4, sizeof(caps.opts4));
-        tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS5, &caps.opts5, sizeof(caps.opts5));
-        tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS6, &caps.opts6, sizeof(caps.opts6));
-        tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS7, &caps.opts7, sizeof(caps.opts7));
-        tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS19, &caps.opts19, sizeof(caps.opts19));
+        ID3D12Device16Ptr tmpdev16 = tmpdev;
+
+        if(tmpdev16)
+        {
+          tmpdev16->CheckFeatureSupport1(D3D12_FEATURE_D3D12_OPTIONS, &caps.opts, sizeof(caps.opts),
+                                         D3D12_SDK_VERSION);
+          tmpdev16->CheckFeatureSupport1(D3D12_FEATURE_D3D12_OPTIONS1, &caps.opts1,
+                                         sizeof(caps.opts1), D3D12_SDK_VERSION);
+          tmpdev16->CheckFeatureSupport1(D3D12_FEATURE_D3D12_OPTIONS2, &caps.opts2,
+                                         sizeof(caps.opts2), D3D12_SDK_VERSION);
+          tmpdev16->CheckFeatureSupport1(D3D12_FEATURE_D3D12_OPTIONS3, &caps.opts3,
+                                         sizeof(caps.opts3), D3D12_SDK_VERSION);
+          tmpdev16->CheckFeatureSupport1(D3D12_FEATURE_D3D12_OPTIONS4, &caps.opts4,
+                                         sizeof(caps.opts4), D3D12_SDK_VERSION);
+          tmpdev16->CheckFeatureSupport1(D3D12_FEATURE_D3D12_OPTIONS5, &caps.opts5,
+                                         sizeof(caps.opts5), D3D12_SDK_VERSION);
+          tmpdev16->CheckFeatureSupport1(D3D12_FEATURE_D3D12_OPTIONS6, &caps.opts6,
+                                         sizeof(caps.opts6), D3D12_SDK_VERSION);
+          tmpdev16->CheckFeatureSupport1(D3D12_FEATURE_D3D12_OPTIONS7, &caps.opts7,
+                                         sizeof(caps.opts7), D3D12_SDK_VERSION);
+          tmpdev16->CheckFeatureSupport1(D3D12_FEATURE_D3D12_OPTIONS19, &caps.opts19,
+                                         sizeof(caps.opts19), D3D12_SDK_VERSION);
+        }
+        else
+        {
+          tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS, &caps.opts, sizeof(caps.opts));
+          tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS1, &caps.opts1, sizeof(caps.opts1));
+          tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS2, &caps.opts2, sizeof(caps.opts2));
+          tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS3, &caps.opts3, sizeof(caps.opts3));
+          tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS4, &caps.opts4, sizeof(caps.opts4));
+          tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS5, &caps.opts5, sizeof(caps.opts5));
+          tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS6, &caps.opts6, sizeof(caps.opts6));
+          tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS7, &caps.opts7, sizeof(caps.opts7));
+          tmpdev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS19, &caps.opts19,
+                                      sizeof(caps.opts19));
+        }
+
         D3D12_FEATURE_DATA_SHADER_MODEL oShaderModel = {};
         oShaderModel.HighestShaderModel = D3D_SHADER_MODEL_6_7;
         while(oShaderModel.HighestShaderModel >= D3D_SHADER_MODEL_6_0)
         {
-          HRESULT hr = tmpdev->CheckFeatureSupport(D3D12_FEATURE_SHADER_MODEL, &oShaderModel,
-                                                   sizeof(oShaderModel));
+          HRESULT hr = S_OK;
+
+          if(tmpdev16)
+            hr = tmpdev16->CheckFeatureSupport1(D3D12_FEATURE_SHADER_MODEL, &oShaderModel,
+                                                sizeof(oShaderModel), D3D12_SDK_VERSION);
+          else
+            hr = tmpdev->CheckFeatureSupport(D3D12_FEATURE_SHADER_MODEL, &oShaderModel,
+                                             sizeof(oShaderModel));
           if(SUCCEEDED(hr))
           {
             caps.sm = oShaderModel.HighestShaderModel;
@@ -760,6 +794,7 @@ void D3D12GraphicsTest::PostDeviceCreate()
   dev6 = dev;
   dev7 = dev;
   dev8 = dev;
+  dev16 = dev;
 
   {
     ID3DBlobPtr vsblob = Compile(D3DDefaultVertex, "main", "vs_4_0");
@@ -902,6 +937,7 @@ void D3D12GraphicsTest::Shutdown()
   dev6 = NULL;
   dev7 = NULL;
   dev8 = NULL;
+  dev16 = NULL;
   devFactory = NULL;
   devConfig = NULL;
   d3d12Debug = NULL;

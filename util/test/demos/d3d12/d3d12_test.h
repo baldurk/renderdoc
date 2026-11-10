@@ -240,6 +240,7 @@ struct D3D12GraphicsTest : public GraphicsTest
   ID3D12Device6Ptr dev6;
   ID3D12Device7Ptr dev7;
   ID3D12Device8Ptr dev8;
+  ID3D12Device16Ptr dev16;
 
   ID3D12DescriptorHeapPtr m_RTV, m_DSV, m_CBVUAVSRV, m_Clear, m_Sampler;
 
