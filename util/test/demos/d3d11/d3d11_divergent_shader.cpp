@@ -36,7 +36,7 @@ struct v2f
 {
 	float4 pos : SV_POSITION;
 	float4 col : COLOR0;
-	float4 uv : TEXCOORD0;
+	float2 uv : TEXCOORD0;
 };
 
 float4 main(v2f IN) : SV_Target0

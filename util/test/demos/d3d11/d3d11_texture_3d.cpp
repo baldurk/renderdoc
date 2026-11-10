@@ -34,7 +34,7 @@ struct v2f
 {
 	float4 pos : SV_POSITION;
 	float4 col : COLOR0;
-	float4 uv : TEXCOORD0;
+	float2 uv : TEXCOORD0;
 };
 
 Texture3D<float> tex : register(t0);
