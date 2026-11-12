@@ -260,7 +260,7 @@ void miss(inout RayPayload payload)
       rayDispatch.MissShaderTable.StrideInBytes = D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES;
       rayDispatch.HitGroupTable.StartAddress =
           tables->GetGPUVirtualAddress() + D3D12_RAYTRACING_SHADER_TABLE_BYTE_ALIGNMENT * 2;
-      rayDispatch.HitGroupTable.StrideInBytes = 0;
+      rayDispatch.HitGroupTable.StrideInBytes = D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES;
       rayDispatch.HitGroupTable.SizeInBytes = D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES;
 
       // first frame the TLAS hasn't been built yet
