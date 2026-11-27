@@ -1165,13 +1165,23 @@ void WrappedVulkan::HandlePresent(VkQueue queue, const VkPresentInfoKHR *pPresen
 
   DeviceOwnedWindow devWnd(LayerDisp(m_Instance), swapInfo.wndHandle);
 
-  // need to record which image was last flipped so we can get the correct backbuffer
-  // for a thumbnail in EndFrameCapture
-  swapInfo.lastPresent.imageIndex = imgIndex;
-  swapInfo.lastPresent.presentQueue = queue;
-  swapInfo.lastPresent.waitSemaphores.resize(pPresentInfo->waitSemaphoreCount);
-  for(size_t i = 0; i < swapInfo.lastPresent.waitSemaphores.size(); ++i)
-    swapInfo.lastPresent.waitSemaphores[i] = pPresentInfo->pWaitSemaphores[i];
+  if(IsActiveCapturing(m_State))
+  {
+    swapInfo.lastImage = swapInfo.images[imgIndex].userSwapImage;
+    VkImageLayout backbufferExpectedLayout =
+        swapInfo.shared ? VK_IMAGE_LAYOUT_SHARED_PRESENT_KHR : VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+
+    // we're using the fake image it is in layout general not present
+    if(ForceBDA())
+      backbufferExpectedLayout = VK_IMAGE_LAYOUT_GENERAL;
+
+    swapInfo.lastThumb = SaveThumbnail(swapInfo.lastImage, swapInfo.imageInfo,
+                                       GetRecord(queue)->queueFamilyIndex, backbufferExpectedLayout);
+  }
+  else
+  {
+    swapInfo.lastThumb = RenderDoc::FramePixels();
+  }
 
   if(m_LastSwap == ResourceId())
     m_LastSwap = swaprecord->GetResourceID();

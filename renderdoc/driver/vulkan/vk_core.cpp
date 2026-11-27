@@ -2793,6 +2793,197 @@ bool WrappedVulkan::Serialise_BeginCaptureFrame(SerialiserType &ser)
   return true;
 }
 
+RenderDoc::FramePixels WrappedVulkan::SaveThumbnail(VkImage image, const ImageInfo &imageInfo,
+                                                    uint32_t queueFamilyIndex,
+                                                    VkImageLayout expectedLayout)
+{
+  RenderDoc::FramePixels fp;
+
+  VkDevice device = GetDev();
+  VkCommandBuffer cmd = GetNextCmd();
+
+  const VkDevDispatchTable *vt = ObjDisp(device);
+
+  vt->DeviceWaitIdle(Unwrap(device));
+
+  // since this happens during capture, we don't want to start serialising extra buffer creates,
+  // so we manually create & then just wrap.
+  VkBuffer readbackBuf = VK_NULL_HANDLE;
+
+  VkResult vkr = VK_SUCCESS;
+
+  // create readback buffer
+  VkBufferCreateInfo bufInfo = {
+      VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+      NULL,
+      DefaultBufferCreateFlags(),
+      GetByteSize(imageInfo.extent.width, imageInfo.extent.height, 1, imageInfo.format, 0),
+      VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+  };
+  vt->CreateBuffer(Unwrap(device), &bufInfo, NULL, &readbackBuf);
+  CHECK_VKR(this, vkr);
+
+  GetResourceManager()->WrapResource(ResourceId(), Unwrap(device), readbackBuf);
+
+  MemoryAllocation readbackMem =
+      AllocateMemoryForResource(readbackBuf, MemoryScope::InitialContents, MemoryType::Readback);
+
+  vkr = vt->BindBufferMemory(Unwrap(device), Unwrap(readbackBuf), Unwrap(readbackMem.mem),
+                             readbackMem.offs);
+  CHECK_VKR(this, vkr);
+
+  VkCommandBufferBeginInfo beginInfo = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO, NULL,
+                                        VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT};
+
+  // do image copy
+  vkr = vt->BeginCommandBuffer(Unwrap(cmd), &beginInfo);
+  CHECK_VKR(this, vkr);
+
+  uint32_t rowPitch = (uint32_t)GetByteSize(imageInfo.extent.width, 1, 1, imageInfo.format, 0);
+
+  VkBufferImageCopy cpy = {
+      0,
+      0,
+      0,
+      {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
+      {
+          0,
+          0,
+          0,
+      },
+      {imageInfo.extent.width, imageInfo.extent.height, 1},
+  };
+
+  VkImageMemoryBarrier bbBarrier = {
+      VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+      NULL,
+      VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT,
+      VK_ACCESS_TRANSFER_READ_BIT,
+      expectedLayout,
+      VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+      queueFamilyIndex,
+      m_QueueFamilyIdx,
+      Unwrap(image),
+      {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1},
+  };
+
+  DoPipelineBarrier(cmd, 1, &bbBarrier);
+
+  if(queueFamilyIndex != m_QueueFamilyIdx)
+  {
+    VkCommandBuffer extQCmd = GetExtQueueCmd(queueFamilyIndex);
+
+    vkr = vt->BeginCommandBuffer(Unwrap(extQCmd), &beginInfo);
+    CHECK_VKR(this, vkr);
+
+    DoPipelineBarrier(extQCmd, 1, &bbBarrier);
+
+    ObjDisp(extQCmd)->EndCommandBuffer(Unwrap(extQCmd));
+
+    SubmitAndFlushExtQueue(queueFamilyIndex);
+  }
+
+  vt->CmdCopyImageToBuffer(Unwrap(cmd), Unwrap(image), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                           Unwrap(readbackBuf), 1, &cpy);
+
+  // barrier to switch backbuffer back to present layout
+  std::swap(bbBarrier.oldLayout, bbBarrier.newLayout);
+  std::swap(bbBarrier.srcAccessMask, bbBarrier.dstAccessMask);
+  std::swap(bbBarrier.srcQueueFamilyIndex, bbBarrier.dstQueueFamilyIndex);
+
+  VkBufferMemoryBarrier bufBarrier = {
+      VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER,
+      NULL,
+      VK_ACCESS_TRANSFER_WRITE_BIT,
+      VK_ACCESS_HOST_READ_BIT,
+      VK_QUEUE_FAMILY_IGNORED,
+      VK_QUEUE_FAMILY_IGNORED,
+      Unwrap(readbackBuf),
+      0,
+      bufInfo.size,
+  };
+
+  DoPipelineBarrier(cmd, 1, &bbBarrier);
+  DoPipelineBarrier(cmd, 1, &bufBarrier);
+
+  vkr = vt->EndCommandBuffer(Unwrap(cmd));
+  CHECK_VKR(this, vkr);
+
+  SubmitCmds();
+  FlushQ();    // need to wait so we can readback
+
+  if(queueFamilyIndex != m_QueueFamilyIdx)
+  {
+    VkCommandBuffer extQCmd = GetExtQueueCmd(queueFamilyIndex);
+
+    vkr = vt->BeginCommandBuffer(Unwrap(extQCmd), &beginInfo);
+    CHECK_VKR(this, vkr);
+
+    DoPipelineBarrier(extQCmd, 1, &bbBarrier);
+
+    ObjDisp(extQCmd)->EndCommandBuffer(Unwrap(extQCmd));
+
+    SubmitAndFlushExtQueue(queueFamilyIndex);
+  }
+
+  const VkDeviceSize alignedSize =
+      AlignUp(readbackMem.size, GetDeviceProps().limits.nonCoherentAtomSize);
+
+  // map memory and readback
+  byte *pData = NULL;
+  vkr = vt->MapMemory(Unwrap(device), Unwrap(readbackMem.mem), readbackMem.offs, alignedSize, 0,
+                      (void **)&pData);
+  CHECK_VKR(this, vkr);
+  RDCASSERT(pData != NULL);
+
+  fp.pixels.resize((size_t)readbackMem.size);
+  memcpy(fp.pixels.data(), pData, fp.pixels.size());
+
+  VkMappedMemoryRange range = {
+      VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE,
+      NULL,
+      Unwrap(readbackMem.mem),
+      readbackMem.offs,
+      alignedSize,
+  };
+
+  vkr = vt->InvalidateMappedMemoryRanges(Unwrap(device), 1, &range);
+  CHECK_VKR(this, vkr);
+
+  vt->UnmapMemory(Unwrap(device), Unwrap(readbackMem.mem));
+
+  // delete all
+  vt->DestroyBuffer(Unwrap(device), Unwrap(readbackBuf), NULL);
+  GetResourceManager()->ReleaseWrappedResource(readbackBuf);
+
+  ResourceFormat fmt = MakeResourceFormat(imageInfo.format);
+  fp.width = imageInfo.extent.width;
+  fp.height = imageInfo.extent.height;
+  fp.pitch = rowPitch;
+  fp.stride = fmt.compByteWidth * fmt.compCount;
+  fp.bpc = fmt.compByteWidth;
+  fp.bgra = fmt.BGRAOrder();
+  fp.pitch_requirement = 8;
+  switch(fmt.type)
+  {
+    case ResourceFormatType::R10G10B10A2:
+      fp.stride = 4;
+      fp.buf1010102 = true;
+      break;
+    case ResourceFormatType::R5G6B5:
+      fp.stride = 2;
+      fp.buf565 = true;
+      break;
+    case ResourceFormatType::R5G5B5A1:
+      fp.stride = 2;
+      fp.buf5551 = true;
+      break;
+    default: break;
+  }
+
+  return fp;
+}
+
 void WrappedVulkan::StartFrameCapture(DeviceOwnedWindow devWnd)
 {
   if(!IsBackgroundCapturing(m_State))
@@ -2955,70 +3146,48 @@ bool WrappedVulkan::EndFrameCapture(DeviceOwnedWindow devWnd)
 
   RDCLOG("Finished capture, Frame %u", m_CapturedFrames.back().frameNumber);
 
+  RenderDoc::FramePixels thumbPixels;
+
+  VkResourceRecord *swaprecord = NULL;
+
+  if(swap != VK_NULL_HANDLE)
+    swaprecord = GetRecord(swap);
+
+  // if a swapchain wasn't specified or found, use the last one presented
+  if(!swaprecord)
+    swaprecord = GetResourceManager()->GetResourceRecord(m_LastSwap);
+
   VkImage backbuffer = VK_NULL_HANDLE;
-  const ImageInfo *swapImageInfo = NULL;
-  uint32_t swapQueueIndex = 0;
-  VkImageLayout swapLayout = VK_IMAGE_LAYOUT_UNDEFINED;
 
   if(swap != VK_NULL_HANDLE)
   {
-    GetResourceManager()->MarkResourceFrameReferenced(GetResID(swap), eFrameRef_Read);
-
-    VkResourceRecord *swaprecord = GetRecord(swap);
+    GetResourceManager()->MarkResourceFrameReferenced(swaprecord->GetResourceID(), eFrameRef_Read);
     RDCASSERT(swaprecord->swapInfo);
 
     const SwapchainInfo &swapInfo = *swaprecord->swapInfo;
 
-    backbuffer = swapInfo.images[swapInfo.lastPresent.imageIndex].userSwapImage;
-    swapImageInfo = &swapInfo.imageInfo;
-    swapQueueIndex = GetRecord(swapInfo.lastPresent.presentQueue)->queueFamilyIndex;
-    swapLayout =
-        swapInfo.shared ? VK_IMAGE_LAYOUT_SHARED_PRESENT_KHR : VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+    thumbPixels = swapInfo.lastThumb;
+    backbuffer = swapInfo.lastImage;
 
     // mark all images referenced as well
     for(size_t i = 0; i < swapInfo.images.size(); i++)
       GetResourceManager()->MarkResourceFrameReferenced(GetResID(swapInfo.images[i].userSwapImage),
                                                         eFrameRef_Read);
-
-    // we're using the fake image it is in layout general not present
-    if(ForceBDA())
-      swapLayout = VK_IMAGE_LAYOUT_GENERAL;
   }
   else
   {
-    // if a swapchain wasn't specified or found, use the last one presented
-    VkResourceRecord *swaprecord = GetResourceManager()->GetResourceRecord(m_LastSwap);
     VkResourceRecord *VRBackbufferRecord =
         GetResourceManager()->GetResourceRecord(m_CurrentVRBackbuffer);
 
-    if(swaprecord)
-    {
-      GetResourceManager()->MarkResourceFrameReferenced(swaprecord->GetResourceID(), eFrameRef_Read);
-      RDCASSERT(swaprecord->swapInfo);
-
-      const SwapchainInfo &swapInfo = *swaprecord->swapInfo;
-
-      backbuffer = swapInfo.images[swapInfo.lastPresent.imageIndex].userSwapImage;
-      swapImageInfo = &swapInfo.imageInfo;
-      swapQueueIndex = GetRecord(swapInfo.lastPresent.presentQueue)->queueFamilyIndex;
-      swapLayout =
-          swapInfo.shared ? VK_IMAGE_LAYOUT_SHARED_PRESENT_KHR : VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
-
-      // mark all images referenced as well
-      for(size_t i = 0; i < swapInfo.images.size(); i++)
-        GetResourceManager()->MarkResourceFrameReferenced(
-            GetResID(swapInfo.images[i].userSwapImage), eFrameRef_Read);
-
-      if(ForceBDA())
-        swapLayout = VK_IMAGE_LAYOUT_GENERAL;
-    }
-    else if(VRBackbufferRecord)
+    if(VRBackbufferRecord)
     {
       RDCASSERT(VRBackbufferRecord->resInfo);
+
       backbuffer = GetResourceManager()->GetHandle<VkImage>(m_CurrentVRBackbuffer);
-      swapImageInfo = &VRBackbufferRecord->resInfo->imageInfo;
-      swapQueueIndex = m_QueueFamilyIdx;
-      swapLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+
+      thumbPixels = SaveThumbnail(GetResourceManager()->GetHandle<VkImage>(m_CurrentVRBackbuffer),
+                                  VRBackbufferRecord->resInfo->imageInfo, m_QueueFamilyIdx,
+                                  VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 
       GetResourceManager()->MarkResourceFrameReferenced(m_CurrentVRBackbuffer, eFrameRef_Read);
     }
@@ -3068,198 +3237,8 @@ bool WrappedVulkan::EndFrameCapture(DeviceOwnedWindow devWnd)
     }
   }
 
-  // gather backbuffer screenshot
-  RenderDoc::FramePixels fp;
-
-  if(backbuffer != VK_NULL_HANDLE)
-  {
-    VkDevice device = GetDev();
-    VkCommandBuffer cmd = GetNextCmd();
-
-    const VkDevDispatchTable *vt = ObjDisp(device);
-
-    vt->DeviceWaitIdle(Unwrap(device));
-
-    const ImageInfo &imageInfo = *swapImageInfo;
-
-    // since this happens during capture, we don't want to start serialising extra buffer creates,
-    // so we manually create & then just wrap.
-    VkBuffer readbackBuf = VK_NULL_HANDLE;
-
-    VkResult vkr = VK_SUCCESS;
-
-    // create readback buffer
-    VkBufferCreateInfo bufInfo = {
-        VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
-        NULL,
-        DefaultBufferCreateFlags(),
-        GetByteSize(imageInfo.extent.width, imageInfo.extent.height, 1, imageInfo.format, 0),
-        VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-    };
-    vt->CreateBuffer(Unwrap(device), &bufInfo, NULL, &readbackBuf);
-    CHECK_VKR(this, vkr);
-
-    GetResourceManager()->WrapResource(ResourceId(), Unwrap(device), readbackBuf);
-
-    MemoryAllocation readbackMem =
-        AllocateMemoryForResource(readbackBuf, MemoryScope::InitialContents, MemoryType::Readback);
-
-    vkr = vt->BindBufferMemory(Unwrap(device), Unwrap(readbackBuf), Unwrap(readbackMem.mem),
-                               readbackMem.offs);
-    CHECK_VKR(this, vkr);
-
-    VkCommandBufferBeginInfo beginInfo = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO, NULL,
-                                          VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT};
-
-    // do image copy
-    vkr = vt->BeginCommandBuffer(Unwrap(cmd), &beginInfo);
-    CHECK_VKR(this, vkr);
-
-    uint32_t rowPitch = (uint32_t)GetByteSize(imageInfo.extent.width, 1, 1, imageInfo.format, 0);
-
-    VkBufferImageCopy cpy = {
-        0,
-        0,
-        0,
-        {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
-        {
-            0,
-            0,
-            0,
-        },
-        {imageInfo.extent.width, imageInfo.extent.height, 1},
-    };
-
-    VkImageMemoryBarrier bbBarrier = {
-        VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
-        NULL,
-        VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT,
-        VK_ACCESS_TRANSFER_READ_BIT,
-        swapLayout,
-        VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-        swapQueueIndex,
-        m_QueueFamilyIdx,
-        Unwrap(backbuffer),
-        {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1},
-    };
-
-    DoPipelineBarrier(cmd, 1, &bbBarrier);
-
-    if(swapQueueIndex != m_QueueFamilyIdx)
-    {
-      VkCommandBuffer extQCmd = GetExtQueueCmd(swapQueueIndex);
-
-      vkr = vt->BeginCommandBuffer(Unwrap(extQCmd), &beginInfo);
-      CHECK_VKR(this, vkr);
-
-      DoPipelineBarrier(extQCmd, 1, &bbBarrier);
-
-      ObjDisp(extQCmd)->EndCommandBuffer(Unwrap(extQCmd));
-
-      SubmitAndFlushExtQueue(swapQueueIndex);
-    }
-
-    vt->CmdCopyImageToBuffer(Unwrap(cmd), Unwrap(backbuffer), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                             Unwrap(readbackBuf), 1, &cpy);
-
-    // barrier to switch backbuffer back to present layout
-    std::swap(bbBarrier.oldLayout, bbBarrier.newLayout);
-    std::swap(bbBarrier.srcAccessMask, bbBarrier.dstAccessMask);
-    std::swap(bbBarrier.srcQueueFamilyIndex, bbBarrier.dstQueueFamilyIndex);
-
-    VkBufferMemoryBarrier bufBarrier = {
-        VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER,
-        NULL,
-        VK_ACCESS_TRANSFER_WRITE_BIT,
-        VK_ACCESS_HOST_READ_BIT,
-        VK_QUEUE_FAMILY_IGNORED,
-        VK_QUEUE_FAMILY_IGNORED,
-        Unwrap(readbackBuf),
-        0,
-        bufInfo.size,
-    };
-
-    DoPipelineBarrier(cmd, 1, &bbBarrier);
-    DoPipelineBarrier(cmd, 1, &bufBarrier);
-
-    vkr = vt->EndCommandBuffer(Unwrap(cmd));
-    CHECK_VKR(this, vkr);
-
-    SubmitCmds();
-    FlushQ();    // need to wait so we can readback
-
-    if(swapQueueIndex != m_QueueFamilyIdx)
-    {
-      VkCommandBuffer extQCmd = GetExtQueueCmd(swapQueueIndex);
-
-      vkr = vt->BeginCommandBuffer(Unwrap(extQCmd), &beginInfo);
-      CHECK_VKR(this, vkr);
-
-      DoPipelineBarrier(extQCmd, 1, &bbBarrier);
-
-      ObjDisp(extQCmd)->EndCommandBuffer(Unwrap(extQCmd));
-
-      SubmitAndFlushExtQueue(swapQueueIndex);
-    }
-
-    const VkDeviceSize alignedSize =
-        AlignUp(readbackMem.size, GetDeviceProps().limits.nonCoherentAtomSize);
-
-    // map memory and readback
-    byte *pData = NULL;
-    vkr = vt->MapMemory(Unwrap(device), Unwrap(readbackMem.mem), readbackMem.offs, alignedSize, 0,
-                        (void **)&pData);
-    CHECK_VKR(this, vkr);
-    RDCASSERT(pData != NULL);
-
-    fp.pixels.resize((size_t)readbackMem.size);
-    memcpy(fp.pixels.data(), pData, fp.pixels.size());
-
-    VkMappedMemoryRange range = {
-        VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE,
-        NULL,
-        Unwrap(readbackMem.mem),
-        readbackMem.offs,
-        alignedSize,
-    };
-
-    vkr = vt->InvalidateMappedMemoryRanges(Unwrap(device), 1, &range);
-    CHECK_VKR(this, vkr);
-
-    vt->UnmapMemory(Unwrap(device), Unwrap(readbackMem.mem));
-
-    // delete all
-    vt->DestroyBuffer(Unwrap(device), Unwrap(readbackBuf), NULL);
-    GetResourceManager()->ReleaseWrappedResource(readbackBuf);
-
-    ResourceFormat fmt = MakeResourceFormat(imageInfo.format);
-    fp.width = imageInfo.extent.width;
-    fp.height = imageInfo.extent.height;
-    fp.pitch = rowPitch;
-    fp.stride = fmt.compByteWidth * fmt.compCount;
-    fp.bpc = fmt.compByteWidth;
-    fp.bgra = fmt.BGRAOrder();
-    fp.pitch_requirement = 8;
-    switch(fmt.type)
-    {
-      case ResourceFormatType::R10G10B10A2:
-        fp.stride = 4;
-        fp.buf1010102 = true;
-        break;
-      case ResourceFormatType::R5G6B5:
-        fp.stride = 2;
-        fp.buf565 = true;
-        break;
-      case ResourceFormatType::R5G5B5A1:
-        fp.stride = 2;
-        fp.buf5551 = true;
-        break;
-      default: break;
-    }
-  }
-
-  RDCFile *rdc =
-      RenderDoc::Inst().CreateRDC(RDCDriver::Vulkan, m_CapturedFrames.back().frameNumber, fp);
+  RDCFile *rdc = RenderDoc::Inst().CreateRDC(RDCDriver::Vulkan, m_CapturedFrames.back().frameNumber,
+                                             thumbPixels);
 
   StreamWriter *captureWriter = NULL;
 

@@ -986,13 +986,6 @@ struct ImageInfo
 
 DECLARE_REFLECTION_STRUCT(ImageInfo);
 
-struct PresentInfo
-{
-  VkQueue presentQueue = VK_NULL_HANDLE;
-  rdcarray<VkSemaphore> waitSemaphores;
-  uint32_t imageIndex = 0;
-};
-
 struct SwapchainInfo
 {
   ImageInfo imageInfo;
@@ -1024,7 +1017,9 @@ struct SwapchainInfo
   uint32_t imageMemoryIndex = ~0U;
   uint64_t imageMemorySize = 0;
 
-  PresentInfo lastPresent;
+  RenderDoc::FramePixels lastThumb;
+  // non owning handle to the last image presented
+  VkImage lastImage;
 };
 
 struct AspectSparseTable

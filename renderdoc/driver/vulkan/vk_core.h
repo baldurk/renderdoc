@@ -1173,6 +1173,9 @@ private:
   bool EndFrameCapture(DeviceOwnedWindow devWnd);
   bool DiscardFrameCapture(DeviceOwnedWindow devWnd);
 
+  RenderDoc::FramePixels SaveThumbnail(VkImage image, const ImageInfo &imageInfo,
+                                       uint32_t queueFamilyIndex, VkImageLayout expectedLayout);
+
   ResourceId GetIDForUserObject(void *object);
   uint32_t SetObjectAnnotation(void *object, const char *key, RENDERDOC_AnnotationType valueType,
                                uint32_t valueVectorWidth, const RENDERDOC_AnnotationValue *value);
