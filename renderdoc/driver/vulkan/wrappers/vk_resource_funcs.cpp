@@ -314,7 +314,8 @@ bool WrappedVulkan::Serialise_vkAllocateMemory(SerialiserType &ser, VkDevice dev
         VkMemoryRequirements mrq = {};
         ObjDisp(device)->GetImageMemoryRequirements(Unwrap(device), Unwrap(dedicated->image), &mrq);
 
-        if(mrq.size != AllocateInfo.allocationSize)
+        // if the image requires more memory, the capture is not compatible
+        if(mrq.size > AllocateInfo.allocationSize)
         {
           RDCDEBUG("Patching dedicated allocation for incompatible size");
 
@@ -3169,14 +3170,6 @@ VkResult WrappedVulkan::vkCreateImage(VkDevice device, const VkImageCreateInfo *
                     "Non-external version requires %llu bytes at %llu alignment, in %x memory "
                     "types",
                     mrq.size, mrq.alignment, mrq.memoryTypeBits);
-
-                if(resInfo.memreqs.size != mrq.size)
-                {
-                  RDCWARN(
-                      "Required size changed on image between external/non-external, banning "
-                      "dedicated memory");
-                  resInfo.banDedicated = true;
-                }
 
                 resInfo.memreqs.size = RDCMAX(resInfo.memreqs.size, mrq.size);
                 resInfo.memreqs.alignment = RDCMAX(resInfo.memreqs.alignment, mrq.alignment);
