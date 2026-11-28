@@ -3158,7 +3158,7 @@ bool WrappedID3D12Device::EndFrameCapture(DeviceOwnedWindow devWnd)
 
       if(SUCCEEDED(hr) && data)
       {
-        fp.pixels.resize(bufDesc.Width);
+        fp.pixels.resize((size_t)bufDesc.Width);
         memcpy(fp.pixels.data(), data, fp.pixels.size());
 
         ResourceFormat fmt = MakeResourceFormat(desc.Format);

@@ -3179,7 +3179,7 @@ bool WrappedVulkan::EndFrameCapture(DeviceOwnedWindow devWnd)
     CHECK_VKR(this, vkr);
     RDCASSERT(pData != NULL);
 
-    fp.pixels.resize(readbackMem.size);
+    fp.pixels.resize((size_t)readbackMem.size);
     memcpy(fp.pixels.data(), pData, fp.pixels.size());
 
     VkMappedMemoryRange range = {

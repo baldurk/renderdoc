@@ -620,8 +620,6 @@ bool WrappedMTLDevice::EndFrameCapture(DeviceOwnedWindow devWnd)
   // to be able to copy the pixels for the thumbnail
   if(!mtlBackBuffer->framebufferOnly())
   {
-    const uint32_t maxSize = 2048;
-
     MTL::CommandBuffer *mtlCommandBuffer = m_mtlCommandQueue->commandBuffer();
     MTL::BlitCommandEncoder *mtlBlitEncoder = mtlCommandBuffer->blitCommandEncoder();
 
@@ -644,9 +642,8 @@ bool WrappedMTLDevice::EndFrameCapture(DeviceOwnedWindow devWnd)
     mtlCommandBuffer->commit();
     mtlCommandBuffer->waitUntilCompleted();
 
-    fp.len = (uint32_t)mtlCpuPixelBuffer->length();
-    fp.data = new uint8_t[fp.len];
-    memcpy(fp.data, mtlCpuPixelBuffer->contents(), fp.len);
+    fp.pixels.resize((size_t)mtlCpuPixelBuffer->length());
+    memcpy(fp.pixels.data(), mtlCpuPixelBuffer->contents(), fp.pixels.size());
 
     mtlCpuPixelBuffer->release();
 
@@ -657,7 +654,6 @@ bool WrappedMTLDevice::EndFrameCapture(DeviceOwnedWindow devWnd)
     fp.stride = fmt.compByteWidth * fmt.compCount;
     fp.bpc = fmt.compByteWidth;
     fp.bgra = fmt.BGRAOrder();
-    fp.max_width = maxSize;
     fp.pitch_requirement = 8;
 
     // TODO: handle different resource formats
