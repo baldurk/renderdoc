@@ -1411,11 +1411,21 @@ void WrappedVulkan::HandlePresent(VkQueue queue, const VkPresentInfoKHR *pPresen
 
       ObjDisp(cmd)->EndCommandBuffer(Unwrap(cmd));
 
+      // use the queue given, if possible, since we know it's safe from threading issues
+      VkQueue normalQueue = queue;
+
+      // however we do need to submit our render command buffer on the right family index.
+      // this is not necessarily safe - m_Queue is stolen from the application and may be in use
+      // elsewhere, but that would require both presenting off-queue as well as another thread
+      // racing to use this queue
+      if(swapQueueIndex != m_QueueFamilyIdx)
+        normalQueue = m_Queue;
+
       {
         submitInfo.commandBufferCount = 1;
         submitInfo.pCommandBuffers = UnwrapPtr(cmd);
 
-        vkr = ObjDisp(m_Queue)->QueueSubmit(Unwrap(m_Queue), 1, &submitInfo, Unwrap(imfence));
+        vkr = ObjDisp(normalQueue)->QueueSubmit(Unwrap(normalQueue), 1, &submitInfo, Unwrap(imfence));
         CHECK_VKR(this, vkr);
       }
 
