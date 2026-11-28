@@ -188,7 +188,7 @@ void main()
     std::thread thread_A(windowThread, 0);
     std::thread thread_B(windowThread, 1);
 
-    while(Running())
+    while(true)
     {
       if(!A.rendering && !B.rendering)
       {
@@ -211,6 +211,9 @@ void main()
         glFinish();
 
         Present(mainWindow);
+
+        if(!Running())
+          break;
 
         A.rendering = true;
         B.rendering = true;
