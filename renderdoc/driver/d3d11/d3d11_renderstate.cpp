@@ -385,8 +385,11 @@ void D3D11RenderState::ApplyState(WrappedID3D11DeviceContext *context) const
   context->IASetInputLayout(IA.Layout);
   context->IASetPrimitiveTopology(IA.Topo);
   context->IASetIndexBuffer(IA.IndexBuffer, IA.IndexFormat, IA.IndexOffset);
-  context->IASetVertexBuffers(0, D3D11_IA_VERTEX_INPUT_RESOURCE_SLOT_COUNT, IA.VBs, IA.Strides,
-                              IA.Offsets);
+  if(context->IsFL10_less())
+    context->IASetVertexBuffers(0, 16, IA.VBs, IA.Strides, IA.Offsets);
+  else
+    context->IASetVertexBuffers(0, D3D11_IA_VERTEX_INPUT_RESOURCE_SLOT_COUNT, IA.VBs, IA.Strides,
+                                IA.Offsets);
 
   // VS
   context->VSSetShaderResources(0, D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT, VS.SRVs);
@@ -455,6 +458,11 @@ void D3D11RenderState::ApplyState(WrappedID3D11DeviceContext *context) const
         RDCMIN(OM.UAVStartSlot, (UINT)D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT), OM.RenderTargets,
         OM.DepthView, OM.UAVStartSlot, D3D11_1_UAV_SLOT_COUNT - OM.UAVStartSlot, OM.UAVs,
         UAV_keepcounts);
+  }
+  else if(context->IsFL10_less())
+  {
+    context->OMSetRenderTargets(RDCMIN(OM.UAVStartSlot, (UINT)D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT),
+                                OM.RenderTargets, OM.DepthView);
   }
   else
   {
