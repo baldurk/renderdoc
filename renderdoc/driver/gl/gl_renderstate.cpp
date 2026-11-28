@@ -949,6 +949,8 @@ void GLRenderState::FetchState(WrappedOpenGL *driver)
 
   struct
   {
+    GLResource &genericBind;
+
     IdxRangeBuffer *bufs;
     int count;
     GLenum binding;
@@ -957,6 +959,7 @@ void GLRenderState::FetchState(WrappedOpenGL *driver)
     GLenum maxcount;
   } idxBufs[] = {
       {
+          AtomicCounterGeneric,
           AtomicCounter,
           ARRAY_COUNT(AtomicCounter),
           eGL_ATOMIC_COUNTER_BUFFER_BINDING,
@@ -965,6 +968,7 @@ void GLRenderState::FetchState(WrappedOpenGL *driver)
           eGL_MAX_ATOMIC_COUNTER_BUFFER_BINDINGS,
       },
       {
+          ShaderStorageGeneric,
           ShaderStorage,
           ARRAY_COUNT(ShaderStorage),
           eGL_SHADER_STORAGE_BUFFER_BINDING,
@@ -973,6 +977,7 @@ void GLRenderState::FetchState(WrappedOpenGL *driver)
           eGL_MAX_SHADER_STORAGE_BUFFER_BINDINGS,
       },
       {
+          TransformFeedbackGeneric,
           TransformFeedback,
           ARRAY_COUNT(TransformFeedback),
           eGL_TRANSFORM_FEEDBACK_BUFFER_BINDING,
@@ -981,6 +986,7 @@ void GLRenderState::FetchState(WrappedOpenGL *driver)
           eGL_MAX_TRANSFORM_FEEDBACK_SEPARATE_ATTRIBS,
       },
       {
+          UniformBindingGeneric,
           UniformBinding,
           ARRAY_COUNT(UniformBinding),
           eGL_UNIFORM_BUFFER_BINDING,
@@ -1013,7 +1019,12 @@ void GLRenderState::FetchState(WrappedOpenGL *driver)
       GL.glGetInteger64i_v(idxBufs[b].start, i, (GLint64 *)&idxBufs[b].bufs[i].start);
       GL.glGetInteger64i_v(idxBufs[b].size, i, (GLint64 *)&idxBufs[b].bufs[i].size);
     }
+
+    idxBufs[b].genericBind.ContextShareGroup = ctx.shareGroup;
+    GL.glGetIntegerv(idxBufs[b].binding, (GLint *)&idxBufs[b].genericBind.name);
   }
+
+  GenericBindingsValid = true;
 
   GLuint maxDraws = 0;
   GL.glGetIntegerv(eGL_MAX_DRAW_BUFFERS, (GLint *)&maxDraws);
@@ -1430,30 +1441,36 @@ void GLRenderState::ApplyState(WrappedOpenGL *driver)
 
   struct
   {
+    GLResource &genericBind;
+
     IdxRangeBuffer *bufs;
     int count;
     GLenum binding;
     GLenum maxcount;
   } idxBufs[] = {
       {
+          AtomicCounterGeneric,
           AtomicCounter,
           ARRAY_COUNT(AtomicCounter),
           eGL_ATOMIC_COUNTER_BUFFER,
           eGL_MAX_ATOMIC_COUNTER_BUFFER_BINDINGS,
       },
       {
+          ShaderStorageGeneric,
           ShaderStorage,
           ARRAY_COUNT(ShaderStorage),
           eGL_SHADER_STORAGE_BUFFER,
           eGL_MAX_SHADER_STORAGE_BUFFER_BINDINGS,
       },
       {
+          TransformFeedbackGeneric,
           TransformFeedback,
           ARRAY_COUNT(TransformFeedback),
           eGL_TRANSFORM_FEEDBACK_BUFFER,
           eGL_MAX_TRANSFORM_FEEDBACK_SEPARATE_ATTRIBS,
       },
       {
+          UniformBindingGeneric,
           UniformBinding,
           ARRAY_COUNT(UniformBinding),
           eGL_UNIFORM_BUFFER,
@@ -1487,6 +1504,9 @@ void GLRenderState::ApplyState(WrappedOpenGL *driver)
         GL.glBindBufferRange(idxBufs[b].binding, i, idxBufs[b].bufs[i].res.name,
                              (GLintptr)idxBufs[b].bufs[i].start, (GLsizeiptr)idxBufs[b].bufs[i].size);
     }
+
+    if(GenericBindingsValid)
+      GL.glBindBuffer(idxBufs[b].binding, idxBufs[b].genericBind.name);
   }
 
   GLuint maxDraws = 0;
@@ -1772,6 +1792,11 @@ void GLRenderState::Clear()
   RDCEraseEl(ClipDepth);
   RDCEraseEl(ProvokingVertex);
 
+  GenericBindingsValid = false;
+
+  AtomicCounterGeneric = ShaderStorageGeneric = TransformFeedbackGeneric = UniformBindingGeneric =
+      GLResource();
+
   RDCEraseEl(BufferBindings);
   RDCEraseEl(AtomicCounter);
   RDCEraseEl(ShaderStorage);
@@ -1991,6 +2016,16 @@ void DoSerialise(SerialiserType &ser, GLRenderState &el)
   ser.Serialise("GL_SHADER_STORAGE_BUFFER_BINDING"_lit, el.ShaderStorage);
   ser.Serialise("GL_TRANSFORM_FEEDBACK_BUFFER_BINDING"_lit, el.TransformFeedback);
   ser.Serialise("GL_UNIFORM_BUFFER_BINDING"_lit, el.UniformBinding);
+
+  if(ser.VersionAtLeast(0x25))
+  {
+    el.GenericBindingsValid = true;
+
+    ser.Serialise("GL_ATOMIC_COUNTER_BUFFER_BINDING"_lit, el.AtomicCounterGeneric);
+    ser.Serialise("GL_SHADER_STORAGE_BUFFER_BINDING"_lit, el.ShaderStorageGeneric);
+    ser.Serialise("GL_TRANSFORM_FEEDBACK_BUFFER_BINDING"_lit, el.TransformFeedbackGeneric);
+    ser.Serialise("GL_UNIFORM_BUFFER_BINDING"_lit, el.UniformBindingGeneric);
+  }
 
   ser.Serialise("GL_BLENDS"_lit, el.Blends);
   ser.Serialise("GL_BLEND_COLOR"_lit, el.BlendColor);

@@ -271,6 +271,10 @@ struct GLRenderState
     uint64_t size;
   } AtomicCounter[8], ShaderStorage[96], TransformFeedback[4], UniformBinding[84];
 
+  bool GenericBindingsValid;
+  GLResource AtomicCounterGeneric, ShaderStorageGeneric, TransformFeedbackGeneric,
+      UniformBindingGeneric;
+
   struct BlendState
   {
     GLenum EquationRGB, EquationAlpha;

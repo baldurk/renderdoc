@@ -1270,6 +1270,10 @@ bool GLInitParams::IsSupportedVersion(uint64_t ver)
   if(ver == 0x23)
     return true;
 
+  // 0x24 -> 0x25 - added serialised generic buffer bindings
+  if(ver == 0x24)
+    return true;
+
   return false;
 }
 
