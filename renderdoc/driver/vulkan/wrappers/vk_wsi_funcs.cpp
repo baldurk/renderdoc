@@ -1134,6 +1134,8 @@ VkResult WrappedVulkan::vkQueuePresentKHR(VkQueue queue, const VkPresentInfoKHR 
 void WrappedVulkan::HandlePresent(VkQueue queue, const VkPresentInfoKHR *pPresentInfo,
                                   rdcarray<VkSemaphore> &unwrappedWaitSems)
 {
+  SCOPED_LOCK(m_PresentLock);
+
   // any array is exploded above in vkQueuePresentKHR, so just look at the first element
   VkSwapchainKHR swap = pPresentInfo->pSwapchains[0];
   uint32_t imgIndex = pPresentInfo->pImageIndices[0];

@@ -985,6 +985,7 @@ private:
   // capture-side data
 
   ResourceId m_LastSwap;
+  Threading::CriticalSection m_PresentLock;
 
   // When capturing in VR mode (no conventional present), resource of the vkImage that the VR
   // runtime
