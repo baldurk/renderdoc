@@ -132,7 +132,7 @@ rdcstr HumanDriverName(VkDriverId driverId);
 void SanitiseOldImageLayout(VkImageLayout &layout);
 void SanitiseNewImageLayout(VkImageLayout &layout);
 void SanitiseReplayImageLayout(VkImageLayout &layout);
-void SanitiseDescriptorBufferImageLayout(VkImageLayout &layout);
+void SanitiseForcedBDAImageLayout(VkImageLayout &layout);
 
 void CombineDepthStencilLayouts(rdcarray<VkImageMemoryBarrier> &barriers);
 

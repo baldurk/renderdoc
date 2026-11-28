@@ -1574,6 +1574,8 @@ public:
   static VkResult GetProvidedInstanceExtensionProperties(uint32_t *pPropertyCount,
                                                          VkExtensionProperties *pProperties);
 
+  bool ForceBDA() const { return AccelerationStructures() || DescriptorBuffers(); }
+
   uint32_t DescriptorDataSize(VkDescriptorType type);
 
   VkBufferCreateFlags DefaultBufferCreateFlags()

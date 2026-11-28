@@ -884,10 +884,10 @@ void WrappedVulkan::vkCmdWaitEvents(VkCommandBuffer commandBuffer, uint32_t even
 
       // descriptor buffers intercepts all swapchain images during capture so we change any
       // reference to PRESENT layout into GENERAL since that's what is valid for our image
-      if(DescriptorBuffers())
+      if(ForceBDA())
       {
-        SanitiseDescriptorBufferImageLayout(im[i].newLayout);
-        SanitiseDescriptorBufferImageLayout(im[i].newLayout);
+        SanitiseForcedBDAImageLayout(im[i].newLayout);
+        SanitiseForcedBDAImageLayout(im[i].newLayout);
       }
     }
 
@@ -1148,8 +1148,12 @@ void WrappedVulkan::vkCmdSetEvent2(VkCommandBuffer commandBuffer, VkEvent event,
   for(uint32_t im = 0; im < unwrappedInfo->imageMemoryBarrierCount; im++)
   {
     VkImageMemoryBarrier2 &b = (VkImageMemoryBarrier2 &)unwrappedInfo->pImageMemoryBarriers[im];
-    SanitiseDescriptorBufferImageLayout(b.newLayout);
-    SanitiseDescriptorBufferImageLayout(b.newLayout);
+
+    if(ForceBDA())
+    {
+      SanitiseForcedBDAImageLayout(b.newLayout);
+      SanitiseForcedBDAImageLayout(b.newLayout);
+    }
   }
 
   SERIALISE_TIME_CALL(
@@ -1414,8 +1418,12 @@ void WrappedVulkan::vkCmdWaitEvents2(VkCommandBuffer commandBuffer, uint32_t eve
       for(uint32_t im = 0; im < depInfo[i].imageMemoryBarrierCount; im++)
       {
         VkImageMemoryBarrier2 &b = (VkImageMemoryBarrier2 &)depInfo[i].pImageMemoryBarriers[im];
-        SanitiseDescriptorBufferImageLayout(b.newLayout);
-        SanitiseDescriptorBufferImageLayout(b.newLayout);
+
+        if(ForceBDA())
+        {
+          SanitiseForcedBDAImageLayout(b.newLayout);
+          SanitiseForcedBDAImageLayout(b.newLayout);
+        }
       }
     }
 

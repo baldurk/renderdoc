@@ -1355,8 +1355,12 @@ VkResult WrappedVulkan::vkCreateRenderPass(VkDevice device, const VkRenderPassCr
     for(uint32_t a = 0; a < patchedCreateInfo.attachmentCount; a++)
     {
       VkAttachmentDescription &att = (VkAttachmentDescription &)patchedCreateInfo.pAttachments[a];
-      SanitiseDescriptorBufferImageLayout(att.initialLayout);
-      SanitiseDescriptorBufferImageLayout(att.finalLayout);
+
+      if(ForceBDA())
+      {
+        SanitiseForcedBDAImageLayout(att.initialLayout);
+        SanitiseForcedBDAImageLayout(att.finalLayout);
+      }
     }
   }
 
@@ -1615,8 +1619,12 @@ VkResult WrappedVulkan::vkCreateRenderPass2(VkDevice device,
     for(uint32_t a = 0; a < patchedCreateInfo.attachmentCount; a++)
     {
       VkAttachmentDescription2 &att = (VkAttachmentDescription2 &)patchedCreateInfo.pAttachments[a];
-      SanitiseDescriptorBufferImageLayout(att.initialLayout);
-      SanitiseDescriptorBufferImageLayout(att.finalLayout);
+
+      if(ForceBDA())
+      {
+        SanitiseForcedBDAImageLayout(att.initialLayout);
+        SanitiseForcedBDAImageLayout(att.finalLayout);
+      }
     }
   }
 

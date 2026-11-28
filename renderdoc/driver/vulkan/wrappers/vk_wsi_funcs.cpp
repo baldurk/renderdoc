@@ -281,7 +281,7 @@ VkResult WrappedVulkan::vkGetSwapchainImagesKHR(VkDevice device, VkSwapchainKHR 
 
     VkResourceRecord *swapRecord = GetRecord(swapchain);
 
-    const bool fakeBackbuffers = AccelerationStructures() || DescriptorBuffers();
+    const bool fakeBackbuffers = ForceBDA();
 
     for(uint32_t i = 0; i < numImages; i++)
     {
@@ -385,7 +385,7 @@ bool WrappedVulkan::Serialise_vkCreateSwapchainKHR(SerialiserType &ser, VkDevice
   rdcarray<uint64_t> imageMemOffsets;
   uint64_t opaqueMemAddress = 0;
 
-  const bool fakeBackbuffers = AccelerationStructures() || DescriptorBuffers();
+  const bool fakeBackbuffers = ForceBDA();
 
   if(IsCaptureMode(m_State) && fakeBackbuffers)
   {
@@ -628,7 +628,7 @@ void WrappedVulkan::WrapAndProcessCreatedSwapchain(VkDevice device,
 
     swapInfo.images.resize(numSwapImages);
 
-    const bool fakeBackbuffers = AccelerationStructures() || DescriptorBuffers();
+    const bool fakeBackbuffers = ForceBDA();
 
     // create fake images and memory if we're using descriptor buffers so that the user's handles
     // that views and descriptors are created from are replayable
@@ -668,6 +668,10 @@ void WrappedVulkan::WrapAndProcessCreatedSwapchain(VkDevice device,
                                            &swapInfo.images[i].userSwapImage);
         CHECK_VKR(this, vkr);
 
+        NameVulkanObject(swapInfo.imageMemory,
+                         StringFormat::Fmt("Swapchain %s Fake Image %u",
+                                           ToStr(record->GetResourceID()).c_str(), i));
+
         if(vkr != VK_SUCCESS)
         {
           RDCERR("Failed creating fake backbuffer textures, VkResult: %s", ToStr(vkr).c_str());
@@ -701,6 +705,10 @@ void WrappedVulkan::WrapAndProcessCreatedSwapchain(VkDevice device,
 
       vkr = ObjDisp(device)->AllocateMemory(Unwrap(device), &allocInfo, NULL, &swapInfo.imageMemory);
       CHECK_VKR(this, vkr);
+
+      NameVulkanObject(
+          swapInfo.imageMemory,
+          StringFormat::Fmt("Swapchain %s Fake Memory", ToStr(record->GetResourceID()).c_str()));
 
       if(vkr != VK_SUCCESS)
       {
@@ -773,6 +781,9 @@ void WrappedVulkan::WrapAndProcessCreatedSwapchain(VkDevice device,
 
       GetResourceManager()->WrapResource(ResourceId(), Unwrap(device), swapInfo.rp);
       GetResourceManager()->SetInternalResource(GetResID(swapInfo.rp));
+
+      NameVulkanObject(swapInfo.rp,
+                       StringFormat::Fmt("Swapchain %s RP", ToStr(record->GetResourceID()).c_str()));
     }
 
     // serialise out the swap chain images
@@ -855,6 +866,9 @@ void WrappedVulkan::WrapAndProcessCreatedSwapchain(VkDevice device,
           GetResourceManager()->WrapResource(ResourceId(), Unwrap(device), swapImInfo.view);
           GetResourceManager()->SetInternalResource(GetResID(swapImInfo.view));
 
+          NameVulkanObject(swapInfo.rp, StringFormat::Fmt("Swapchain %s image view %u",
+                                                          ToStr(record->GetResourceID()).c_str(), i));
+
           VkFramebufferCreateInfo fbinfo = {
               VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO,
               NULL,
@@ -872,6 +886,9 @@ void WrappedVulkan::WrapAndProcessCreatedSwapchain(VkDevice device,
 
           GetResourceManager()->WrapResource(ResourceId(), Unwrap(device), swapImInfo.fb);
           GetResourceManager()->SetInternalResource(GetResID(swapImInfo.fb));
+
+          NameVulkanObject(swapInfo.rp, StringFormat::Fmt("Swapchain %s FB %u",
+                                                          ToStr(record->GetResourceID()).c_str(), i));
         }
       }
     }
@@ -1162,7 +1179,7 @@ void WrappedVulkan::HandlePresent(VkQueue queue, const VkPresentInfoKHR *pPresen
   {
     uint32_t overlay = RenderDoc::Inst().GetOverlayBits();
 
-    const bool fakeBackbuffers = AccelerationStructures() || DescriptorBuffers();
+    const bool fakeBackbuffers = ForceBDA();
 
     if(fakeBackbuffers || (overlay & eRENDERDOC_Overlay_Enabled))
     {
