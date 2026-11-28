@@ -2220,6 +2220,7 @@ void VulkanDebugManager::FillWithDiscardPattern(VkCommandBuffer cmd, DiscardType
           depth ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
                 : VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
       };
+      VkAttachmentReference attUnused = {VK_ATTACHMENT_UNUSED, VK_IMAGE_LAYOUT_UNDEFINED};
 
       VkAttachmentDescription attDesc = {
           0,
@@ -2241,6 +2242,8 @@ void VulkanDebugManager::FillWithDiscardPattern(VkCommandBuffer cmd, DiscardType
       if(depth)
       {
         sub.pDepthStencilAttachment = &attRef;
+        sub.pColorAttachments = &attUnused;
+        sub.colorAttachmentCount = 1;
       }
       else
       {
@@ -2264,11 +2267,11 @@ void VulkanDebugManager::FillWithDiscardPattern(VkCommandBuffer cmd, DiscardType
           {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR, VK_DYNAMIC_STATE_STENCIL_REFERENCE},
           imInfo.samples,
           false,    // sampleRateShading
-          true,     // depthEnable
-          true,     // stencilEnable
+          depth,    // depthEnable
+          depth,    // stencilEnable
           StencilMode::REPLACE,
-          true,     // colourOutput
-          false,    // blendEnable
+          !depth,    // colourOutput
+          false,     // blendEnable
           VK_BLEND_FACTOR_ONE,
           VK_BLEND_FACTOR_ZERO,
           0xf,    // writeMask
