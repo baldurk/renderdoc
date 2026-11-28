@@ -42,7 +42,7 @@ RD_TEST(GL_Empty_Capture, OpenGLGraphicsTest)
 
       Present();
 
-      if(rdoc)
+      if(curFrame == 10 && rdoc)
       {
         rdoc->StartFrameCapture(NULL, NULL);
         rdoc->EndFrameCapture(NULL, NULL);

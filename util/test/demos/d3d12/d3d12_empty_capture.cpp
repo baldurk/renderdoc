@@ -56,7 +56,7 @@ RD_TEST(D3D12_Empty_Capture, D3D12GraphicsTest)
 
       Present();
 
-      if(rdoc)
+      if(curFrame == 10 && rdoc)
       {
         rdoc->StartFrameCapture(NULL, NULL);
         rdoc->EndFrameCapture(NULL, NULL);
