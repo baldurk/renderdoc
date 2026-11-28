@@ -2187,8 +2187,9 @@ void WrappedID3D11DeviceContext::SwapDeviceContextState(ID3DDeviceContextState *
   ID3DDeviceContextState *prev = NULL;
 
   SERIALISE_TIME_CALL(m_pRealContext1->SwapDeviceContextState(
-      UNWRAP(WrappedID3DDeviceContextState, pState), &prev));
+      UNWRAP(WrappedID3DDeviceContextState, pState), ppPreviousState ? &prev : NULL));
 
+  if(ppPreviousState)
   {
     WrappedID3DDeviceContextState *wrapped = NULL;
 
@@ -2198,6 +2199,7 @@ void WrappedID3D11DeviceContext::SwapDeviceContextState(ID3DDeviceContextState *
     if(m_pDevice->GetResourceManager()->HasWrapper(prev))
     {
       wrapped = (WrappedID3DDeviceContextState *)m_pDevice->GetResourceManager()->GetWrapper(prev);
+      prev->Release();
 
       wrapped->AddRef();
       m_pDevice->Resurrect(wrapped);
