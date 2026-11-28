@@ -618,6 +618,23 @@ void WrappedVulkan::SubmitAndFlushImageStateBarriers(ImageBarrierSequence &barri
       VkCommandBuffer cmd = GetExtQueueCmd(queueFamilyIndex);
       VkQueue queue = m_ExternalQueues[queueFamilyIndex].queue;
 
+      if((m_PhysicalDeviceData.queueProps[queueFamilyIndex].queueFlags & VK_QUEUE_GRAPHICS_BIT) == 0)
+      {
+        for(VkImageMemoryBarrier &b : batch)
+        {
+          b.srcAccessMask &=
+              ~(VK_ACCESS_INDIRECT_COMMAND_READ_BIT | VK_ACCESS_INDEX_READ_BIT |
+                VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_INPUT_ATTACHMENT_READ_BIT |
+                VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT |
+                VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT);
+          b.dstAccessMask &=
+              ~(VK_ACCESS_INDIRECT_COMMAND_READ_BIT | VK_ACCESS_INDEX_READ_BIT |
+                VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_INPUT_ATTACHMENT_READ_BIT |
+                VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT |
+                VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT);
+        }
+      }
+
       VkCommandBuffer unwrappedCmd = Unwrap(cmd);
 
       VkSubmitInfo submitInfo = {
