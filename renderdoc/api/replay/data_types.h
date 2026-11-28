@@ -3020,13 +3020,13 @@ struct PixelModification
   bool operator==(const PixelModification &o) const
   {
     return eventId == o.eventId && directShaderWrite == o.directShaderWrite &&
-           unboundPS == o.unboundPS && fragIndex == o.fragIndex && primitiveID == o.primitiveID &&
-           preMod == o.preMod && shaderOut == o.shaderOut && postMod == o.postMod &&
-           sampleMasked == o.sampleMasked && backfaceCulled == o.backfaceCulled &&
-           depthClipped == o.depthClipped && depthBoundsFailed == o.depthBoundsFailed &&
-           viewClipped == o.viewClipped && scissorClipped == o.scissorClipped &&
-           shaderDiscarded == o.shaderDiscarded && depthTestFailed == o.depthTestFailed &&
-           stencilTestFailed == o.stencilTestFailed;
+           rasterDiscard == o.rasterDiscard && unboundPS == o.unboundPS &&
+           fragIndex == o.fragIndex && primitiveID == o.primitiveID && preMod == o.preMod &&
+           shaderOut == o.shaderOut && postMod == o.postMod && sampleMasked == o.sampleMasked &&
+           backfaceCulled == o.backfaceCulled && depthClipped == o.depthClipped &&
+           depthBoundsFailed == o.depthBoundsFailed && viewClipped == o.viewClipped &&
+           scissorClipped == o.scissorClipped && shaderDiscarded == o.shaderDiscarded &&
+           depthTestFailed == o.depthTestFailed && stencilTestFailed == o.stencilTestFailed;
   }
   bool operator<(const PixelModification &o) const
   {
@@ -3034,6 +3034,8 @@ struct PixelModification
       return eventId < o.eventId;
     if(!(directShaderWrite == o.directShaderWrite))
       return directShaderWrite < o.directShaderWrite;
+    if(!(rasterDiscard == o.rasterDiscard))
+      return rasterDiscard < o.rasterDiscard;
     if(!(unboundPS == o.unboundPS))
       return unboundPS < o.unboundPS;
     if(!(fragIndex == o.fragIndex))
@@ -3078,6 +3080,12 @@ struct PixelModification
 :type: bool
 )");
   bool directShaderWrite;
+
+  DOCUMENT(R"(``True`` if this event had rasterization disabled.
+
+:type: bool
+)");
+  bool rasterDiscard;
 
   DOCUMENT(R"(``True`` if no pixel shader was bound at this event. On D3D APIs this may also mean
 a pixel shader exists but declares no output for the corresponding target and so is skipped.

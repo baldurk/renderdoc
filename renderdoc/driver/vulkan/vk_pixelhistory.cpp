@@ -136,14 +136,15 @@ enum : uint32_t
   TestMustFail_DepthTesting = 1 << 13,
   TestMustFail_StencilTesting = 1 << 14,
   TestMustFail_SampleMask = 1 << 15,
+  TestMustFail_RasterDiscard = 1 << 16,
 
-  NoPremod_Available = 1 << 16,
+  NoPremod_Available = 1 << 17,
 
-  Secondary_FirstDraw = 1 << 17,
-  Secondary_MidDraw = 1 << 18,
-  Secondary_LastDraw = 1 << 19,
+  Secondary_FirstDraw = 1 << 18,
+  Secondary_MidDraw = 1 << 19,
+  Secondary_LastDraw = 1 << 20,
 
-  Blending_DualSource = 1 << 20,
+  Blending_DualSource = 1 << 21,
 
   DepthTest_Shift = 29,
   DepthTest_Mask = 0x7U << DepthTest_Shift,
@@ -953,7 +954,6 @@ protected:
     if(disableTests)
     {
       rs->cullMode = VK_CULL_MODE_NONE;
-      rs->rasterizerDiscardEnable = VK_FALSE;
       if(m_pDriver->GetDeviceEnabledFeatures().depthClamp)
         rs->depthClampEnable = true;
     }
@@ -1053,7 +1053,6 @@ protected:
     if(disableTests)
     {
       state.cullMode = VK_CULL_MODE_NONE;
-      state.rastDiscardEnable = false;
       if(m_pDriver->GetDeviceEnabledFeatures().depthClamp)
         state.depthClampEnable = true;
     }
@@ -1917,7 +1916,8 @@ private:
     uint32_t occlIndex = (uint32_t)m_OcclusionQueries.size();
     ObjDisp(cmd)->CmdBeginQuery(Unwrap(cmd), m_OcclusionPool, occlIndex, m_QueryFlags);
 
-    m_pDriver->ReplayDraw(cmd, *action);
+    if(!m_pDriver->GetCmdRenderState().rastDiscardEnable)
+      m_pDriver->ReplayDraw(cmd, *action);
 
     ObjDisp(cmd)->CmdEndQuery(Unwrap(cmd), m_OcclusionPool, occlIndex);
     m_OcclusionQueries.insert(std::make_pair(eventId, occlIndex));
@@ -2690,6 +2690,9 @@ private:
         flags |= TestMustFail_Culling;
     }
 
+    if(pipestate.rastDiscardEnable)
+      flags |= TestMustFail_RasterDiscard;
+
     bool hasDepthStencil = false;
 
     if(pipestate.dynamicRendering.active)
@@ -2844,6 +2847,9 @@ private:
   void ReplayDrawWithTests(VkCommandBuffer cmd, uint32_t eid, uint32_t eventFlags,
                            ResourceId basePipeline, uint32_t outputIndex)
   {
+    if(eventFlags & TestMustFail_RasterDiscard)
+      return;
+
     // Backface culling
     if(eventFlags & TestMustFail_Culling)
       return;
@@ -4586,6 +4592,9 @@ VkImageLayout VulkanDebugManager::GetImageLayout(ResourceId image, VkImageAspect
 static void UpdateTestsFailed(const TestsFailedCallback *tfCb, uint32_t eventId,
                               uint32_t eventFlags, PixelModification &mod)
 {
+  if(mod.rasterDiscard)
+    return;
+
   bool earlyFragmentTests = tfCb->HasEarlyFragments(eventId);
 
   if((eventFlags & (TestEnabled_Culling | TestMustFail_Culling)) == TestEnabled_Culling)
@@ -4846,6 +4855,8 @@ rdcarray<PixelModification> VulkanReplay::PixelHistory(rdcarray<EventUsage> even
         RDCASSERT(tfCb != NULL);
         uint32_t flags = eventFlags.Get(eventId);
         VkMarkerRegion::Set(StringFormat::Fmt("%u has flags %x", eventId, flags));
+        if(flags & TestMustFail_RasterDiscard)
+          mod.rasterDiscard = true;
         if(flags & TestMustFail_Culling)
           mod.backfaceCulled = true;
         if(flags & TestMustFail_DepthTesting)

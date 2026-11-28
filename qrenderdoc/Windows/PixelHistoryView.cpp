@@ -307,6 +307,10 @@ public:
           else
           {
             const PixelModification &mod = getMod(index);
+            if(mod.rasterDiscard)
+            {
+              return tr("Rasterizer Discard enabled\n\n");
+            }
             if(mod.unboundPS)
             {
               if(!m_IsDepth)
