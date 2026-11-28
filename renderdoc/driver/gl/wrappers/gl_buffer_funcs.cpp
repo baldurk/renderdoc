@@ -2724,8 +2724,7 @@ GLboolean WrappedOpenGL::glUnmapNamedBufferEXT(GLuint buffer)
         {
           if((record->Map.access & GL_MAP_WRITE_BIT) == 0)
           {
-            RDCASSERT(record->Map.persistent);
-            RDCDEBUG("Read-only persistent map-unmap detected, ignoring.");
+            RDCDEBUG("Read-only map-unmap detected, ignoring.");
           }
           else if(record->Map.persistent)
           {
