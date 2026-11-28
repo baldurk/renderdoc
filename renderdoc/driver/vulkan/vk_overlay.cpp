@@ -2365,13 +2365,15 @@ ResourceId VulkanReplay::RenderOverlay(ResourceId texid, FloatVector clearCol, D
           // move original depth buffer to shader read state
           m_pDriver->FindImageState(depthIm)->InlineTransition(
               cmd, m_pDriver->m_QueueFamilyIdx, VK_IMAGE_LAYOUT_GENERAL,
-              VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
-              m_pDriver->GetImageTransitionInfo());
+              VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT |
+                  VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT,
+              VK_ACCESS_SHADER_READ_BIT, m_pDriver->GetImageTransitionInfo());
 
           // transition new depth buffer to depth write state
           m_pDriver->FindImageState(GetResID(dsTempImage))
               ->InlineTransition(cmd, m_pDriver->m_QueueFamilyIdx, VK_IMAGE_LAYOUT_GENERAL, 0,
-                                 VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+                                 VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT |
+                                     VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT,
                                  m_pDriver->GetImageTransitionInfo());
 
           vkr = vt->EndCommandBuffer(Unwrap(cmd));
@@ -2770,7 +2772,8 @@ ResourceId VulkanReplay::RenderOverlay(ResourceId texid, FloatVector clearCol, D
 
           VkImageMemoryBarrier barrier = {VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
                                           NULL,
-                                          VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+                                          VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT |
+                                              VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT,
                                           VK_ACCESS_TRANSFER_WRITE_BIT,
                                           startLayout,
                                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,

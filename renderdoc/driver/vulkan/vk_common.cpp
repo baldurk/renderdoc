@@ -235,6 +235,9 @@ void GPUBuffer::Create(WrappedVulkan *driver, VkDevice dev, VkDeviceSize size, u
     bufInfo.usage |= VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;
   }
 
+  if(flags & eGPUBufferTransfer)
+    bufInfo.usage |= VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+
   if(flags & eGPUBufferVBuffer)
     bufInfo.usage |= VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
 

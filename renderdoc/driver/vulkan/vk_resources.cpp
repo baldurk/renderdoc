@@ -4597,7 +4597,8 @@ void ImgRefs::Split(bool splitAspects, bool splitLevels, bool splitLayers)
 QueryPoolInfo::QueryPoolInfo(WrappedVulkan *driver, VkDevice device,
                              const VkQueryPoolCreateInfo *pCreateInfo)
 {
-  m_Buffer.Create(driver, device, pCreateInfo->queryCount * 8, 1, GPUBuffer::eGPUBufferReadback);
+  m_Buffer.Create(driver, device, pCreateInfo->queryCount * 8, 1,
+                  GPUBuffer::eGPUBufferReadback | GPUBuffer::eGPUBufferTransfer);
   m_Buffer.Name(StringFormat::Fmt("QueryPoolInfoBuffer%u", pCreateInfo->queryCount));
   m_MappedMem = (byte *)m_Buffer.Map(0, m_Buffer.TotalSize());
 }

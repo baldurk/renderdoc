@@ -1606,9 +1606,7 @@ protected:
       VkImageMemoryBarrier barrier = {
           VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
           NULL,
-          VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
-              VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT |
-              VK_ACCESS_MEMORY_WRITE_BIT,
+          VK_ACCESS_ALL_READ_BITS | VK_ACCESS_ALL_WRITE_BITS,
           VK_ACCESS_SHADER_READ_BIT,
           p.srcImageLayout,
           VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
@@ -1629,7 +1627,7 @@ protected:
 
       // Transition src image back to its layout.
       barrier.srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
-      barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+      barrier.dstAccessMask = VK_ACCESS_ALL_READ_BITS | VK_ACCESS_ALL_WRITE_BITS;
       barrier.oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
       barrier.newLayout = p.srcImageLayout;
       SanitiseNewImageLayout(barrier.newLayout);
@@ -1681,9 +1679,7 @@ protected:
       VkImageMemoryBarrier barrier = {
           VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
           NULL,
-          VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
-              VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT |
-              VK_ACCESS_MEMORY_WRITE_BIT,
+          VK_ACCESS_ALL_READ_BITS | VK_ACCESS_ALL_WRITE_BITS,
           VK_ACCESS_TRANSFER_READ_BIT,
           p.srcImageLayout,
           VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
@@ -1700,7 +1696,7 @@ protected:
           Unwrap(m_CallbackInfo.dstBuffer), (uint32_t)regions.size(), regions.data());
 
       barrier.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
-      barrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+      barrier.dstAccessMask = VK_ACCESS_ALL_READ_BITS | VK_ACCESS_ALL_WRITE_BITS;
       barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
       barrier.newLayout = p.srcImageLayout;
       SanitiseNewImageLayout(barrier.newLayout);
@@ -3423,17 +3419,19 @@ struct VulkanPixelHistoryPerFragmentCallback : VulkanPixelHistoryCallback
           continue;
         }
 
-        VkImageMemoryBarrier barrier = {VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
-                                        NULL,
-                                        VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-                                        VK_ACCESS_TRANSFER_WRITE_BIT,
-                                        VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-                                        VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                                        VK_QUEUE_FAMILY_IGNORED,
-                                        VK_QUEUE_FAMILY_IGNORED,
-                                        Unwrap(m_CallbackInfo.dsImage),
-                                        {VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT, 0,
-                                         1, 0, m_CallbackInfo.layers}};
+        VkImageMemoryBarrier barrier = {
+            VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+            NULL,
+            VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT,
+            VK_ACCESS_TRANSFER_WRITE_BIT,
+            VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+            VK_QUEUE_FAMILY_IGNORED,
+            VK_QUEUE_FAMILY_IGNORED,
+            Unwrap(m_CallbackInfo.dsImage),
+            {VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT, 0, 1, 0,
+             VK_REMAINING_ARRAY_LAYERS},
+        };
 
         DoPipelineBarrier(cmd, 1, &barrier);
 
@@ -3455,7 +3453,8 @@ struct VulkanPixelHistoryPerFragmentCallback : VulkanPixelHistoryCallback
                                                 &range);
 
         barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-        barrier.dstAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+        barrier.dstAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT |
+                                VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
         barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
         barrier.newLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
         DoPipelineBarrier(cmd, 1, &barrier);
@@ -3463,7 +3462,8 @@ struct VulkanPixelHistoryPerFragmentCallback : VulkanPixelHistoryCallback
         barrier.image = Unwrap(colourCopyParams.srcImage);
         barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
         barrier.srcAccessMask = VK_ACCESS_ALL_WRITE_BITS;
-        barrier.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+        barrier.dstAccessMask =
+            VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT;
         barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
         barrier.newLayout = colourCopyParams.srcImageLayout;
         DoPipelineBarrier(cmd, 1, &barrier);
@@ -4361,10 +4361,12 @@ bool VulkanDebugManager::PixelHistorySetupResources(PixelHistoryResources &resou
   ObjDisp(cmd)->CmdFillBuffer(Unwrap(cmd), Unwrap(dstBuffer), 0, VK_WHOLE_SIZE, 0);
   colorImageState.InlineTransition(
       cmd, m_pDriver->m_QueueFamilyIdx, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, 0,
-      VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, m_pDriver->GetImageTransitionInfo());
+      VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT,
+      m_pDriver->GetImageTransitionInfo());
   stencilImageState.InlineTransition(
       cmd, m_pDriver->m_QueueFamilyIdx, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, 0,
-      VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, m_pDriver->GetImageTransitionInfo());
+      VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT,
+      m_pDriver->GetImageTransitionInfo());
 
   vkr = ObjDisp(dev)->EndCommandBuffer(Unwrap(cmd));
   CHECK_VKR(m_pDriver, vkr);

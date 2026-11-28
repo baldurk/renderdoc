@@ -2387,8 +2387,10 @@ void VulkanDebugManager::FillWithDiscardPattern(VkCommandBuffer cmd, DiscardType
         VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
         NULL,
         VK_ACCESS_ALL_READ_BITS | VK_ACCESS_ALL_WRITE_BITS,
-        depth ? (VkAccessFlags)VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT
-              : (VkAccessFlags)VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+        depth ? (VkAccessFlags)(VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT |
+                                VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT)
+              : (VkAccessFlags)(VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
+                                VK_ACCESS_COLOR_ATTACHMENT_READ_BIT),
         curLayout,
         depth ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
               : VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
@@ -2466,8 +2468,7 @@ void VulkanDebugManager::FillWithDiscardPattern(VkCommandBuffer cmd, DiscardType
 
     dstimBarrier.oldLayout = dstimBarrier.newLayout;
     dstimBarrier.newLayout = curLayout;
-    dstimBarrier.srcAccessMask = depth ? (VkAccessFlags)VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT
-                                       : (VkAccessFlags)VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+    dstimBarrier.srcAccessMask = dstimBarrier.dstAccessMask;
     dstimBarrier.dstAccessMask = VK_ACCESS_ALL_WRITE_BITS | VK_ACCESS_ALL_READ_BITS;
 
     if(curLayout != VK_IMAGE_LAYOUT_UNDEFINED)

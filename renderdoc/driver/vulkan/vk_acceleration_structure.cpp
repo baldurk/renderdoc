@@ -716,8 +716,8 @@ void VulkanAccelerationStructureManager::Apply(ResourceId id, VkInitialContents 
         VK_ACCESS_SHADER_READ_BIT,
     };
     ObjDisp(d)->CmdPipelineBarrier(Unwrap(cmd), VK_PIPELINE_STAGE_TRANSFER_BIT,
-                                   VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR, 0, 1,
-                                   &copyBarrier, 0, NULL, 0, NULL);
+                                   VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 1, &copyBarrier, 0, NULL,
+                                   0, NULL);
 
     // We can clean up the buffers now, the backing mem will be freed after the first Apply()
     m_pDriver->AddPendingObjectCleanup(
@@ -819,12 +819,12 @@ void VulkanAccelerationStructureManager::Apply(ResourceId id, VkInitialContents 
     const VkMemoryBarrier barrier = {
         VK_STRUCTURE_TYPE_MEMORY_BARRIER,
         NULL,
-        VK_ACCESS_ACCELERATION_STRUCTURE_WRITE_BIT_KHR,
-        VK_ACCESS_ACCELERATION_STRUCTURE_WRITE_BIT_KHR,
+        VK_ACCESS_ACCELERATION_STRUCTURE_WRITE_BIT_KHR | VK_ACCESS_ACCELERATION_STRUCTURE_READ_BIT_KHR,
+        VK_ACCESS_ACCELERATION_STRUCTURE_WRITE_BIT_KHR | VK_ACCESS_ACCELERATION_STRUCTURE_READ_BIT_KHR,
     };
-    ObjDisp(d)->CmdPipelineBarrier(
-        Unwrap(cmd), VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR,
-        VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR, 0, 1, &barrier, 0, NULL, 0, NULL);
+    ObjDisp(d)->CmdPipelineBarrier(Unwrap(cmd), VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
+                                   VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 1, &barrier, 0, NULL, 0,
+                                   NULL);
   }
 
   // Copy the base AS to the captured one to reset it

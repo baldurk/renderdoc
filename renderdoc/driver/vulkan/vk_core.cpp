@@ -3133,7 +3133,7 @@ bool WrappedVulkan::EndFrameCapture(DeviceOwnedWindow devWnd)
     VkImageMemoryBarrier bbBarrier = {
         VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
         NULL,
-        0,
+        VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT,
         VK_ACCESS_TRANSFER_READ_BIT,
         swapLayout,
         VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,

@@ -569,6 +569,8 @@ void VulkanReplay::OutputWindow::Create(WrappedVulkan *driver, VkDevice device, 
 
     GetResourceManager()->WrapResource(ResourceId(), Unwrap(device), rp);
 
+    NameVulkanObject(rp, "outputwindow rp");
+
     if(dsimg != VK_NULL_HANDLE)
     {
       sub.pDepthStencilAttachment = &dsRef;
@@ -579,6 +581,8 @@ void VulkanReplay::OutputWindow::Create(WrappedVulkan *driver, VkDevice device, 
       CHECK_VKR(driver, vkr);
 
       GetResourceManager()->WrapResource(ResourceId(), Unwrap(device), rpdepth);
+
+      NameVulkanObject(rp, "outputwindow rpdepth");
     }
   }
 
@@ -1034,7 +1038,8 @@ void VulkanReplay::BindOutputWindow(uint64_t id, bool depth)
   }
 
   outw.bbBarrier.newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-  outw.bbBarrier.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+  outw.bbBarrier.dstAccessMask =
+      VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT;
 
   DoPipelineBarrier(cmd, 1, &outw.bbBarrier);
   if(outw.colBarrier.size() > 0)
@@ -1086,7 +1091,8 @@ void VulkanReplay::ClearOutputWindowColor(uint64_t id, FloatVector col)
 
   VkMarkerRegion::Begin("ClearOutputWindowColor", cmd);
 
-  outw.bbBarrier.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+  outw.bbBarrier.srcAccessMask =
+      VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT;
   outw.bbBarrier.oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
   outw.bbBarrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
   outw.bbBarrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
@@ -1098,7 +1104,8 @@ void VulkanReplay::ClearOutputWindowColor(uint64_t id, FloatVector col)
 
   outw.bbBarrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
   outw.bbBarrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-  outw.bbBarrier.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+  outw.bbBarrier.dstAccessMask =
+      VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT;
   outw.bbBarrier.newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
 
   DoPipelineBarrier(cmd, 1, &outw.bbBarrier);
@@ -1198,7 +1205,8 @@ void VulkanReplay::FlipOutputWindow(uint64_t id)
   VkMarkerRegion::Begin("FlipOutputWindow", cmd);
 
   // ensure rendering has completed before copying
-  outw.bbBarrier.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+  outw.bbBarrier.srcAccessMask =
+      VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT;
   outw.bbBarrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
   outw.bbBarrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
   DoPipelineBarrier(cmd, 1, &outw.bbBarrier);
@@ -1262,7 +1270,8 @@ void VulkanReplay::FlipOutputWindow(uint64_t id)
                    VK_FILTER_NEAREST);
 
   outw.bbBarrier.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
-  outw.bbBarrier.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+  outw.bbBarrier.dstAccessMask =
+      VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT;
   outw.bbBarrier.newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
   outw.colBarrier[outw.curidx].newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
 

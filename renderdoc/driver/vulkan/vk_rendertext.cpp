@@ -610,6 +610,8 @@ void VulkanTextRenderer::RenderTextInternal(const TextPrintState &textstate, flo
 
   m_TextStringUBO.Unmap();
 
+  VkMarkerRegion region(textstate.cmd, "text rendering");
+
   ObjDisp(textstate.cmd)
       ->CmdBindDescriptorSets(Unwrap(textstate.cmd), VK_PIPELINE_BIND_POINT_GRAPHICS,
                               m_TextPipeLayout, 0, 1, &m_TextDescSet, 2, offsets);
