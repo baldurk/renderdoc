@@ -752,6 +752,10 @@ void GLResourceManager::PrepareTextureInitialContents(ResourceId id, GLResource 
           tex, details.internalFormat, details.initFormatHint, details.initTypeHint, details.curType,
           details.dimension, details.width, details.height, details.depth, details.samples, mips);
 
+      // unclear why this would be invalid but NV fires a GL_INVALID_OPERATION
+      if(details.interop)
+        m_Driver->SuppressDebugMessages(true);
+
       // we need to set maxlevel appropriately for number of mips to force the texture to be
       // complete.
       // This can happen if e.g. a texture is initialised just by default with glTexImage for level
@@ -763,6 +767,9 @@ void GLResourceManager::PrepareTextureInitialContents(ResourceId id, GLResource 
       int maxlevel = mips - 1;
       GL.glTextureParameterivEXT(res.name, details.curType, eGL_TEXTURE_MAX_LEVEL,
                                  (GLint *)&maxlevel);
+
+      if(details.interop)
+        m_Driver->SuppressDebugMessages(false);
 
       // set min/mag filters to NEAREST since we are doing an identity copy. Avoids issues where the
       // spec says that e.g. integer or stencil textures cannot have a LINEAR filter
@@ -923,8 +930,15 @@ void GLResourceManager::PrepareTextureInitialContents(ResourceId id, GLResource 
 
       if(details.curType != eGL_TEXTURE_RECTANGLE)
       {
+        // unclear why this would be invalid but NV fires a GL_INVALID_OPERATION
+        if(details.interop)
+          m_Driver->SuppressDebugMessages(true);
+
         GL.glTextureParameterivEXT(res.name, details.curType, eGL_TEXTURE_MAX_LEVEL,
                                    (GLint *)&state.maxLevel);
+
+        if(details.interop)
+          m_Driver->SuppressDebugMessages(false);
       }
 
       if(!ms)

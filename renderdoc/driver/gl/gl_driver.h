@@ -893,6 +893,7 @@ public:
           dimension(0),
           emulated(false),
           view(false),
+          interop(false),
           width(0),
           height(0),
           depth(0),
@@ -909,7 +910,7 @@ public:
     GLResource resource;
     GLenum curType;
     GLint dimension;
-    bool emulated, view;
+    bool emulated, view, interop;
     GLint width, height, depth, samples;
     TextureCategory creationFlags;
     GLenum internalFormat;

@@ -129,7 +129,12 @@ HANDLE WrappedOpenGL::wglDXRegisterObjectNV(HANDLE hDevice, void *dxObject, GLui
     uint32_t width = 0, height = 0, depth = 0, mips = 0, layers = 0, samples = 0;
     GetDXTextureProperties(dxObject, fmt, width, height, depth, mips, layers, samples);
 
+    // unclear why this would be invalid but NV fires a GL_INVALID_OPERATION
+    SuppressDebugMessages(true);
+
     GL.glTextureParameteriEXT(wrapped->res.name, type, eGL_TEXTURE_MAX_LEVEL, GLint(mips - 1));
+
+    SuppressDebugMessages(false);
 
     // consume any errors
     ClearGLErrors();
@@ -149,6 +154,7 @@ HANDLE WrappedOpenGL::wglDXRegisterObjectNV(HANDLE hDevice, void *dxObject, GLui
 
     m_Textures[texId].internalFormat = MakeGLFormat(fmt);
     m_Textures[texId].mipsValid = (1 << mips) - 1;
+    m_Textures[texId].interop = true;
   }
 
   return wrapped;
