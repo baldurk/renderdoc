@@ -165,6 +165,10 @@ bool D3D12ResourceManager::Prepare_InitialState(ID3D12DeviceChild *res)
     {
       wrappedResource = NULL;
       unwrappedResource = ((WrappedID3D12Heap *)res)->GetUnwrappedWholeMemBuffer();
+      unwrappedPageable = ((WrappedID3D12Heap *)res)->GetReal();
+
+      if(!((WrappedID3D12Heap *)res)->IsResident())
+        nonresident = true;
     }
     else
     {
