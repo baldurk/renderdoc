@@ -749,8 +749,9 @@ void GLResourceManager::PrepareTextureInitialContents(ResourceId id, GLResource 
 
       // create texture of identical format/size to store initial contents
       m_Driver->CreateTextureImage(
-          tex, details.internalFormat, details.initFormatHint, details.initTypeHint, details.curType,
-          details.dimension, details.width, details.height, details.depth, details.samples, mips);
+          GLResource(res.ContextShareGroup, eResTexture, tex), details.internalFormat,
+          details.initFormatHint, details.initTypeHint, details.curType, details.dimension,
+          details.width, details.height, details.depth, details.samples, mips);
 
       // unclear why this would be invalid but NV fires a GL_INVALID_OPERATION
       if(details.interop)
@@ -965,6 +966,8 @@ void GLResourceManager::PrepareTextureInitialContents(ResourceId id, GLResource 
 
         // destroy the MSAA texture, we don't need it anymore
         GL.glDeleteTextures(1, &msaaTex);
+        // the texture was registered, so remember to unregister it
+        UnregisterResource(TextureRes(m_Driver->GetCtx(), msaaTex));
 
         GL.glBindTexture(eGL_TEXTURE_2D_ARRAY, oldtex);
       }

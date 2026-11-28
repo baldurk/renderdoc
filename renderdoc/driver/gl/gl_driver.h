@@ -658,6 +658,9 @@ public:
   void UseUnusedSupportedFunction(const char *name);
   void CheckImplicitThread();
 
+  void CreateTextureImage(GLResource tex, GLenum internalFormat, GLenum initFormatHint,
+                          GLenum initTypeHint, GLenum textype, GLint dim, GLint width, GLint height,
+                          GLint depth, GLint samples, int mips);
   void CreateTextureImage(GLuint tex, GLenum internalFormat, GLenum initFormatHint,
                           GLenum initTypeHint, GLenum textype, GLint dim, GLint width, GLint height,
                           GLint depth, GLint samples, int mips);

@@ -2980,7 +2980,7 @@ void WrappedOpenGL::CheckQueuedInitialFetches(void *checkCtx)
   }
 }
 
-void WrappedOpenGL::CreateTextureImage(GLuint tex, GLenum internalFormat, GLenum initFormatHint,
+void WrappedOpenGL::CreateTextureImage(GLResource tex, GLenum internalFormat, GLenum initFormatHint,
                                        GLenum initTypeHint, GLenum textype, GLint dim, GLint width,
                                        GLint height, GLint depth, GLint samples, int mips)
 {
@@ -3002,7 +3002,7 @@ void WrappedOpenGL::CreateTextureImage(GLuint tex, GLenum internalFormat, GLenum
     // we need a sized format for storage functions
     internalFormat = GetSizedFormat(internalFormat);
 
-    GL.glTextureStorage2DMultisampleEXT(tex, textype, samples, internalFormat, width, height,
+    GL.glTextureStorage2DMultisampleEXT(tex.name, textype, samples, internalFormat, width, height,
                                         GL_TRUE);
   }
   else if(textype == eGL_TEXTURE_2D_MULTISAMPLE_ARRAY)
@@ -3010,16 +3010,16 @@ void WrappedOpenGL::CreateTextureImage(GLuint tex, GLenum internalFormat, GLenum
     // we need a sized format for storage functions
     internalFormat = GetSizedFormat(internalFormat);
 
-    GL.glTextureStorage3DMultisampleEXT(tex, textype, samples, internalFormat, width, height, depth,
-                                        GL_TRUE);
+    GL.glTextureStorage3DMultisampleEXT(tex.name, textype, samples, internalFormat, width, height,
+                                        depth, GL_TRUE);
   }
   else
   {
-    GL.glTextureParameteriEXT(tex, textype, eGL_TEXTURE_MAX_LEVEL, mips - 1);
-    GL.glTextureParameteriEXT(tex, textype, eGL_TEXTURE_MIN_FILTER, eGL_NEAREST);
-    GL.glTextureParameteriEXT(tex, textype, eGL_TEXTURE_MAG_FILTER, eGL_NEAREST);
-    GL.glTextureParameteriEXT(tex, textype, eGL_TEXTURE_WRAP_S, eGL_CLAMP_TO_EDGE);
-    GL.glTextureParameteriEXT(tex, textype, eGL_TEXTURE_WRAP_T, eGL_CLAMP_TO_EDGE);
+    GL.glTextureParameteriEXT(tex.name, textype, eGL_TEXTURE_MAX_LEVEL, mips - 1);
+    GL.glTextureParameteriEXT(tex.name, textype, eGL_TEXTURE_MIN_FILTER, eGL_NEAREST);
+    GL.glTextureParameteriEXT(tex.name, textype, eGL_TEXTURE_MAG_FILTER, eGL_NEAREST);
+    GL.glTextureParameteriEXT(tex.name, textype, eGL_TEXTURE_WRAP_S, eGL_CLAMP_TO_EDGE);
+    GL.glTextureParameteriEXT(tex.name, textype, eGL_TEXTURE_WRAP_T, eGL_CLAMP_TO_EDGE);
 
     bool isCompressed = IsCompressedFormat(internalFormat);
 
@@ -3066,25 +3066,25 @@ void WrappedOpenGL::CreateTextureImage(GLuint tex, GLenum internalFormat, GLenum
           dummy.resize(compSize);
 
           if(dim == 1)
-            GL.glCompressedTextureImage1DEXT(tex, targets[t], m, internalFormat, w, 0, compSize,
-                                             &dummy[0]);
+            GL.glCompressedTextureImage1DEXT(tex.name, targets[t], m, internalFormat, w, 0,
+                                             compSize, &dummy[0]);
           else if(dim == 2)
-            GL.glCompressedTextureImage2DEXT(tex, targets[t], m, internalFormat, w, h, 0, compSize,
-                                             &dummy[0]);
+            GL.glCompressedTextureImage2DEXT(tex.name, targets[t], m, internalFormat, w, h, 0,
+                                             compSize, &dummy[0]);
           else if(dim == 3)
-            GL.glCompressedTextureImage3DEXT(tex, targets[t], m, internalFormat, w, h, d, 0,
+            GL.glCompressedTextureImage3DEXT(tex.name, targets[t], m, internalFormat, w, h, d, 0,
                                              compSize, &dummy[0]);
         }
         else
         {
           if(dim == 1)
-            GL.glTextureImage1DEXT(tex, targets[t], m, internalFormat, w, 0, baseFormat, dataType,
-                                   NULL);
+            GL.glTextureImage1DEXT(tex.name, targets[t], m, internalFormat, w, 0, baseFormat,
+                                   dataType, NULL);
           else if(dim == 2)
-            GL.glTextureImage2DEXT(tex, targets[t], m, internalFormat, w, h, 0, baseFormat,
+            GL.glTextureImage2DEXT(tex.name, targets[t], m, internalFormat, w, h, 0, baseFormat,
                                    dataType, NULL);
           else if(dim == 3)
-            GL.glTextureImage3DEXT(tex, targets[t], m, internalFormat, w, h, d, 0, baseFormat,
+            GL.glTextureImage3DEXT(tex.name, targets[t], m, internalFormat, w, h, d, 0, baseFormat,
                                    dataType, NULL);
         }
       }
@@ -3101,12 +3101,11 @@ void WrappedOpenGL::CreateTextureImage(GLuint tex, GLenum internalFormat, GLenum
   {
     // register this texture and set up its texture details, so it's available for emulation
     // readback.
-    GLResource res = TextureRes(GetCtx(), tex);
-    ResourceId id = GetResourceManager()->RegisterResource(ResourceId(), res);
+    ResourceId id = GetResourceManager()->RegisterResource(ResourceId(), tex);
 
     WrappedOpenGL::TextureData &details = m_Textures[id];
 
-    details.resource = res;
+    details.resource = tex;
     details.curType = textype;
     details.dimension = dim;
     details.emulated = details.view = false;
@@ -3121,6 +3120,14 @@ void WrappedOpenGL::CreateTextureImage(GLuint tex, GLenum internalFormat, GLenum
 
   GL.glBindBuffer(eGL_PIXEL_PACK_BUFFER, ppb);
   GL.glBindBuffer(eGL_PIXEL_UNPACK_BUFFER, pub);
+}
+
+void WrappedOpenGL::CreateTextureImage(GLuint tex, GLenum internalFormat, GLenum initFormatHint,
+                                       GLenum initTypeHint, GLenum textype, GLint dim, GLint width,
+                                       GLint height, GLint depth, GLint samples, int mips)
+{
+  CreateTextureImage(TextureRes(GetCtx(), tex), internalFormat, initFormatHint, initTypeHint,
+                     textype, dim, width, height, depth, samples, mips);
 }
 
 void WrappedOpenGL::ReleaseResource(GLResource res)
