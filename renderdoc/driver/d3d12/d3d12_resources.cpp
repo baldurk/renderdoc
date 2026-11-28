@@ -1786,7 +1786,8 @@ void WrappedID3D12QueryHeap::ResolveValidQueryData(ID3D12GraphicsCommandList *li
     // doesn't matter if the query is valid or not we will still need to resolve it
     UINT start = i;
 
-    for(; i < m_Valid.size(); i++)
+    // no need to check against m_Valid.size(), user is expected to provide StartIndex + NumQueries <= m_Valid.size()
+    for(; i < end; i++)
       if(m_Valid[i] != m_Valid[start])
         break;
 
