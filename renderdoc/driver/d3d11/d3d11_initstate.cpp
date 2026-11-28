@@ -676,6 +676,8 @@ bool WrappedID3D11Device::Serialise_InitialState(SerialiserType &ser, ResourceId
         uint32_t ContentsLength = 0;
         uint32_t RowPitch = 0;
 
+        const uint32_t totalSize = GetByteSize(desc.Width, desc.Height, 1, desc.Format, mip);
+
         if(ser.IsWriting())
         {
           D3D11_MAPPED_SUBRESOURCE mapped = {};
@@ -697,12 +699,19 @@ bool WrappedID3D11Device::Serialise_InitialState(SerialiserType &ser, ResourceId
             SubresourceContents = mapped.pData;
             RowPitch = mapped.RowPitch;
 
-            const uint32_t rowLength = GetByteSize(desc.Width, 1, 1, desc.Format, mip);
+            if(IsYUVPlanarFormat(desc.Format))
+            {
+              ContentsLength = RowPitch * numRows;
+            }
+            else
+            {
+              const uint32_t rowLength = GetByteSize(desc.Width, 1, 1, desc.Format, mip);
 
-            RDCASSERT(RowPitch >= rowLength);
+              RDCASSERT(RowPitch >= rowLength);
 
-            ContentsLength = RowPitch * (RDCMAX(1U, numRows) - 1);
-            ContentsLength += rowLength;
+              ContentsLength = RowPitch * (RDCMAX(1U, numRows) - 1);
+              ContentsLength += rowLength;
+            }
           }
         }
 
