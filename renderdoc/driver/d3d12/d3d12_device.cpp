@@ -4795,7 +4795,6 @@ void WrappedID3D12Device::CreateInternalResources()
   {
     m_QueueReadbackData.device = this;
     m_QueueReadbackData.Resize(4 * 1024 * 1024);
-    InternalRef();
 
     {
       D3D12_COMMAND_QUEUE_DESC desc = {};
@@ -4803,7 +4802,7 @@ void WrappedID3D12Device::CreateInternalResources()
       // make this queue as unwrapped so that it doesn't get included in captures
       GetReal()->CreateCommandQueue(&desc, __uuidof(ID3D12CommandQueue),
                                     (void **)&m_QueueReadbackData.unwrappedQueue);
-      InternalRef();
+
       m_QueueReadbackData.unwrappedQueue->SetName(L"m_QueueReadbackData.queue");
       CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_COPY, __uuidof(ID3D12CommandAllocator),
                              (void **)&m_QueueReadbackData.alloc);
@@ -4838,6 +4837,7 @@ void WrappedID3D12Device::CreateInternalResources()
     CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, __uuidof(ID3D12CommandAllocator),
                            (void **)&m_OverlayAllocs[i]);
     GetResourceManager()->SetInternalResource(m_OverlayAllocs[i]);
+    InternalRef();
 
     CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, m_OverlayAllocs[i], NULL,
                       __uuidof(ID3D12GraphicsCommandList), (void **)&m_OverlayLists[i]);

@@ -404,6 +404,7 @@ D3D12DebugManager::D3D12DebugManager(WrappedID3D12Device *wrapper)
       pipeDesc.pRootSignature = m_PixelHistoryCopySig;
       hr = m_pDevice->CreateComputePipelineState(&pipeDesc, __uuidof(ID3D12PipelineState),
                                                  (void **)&m_PixelHistoryCopyPso);
+      m_pDevice->InternalRef();
       if(FAILED(hr))
       {
         RDCERR("Failed to create PSO for pixel history HRESULT: %s", ToStr(hr).c_str());
@@ -424,6 +425,7 @@ D3D12DebugManager::D3D12DebugManager(WrappedID3D12Device *wrapper)
 
     hr = m_pDevice->CreateRootSignature(0, root.data(), root.size(), __uuidof(ID3D12RootSignature),
                                         (void **)&m_EIPatchRootSig);
+    m_pDevice->InternalRef();
 
     if(FAILED(hr))
     {
@@ -448,6 +450,7 @@ D3D12DebugManager::D3D12DebugManager(WrappedID3D12Device *wrapper)
 
     hr = m_pDevice->CreateComputePipelineState(&compPipeDesc, __uuidof(ID3D12PipelineState),
                                                (void **)&m_EIPatchPso);
+    m_pDevice->InternalRef();
 
     if(FAILED(hr))
     {
