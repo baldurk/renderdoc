@@ -24,11 +24,29 @@
 
 #include "glsl_globals.h"
 
-IO_LOCATION(0) out vec4 color_out;
+#if defined(UINT_VARIANT)
+
+#define COL_TYPE uvec4
+
+#elif defined(SINT_VARIANT)
+
+#define COL_TYPE ivec4
+
+#else
+
+#define COL_TYPE vec4
+
+#endif
+
+IO_LOCATION(0) out COL_TYPE color_out;
 
 void main(void)
 {
-#ifdef INT_BITS_TO_FLOAT_NOT_SUPPORTED
+#if defined(UINT_VARIANT)
+  color_out = uvec4(gl_PrimitiveID);
+#elif defined(SINT_VARIANT)
+  color_out = ivec4(gl_PrimitiveID);
+#elif defined(INT_BITS_TO_FLOAT_NOT_SUPPORTED)
   color_out = vec4(float(gl_PrimitiveID));
 #else
   color_out = vec4(intBitsToFloat(gl_PrimitiveID));

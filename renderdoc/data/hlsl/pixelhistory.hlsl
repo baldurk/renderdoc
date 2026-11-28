@@ -142,7 +142,17 @@ RWBuffer<int4> copyout_int : register(u3);
   }
 }
 
-float4 RENDERDOC_PrimitiveIDPS(uint prim : SV_PrimitiveID) : SV_Target0
+float4 RENDERDOC_FloatPrimitiveIDPS(uint prim : SV_PrimitiveID) : SV_Target0
 {
   return asfloat(prim).xxxx;
+}
+
+uint4 RENDERDOC_UIntPrimitiveIDPS(uint prim : SV_PrimitiveID) : SV_Target0
+{
+  return prim.xxxx;
+}
+
+int4 RENDERDOC_SIntPrimitiveIDPS(uint prim : SV_PrimitiveID) : SV_Target0
+{
+  return int(prim).xxxx;
 }

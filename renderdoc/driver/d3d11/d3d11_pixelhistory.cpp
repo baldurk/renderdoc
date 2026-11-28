@@ -491,10 +491,18 @@ rdcarray<PixelModification> D3D11Replay::PixelHistory(rdcarray<EventUsage> event
       0,
       0,
   };
+  ID3D11PixelShader *primPS = m_PixelHistory.FloatPrimitiveIDPS;
   if(IsUIntFormat(details.texFmt))
+  {
     shadoutDesc.Format = DXGI_FORMAT_R32G32B32A32_UINT;
+    primPS = m_PixelHistory.UIntPrimitiveIDPS;
+  }
   else if(IsIntFormat(details.texFmt))
+  {
     shadoutDesc.Format = DXGI_FORMAT_R32G32B32A32_SINT;
+    primPS = m_PixelHistory.SIntPrimitiveIDPS;
+  }
+
   ID3D11Texture2D *shadOutput = NULL;
   m_pDevice->CreateTexture2D(&shadoutDesc, NULL, &shadOutput);
 
@@ -2309,7 +2317,7 @@ rdcarray<PixelModification> D3D11Replay::PixelHistory(rdcarray<EventUsage> event
         m_pImmediateContext->OMSetRenderTargets(1, &shadOutputRTV, shaddepthOutputDSV);
 
         m_pImmediateContext->PSGetShader(&curPS, curInst, &curNumInst);
-        m_pImmediateContext->PSSetShader(m_PixelHistory.PrimitiveIDPS, NULL, 0);
+        m_pImmediateContext->PSSetShader(primPS, NULL, 0);
 
         if(curPS == NULL)
         {

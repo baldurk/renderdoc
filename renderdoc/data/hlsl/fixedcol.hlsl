@@ -27,17 +27,34 @@
 #define HIGHLIGHT 2
 #define WIREFRAME 3
 
-float4 main() : SV_Target0
+#if defined(UINT_OUT)
+
+#define OUT_TYPE uint4
+#define MAKE_COL(x, y, z, w) uint4(0, 0, 0, 0)
+
+#elif defined(SINT_OUT)
+
+#define OUT_TYPE int4
+#define MAKE_COL(x, y, z, w) int4(0, 0, 0, 0)
+
+#else
+
+#define OUT_TYPE float4
+#define MAKE_COL(x, y, z, w) float4(x, y, z, w)
+
+#endif
+
+OUT_TYPE main() : SV_Target0
 {
 #if VARIANT == RED
-  return float4(1.0f, 0.0f, 0.0f, 1.0f);
+  return MAKE_COL(1.0f, 0.0f, 0.0f, 1.0f);
 #elif VARIANT == GREEN
-  return float4(0.0f, 1.0f, 0.0f, 1.0f);
+  return MAKE_COL(0.0f, 1.0f, 0.0f, 1.0f);
 #elif VARIANT == HIGHLIGHT
-  return float4(0.8f, 0.1f, 0.8f, 1.0f);
+  return MAKE_COL(0.8f, 0.1f, 0.8f, 1.0f);
 #elif VARIANT == WIREFRAME
-  return float4(200.0f / 255.0f, 255.0f / 255.0f, 0.0f / 255.0f, 1.0f);
+  return MAKE_COL(200.0f / 255.0f, 255.0f / 255.0f, 0.0f / 255.0f, 1.0f);
 #else
-  return float4(1.0f, 0.0f, 1.0f, 1.0f);
+  return MAKE_COL(1.0f, 0.0f, 1.0f, 1.0f);
 #endif
 }

@@ -219,6 +219,7 @@ struct PixelHistoryResources
   VkDeviceMemory bufferMemory;
 
   // Used for offscreen rendering for draw call events.
+  VkFormat colFormat;
   VkImage colorImage;
   VkImageView colorImageView;
   VkFormat dsFormat;
@@ -246,6 +247,7 @@ struct PixelHistoryCallbackInfo
   uint32_t sampleMask;
 
   // Image used to get per fragment data.
+  VkFormat subFormat;
   VkImage subImage;
   VkImageView subImageView;
 
@@ -349,50 +351,102 @@ struct PixelHistoryShaderCache
 
   // Returns a fragment shader module that outputs a fixed color to the given
   // color attachment.
-  VkShaderModule GetFixedColShader(uint32_t framebufferIndex)
+  VkShaderModule GetFixedColShader(uint32_t framebufferIndex, VkFormat fmt)
   {
+    uint32_t key = framebufferIndex << 8;
+    BuiltinShader shaderVariant = BuiltinShader::FixedColFloatFS;
+    if(IsUIntFormat(fmt))
+    {
+      key |= 1;
+      shaderVariant = BuiltinShader::FixedColUIntFS;
+    }
+    if(IsSIntFormat(fmt))
+    {
+      key |= 2;
+      shaderVariant = BuiltinShader::FixedColSIntFS;
+    }
+
     auto it = m_FixedColFS.find(framebufferIndex);
     if(it != m_FixedColFS.end())
       return it->second;
     VkShaderModule sh;
-    PatchOutputLocation(sh, BuiltinShader::FixedColFS, framebufferIndex);
+    PatchOutputLocation(sh, shaderVariant, framebufferIndex);
     m_FixedColFS.insert(std::make_pair(framebufferIndex, sh));
     return sh;
   }
 
-  VkShaderEXT GetFixedColShaderObject(ResourceId shaderId, uint32_t framebufferIndex)
+  VkShaderEXT GetFixedColShaderObject(ResourceId shaderId, uint32_t framebufferIndex, VkFormat fmt)
   {
-    ShaderObjectKey shaderKey = make_rdcpair(shaderId, framebufferIndex);
+    uint32_t variantKey = framebufferIndex << 8;
+    BuiltinShader shaderVariant = BuiltinShader::FixedColFloatFS;
+    if(IsUIntFormat(fmt))
+    {
+      variantKey |= 1;
+      shaderVariant = BuiltinShader::FixedColUIntFS;
+    }
+    if(IsSIntFormat(fmt))
+    {
+      variantKey |= 2;
+      shaderVariant = BuiltinShader::FixedColSIntFS;
+    }
+
+    ShaderObjectKey shaderKey = make_rdcpair(shaderId, variantKey);
     auto it = m_FixedColFSObject.find(shaderKey);
     if(it != m_FixedColFSObject.end())
       return it->second;
     VkShaderEXT sh;
-    PatchOutputLocation(sh, shaderId, BuiltinShader::FixedColFS, framebufferIndex);
+    PatchOutputLocation(sh, shaderId, shaderVariant, framebufferIndex);
     m_FixedColFSObject.insert(std::make_pair(shaderKey, sh));
     return sh;
   }
 
   // Returns a fragment shader module that outputs primitive ID to the given
   // color attachment.
-  VkShaderModule GetPrimitiveIdShader(uint32_t framebufferIndex)
+  VkShaderModule GetPrimitiveIdShader(uint32_t framebufferIndex, VkFormat fmt)
   {
-    auto it = m_PrimIDFS.find(framebufferIndex);
+    uint32_t variantKey = framebufferIndex << 8;
+    BuiltinShader shaderVariant = BuiltinShader::PixelHistoryPrimIDFloatFS;
+    if(IsUIntFormat(fmt))
+    {
+      variantKey |= 1;
+      shaderVariant = BuiltinShader::PixelHistoryPrimIDUIntFS;
+    }
+    if(IsSIntFormat(fmt))
+    {
+      variantKey |= 2;
+      shaderVariant = BuiltinShader::PixelHistoryPrimIDSIntFS;
+    }
+
+    auto it = m_PrimIDFS.find(variantKey);
     if(it != m_PrimIDFS.end())
       return it->second;
     VkShaderModule sh;
-    PatchOutputLocation(sh, BuiltinShader::PixelHistoryPrimIDFS, framebufferIndex);
+    PatchOutputLocation(sh, shaderVariant, framebufferIndex);
     m_PrimIDFS.insert(std::make_pair(framebufferIndex, sh));
     return sh;
   }
 
-  VkShaderEXT GetPrimitiveIdShaderObject(ResourceId shaderId, uint32_t framebufferIndex)
+  VkShaderEXT GetPrimitiveIdShaderObject(ResourceId shaderId, uint32_t framebufferIndex, VkFormat fmt)
   {
-    ShaderObjectKey shaderKey = make_rdcpair(shaderId, framebufferIndex);
+    uint32_t variantKey = framebufferIndex << 8;
+    BuiltinShader shaderVariant = BuiltinShader::PixelHistoryPrimIDFloatFS;
+    if(IsUIntFormat(fmt))
+    {
+      variantKey |= 1;
+      shaderVariant = BuiltinShader::PixelHistoryPrimIDUIntFS;
+    }
+    if(IsSIntFormat(fmt))
+    {
+      variantKey |= 2;
+      shaderVariant = BuiltinShader::PixelHistoryPrimIDSIntFS;
+    }
+
+    ShaderObjectKey shaderKey = make_rdcpair(shaderId, variantKey);
     auto it = m_PrimIDFSObject.find(shaderKey);
     if(it != m_PrimIDFSObject.end())
       return it->second;
     VkShaderEXT sh;
-    PatchOutputLocation(sh, shaderId, BuiltinShader::PixelHistoryPrimIDFS, framebufferIndex);
+    PatchOutputLocation(sh, shaderId, shaderVariant, framebufferIndex);
     m_PrimIDFSObject.insert(std::make_pair(shaderKey, sh));
     return sh;
   }
@@ -1825,7 +1879,8 @@ struct VulkanOcclusionCallback : public VulkanPixelHistoryCallback
       RemoveShaderObjectSideEffects(pipestate, eid);
       ResourceId fragId = prevState.shaderObjects[(uint32_t)ShaderStage::Fragment];
       if(fragId != ResourceId())
-        shad = m_ShaderCache->GetFixedColShaderObject(fragId, GetColorAttachmentIndex(prevState));
+        shad = m_ShaderCache->GetFixedColShaderObject(fragId, GetColorAttachmentIndex(prevState),
+                                                      m_CallbackInfo.targetImageFormat);
     }
 
     // set the scissor
@@ -1931,7 +1986,8 @@ private:
     {
       if(stages[i].stage == VK_SHADER_STAGE_FRAGMENT_BIT)
       {
-        stages[i].module = m_ShaderCache->GetFixedColShader(outputIndex);
+        stages[i].module =
+            m_ShaderCache->GetFixedColShader(outputIndex, m_CallbackInfo.targetImageFormat);
         stages[i].pName = "main";
         break;
       }
@@ -2039,7 +2095,7 @@ struct VulkanColorAndStencilCallback : public VulkanPixelHistoryCallback
         if(originalShad != ResourceId())
           fixedShad = GetResID(m_ShaderCache->GetFixedColShaderObject(
               prevState.shaderObjects[(uint32_t)ShaderStage::Fragment],
-              GetColorAttachmentIndex(prevState)));
+              GetColorAttachmentIndex(prevState), m_CallbackInfo.targetImageFormat));
       }
 
       for(uint32_t i = 0; i < pipestate.views.size(); i++)
@@ -2523,7 +2579,8 @@ private:
     {
       if(stages[i].stage == VK_SHADER_STAGE_FRAGMENT_BIT)
       {
-        stages[i].module = m_ShaderCache->GetFixedColShader(outputIndex);
+        stages[i].module =
+            m_ShaderCache->GetFixedColShader(outputIndex, m_CallbackInfo.targetImageFormat);
         stages[i].pName = "main";
         break;
       }
@@ -3107,7 +3164,8 @@ private:
       if((ci.pStages[i].stage == VK_SHADER_STAGE_FRAGMENT_BIT) &&
          (pipeCreateFlags & PipelineCreationFlags_FixedColorShader))
       {
-        stages[i].module = m_ShaderCache->GetFixedColShader(outputIndex);
+        stages[i].module =
+            m_ShaderCache->GetFixedColShader(outputIndex, m_CallbackInfo.targetImageFormat);
         stages[i].pName = "main";
       }
       else if(replacementShaders[StageIndex(stages[i].stage)] != VK_NULL_HANDLE)
@@ -3179,9 +3237,9 @@ private:
     if(state.shaderObjects[(uint32_t)ShaderStage::Fragment] != ResourceId() &&
        pipeCreateFlags & PipelineCreationFlags_FixedColorShader)
     {
-      state.shaderObjects[(uint32_t)ShaderStage::Fragment] =
-          GetResID(m_ShaderCache->GetFixedColShaderObject(
-              state.shaderObjects[(uint32_t)ShaderStage::Fragment], outputIndex));
+      state.shaderObjects[(uint32_t)ShaderStage::Fragment] = GetResID(
+          m_ShaderCache->GetFixedColShaderObject(state.shaderObjects[(uint32_t)ShaderStage::Fragment],
+                                                 outputIndex, m_CallbackInfo.targetImageFormat));
     }
   }
 
@@ -3285,9 +3343,9 @@ struct VulkanPixelHistoryPerFragmentCallback : VulkanPixelHistoryCallback
     VkRenderPass origRpWithDepth = PatchRenderPass(state, multiview);
     state.SetRenderPass(prevState.GetRenderPass());
     state.dynamicRendering = prevState.dynamicRendering;
-    VkRenderPass newRp = PatchRenderPass(state, multiview, VK_FORMAT_R32G32B32A32_SFLOAT,
+    VkRenderPass newRp = PatchRenderPass(state, multiview, m_CallbackInfo.subFormat,
                                          framebufferIndex, colorOutputIndex);
-    PatchFramebuffer(state, newRp, m_CallbackInfo.subImageView, VK_FORMAT_R32G32B32A32_SFLOAT,
+    PatchFramebuffer(state, newRp, m_CallbackInfo.subImageView, m_CallbackInfo.subFormat,
                      framebufferIndex, colorOutputIndex);
 
     Pipelines pipes = {};
@@ -3297,13 +3355,13 @@ struct VulkanPixelHistoryPerFragmentCallback : VulkanPixelHistoryCallback
     {
       pipes =
           CreatePerFragmentPipelines(state, curPipeline, newRp, origRpWithDepth, hadDepthAttachment,
-                                     eid, 0, VK_FORMAT_R32G32B32A32_SFLOAT, colorOutputIndex);
+                                     eid, 0, m_CallbackInfo.subFormat, colorOutputIndex);
     }
     else
     {
       // state that applies to all passes
       SetOneFragStencilStateForEXTShaderObject(state);
-      shads = CreatePerFragmentShaders(state, eid, colorOutputIndex);
+      shads = CreatePerFragmentShaders(state, eid, colorOutputIndex, m_CallbackInfo.subFormat);
     }
 
     enum PerFragmentOutputPass
@@ -3334,7 +3392,7 @@ struct VulkanPixelHistoryPerFragmentCallback : VulkanPixelHistoryCallback
 
     VkCopyPixelParams colourCopyParams = {};
     colourCopyParams.srcImage = m_CallbackInfo.subImage;
-    colourCopyParams.srcImageFormat = VK_FORMAT_R32G32B32A32_SFLOAT;
+    colourCopyParams.srcImageFormat = m_CallbackInfo.subFormat;
     colourCopyParams.multisampled = m_CallbackInfo.multisampled;
     colourCopyParams.multiview = multiview;
     colourCopyParams.sub = m_CallbackInfo.targetSubresource;
@@ -3927,7 +3985,7 @@ struct VulkanPixelHistoryPerFragmentCallback : VulkanPixelHistoryCallback
       VkPipelineShaderStageCreateInfo stageCI = {};
       stageCI.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
       stageCI.stage = VK_SHADER_STAGE_FRAGMENT_BIT;
-      stageCI.module = m_ShaderCache->GetPrimitiveIdShader(colorOutputIndex);
+      stageCI.module = m_ShaderCache->GetPrimitiveIdShader(colorOutputIndex, colorOutputFormat);
       stageCI.pName = "main";
       bool gsFound = false;
       bool meshFound = false;
@@ -3979,7 +4037,7 @@ struct VulkanPixelHistoryPerFragmentCallback : VulkanPixelHistoryCallback
   }
 
   ShaderObjects CreatePerFragmentShaders(VulkanRenderState &state, uint32_t eid,
-                                         uint32_t colorOutputIndex)
+                                         uint32_t colorOutputIndex, VkFormat format)
   {
     ShaderObjects shads = {};
     RemoveShaderObjectSideEffects(state, eid);
@@ -3991,7 +4049,7 @@ struct VulkanPixelHistoryPerFragmentCallback : VulkanPixelHistoryCallback
     // output the primitive ID
     if(state.shaderObjects[(uint32_t)ShaderStage::Fragment] != ResourceId())
       shads.primitiveIdGSObject = GetResID(m_ShaderCache->GetPrimitiveIdShaderObject(
-          state.shaderObjects[(uint32_t)ShaderStage::Fragment], colorOutputIndex));
+          state.shaderObjects[(uint32_t)ShaderStage::Fragment], colorOutputIndex, format));
 
     bool gsFound = state.shaderObjects[(uint32_t)ShaderStage::Geometry] != ResourceId();
     bool meshFound = state.shaderObjects[(uint32_t)ShaderStage::Mesh] != ResourceId();
@@ -4259,8 +4317,15 @@ bool VulkanDebugManager::PixelHistorySetupResources(PixelHistoryResources &resou
   imgInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
   imgInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
 
+  VkFormat colFormat = VK_FORMAT_R32G32B32A32_SFLOAT;
+
+  if(IsUIntFormat(format))
+    colFormat = VK_FORMAT_R32G32B32A32_UINT;
+  else if(IsSIntFormat(format))
+    colFormat = VK_FORMAT_R32G32B32A32_SINT;
+
   // Device local resources:
-  imgInfo.format = VK_FORMAT_R32G32B32A32_SFLOAT;
+  imgInfo.format = colFormat;
   imgInfo.extent.width = extent.width;
   imgInfo.extent.height = extent.height;
   imgInfo.extent.depth = 1;
@@ -4319,7 +4384,7 @@ bool VulkanDebugManager::PixelHistorySetupResources(PixelHistoryResources &resou
   VkImageViewCreateInfo viewInfo = {VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
   viewInfo.image = colorImage;
   viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
-  viewInfo.format = VK_FORMAT_R32G32B32A32_SFLOAT;
+  viewInfo.format = colFormat;
   viewInfo.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, imgInfo.arrayLayers};
 
   if(imgInfo.arrayLayers != 0)
@@ -4381,6 +4446,7 @@ bool VulkanDebugManager::PixelHistorySetupResources(PixelHistoryResources &resou
   m_pDriver->SubmitCmds();
   m_pDriver->FlushQ();
 
+  resources.colFormat = colFormat;
   resources.colorImage = colorImage;
   resources.colorImageView = colorImageView;
   resources.dsFormat = dsFormat;
@@ -4770,6 +4836,7 @@ rdcarray<PixelModification> VulkanReplay::PixelHistory(rdcarray<EventUsage> even
   callbackInfo.sampleMask = sampleMask;
   callbackInfo.subImage = resources.colorImage;
   callbackInfo.subImageView = resources.colorImageView;
+  callbackInfo.subFormat = resources.colFormat;
   callbackInfo.dsImage = resources.dsImage;
   callbackInfo.dsFormat = resources.dsFormat;
   callbackInfo.dsImageView = resources.dsImageView;
@@ -5149,7 +5216,7 @@ rdcarray<PixelModification> VulkanReplay::PixelHistory(rdcarray<EventUsage> even
     }
 
     uint32_t discardOffset = 0;
-    ResourceFormat shaderOutFormat = MakeResourceFormat(VK_FORMAT_R32G32B32A32_SFLOAT);
+    ResourceFormat shaderOutFormat = MakeResourceFormat(callbackInfo.subFormat);
     for(size_t h = 0; h < history.size(); h++)
     {
       uint32_t eid = history[h].eventId;

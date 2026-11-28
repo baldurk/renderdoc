@@ -352,24 +352,32 @@ D3D12DebugManager::D3D12DebugManager(WrappedID3D12Device *wrapper)
 
     shaderCache->GetShaderBlob(hlsl, "RENDERDOC_FullscreenVS", D3DCOMPILE_WARNINGS_ARE_ERRORS, {},
                                "vs_5_0", &m_FullscreenVS);
+    shaderCache->GetShaderBlob(hlsl, "RENDERDOC_DiscardDepthPS", D3DCOMPILE_WARNINGS_ARE_ERRORS, {},
+                               "ps_5_0", &m_DiscardDepthPS);
     shaderCache->GetShaderBlob(hlsl, "RENDERDOC_DiscardFloatPS", D3DCOMPILE_WARNINGS_ARE_ERRORS, {},
                                "ps_5_0", &m_DiscardFloatPS);
-    shaderCache->GetShaderBlob(hlsl, "RENDERDOC_DiscardIntPS", D3DCOMPILE_WARNINGS_ARE_ERRORS, {},
-                               "ps_5_0", &m_DiscardIntPS);
+    shaderCache->GetShaderBlob(hlsl, "RENDERDOC_DiscardSIntPS", D3DCOMPILE_WARNINGS_ARE_ERRORS, {},
+                               "ps_5_0", &m_DiscardSIntPS);
+    shaderCache->GetShaderBlob(hlsl, "RENDERDOC_DiscardUIntPS", D3DCOMPILE_WARNINGS_ARE_ERRORS, {},
+                               "ps_5_0", &m_DiscardUIntPS);
   }
 
   {
     rdcstr multisamplehlsl = GetEmbeddedResource(multisample_hlsl);
 
-    shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_CopyMSToArray",
-                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_IntMS2Array);
+    shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_UIntCopyMSToArray",
+                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_UIntMS2Array);
+    shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_SIntCopyMSToArray",
+                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_SIntMS2Array);
     shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_FloatCopyMSToArray",
                                D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_FloatMS2Array);
     shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_DepthCopyMSToArray",
                                D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_DepthMS2Array);
 
-    shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_CopyArrayToMS",
-                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_IntArray2MS);
+    shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_UIntCopyArrayToMS",
+                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_UIntArray2MS);
+    shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_SIntCopyArrayToMS",
+                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_SIntArray2MS);
     shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_FloatCopyArrayToMS",
                                D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_FloatArray2MS);
     shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_DepthCopyArrayToMS",
@@ -608,11 +616,13 @@ D3D12DebugManager::~D3D12DebugManager()
   SAFE_RELEASE(m_ArrayMSAARootSig);
   SAFE_RELEASE(m_FullscreenVS);
 
-  SAFE_RELEASE(m_IntMS2Array);
+  SAFE_RELEASE(m_UIntMS2Array);
+  SAFE_RELEASE(m_SIntMS2Array);
   SAFE_RELEASE(m_FloatMS2Array);
   SAFE_RELEASE(m_DepthMS2Array);
 
-  SAFE_RELEASE(m_IntArray2MS);
+  SAFE_RELEASE(m_UIntArray2MS);
+  SAFE_RELEASE(m_SIntArray2MS);
   SAFE_RELEASE(m_FloatArray2MS);
   SAFE_RELEASE(m_DepthArray2MS);
 
@@ -629,8 +639,10 @@ D3D12DebugManager::~D3D12DebugManager()
   SAFE_RELEASE(m_DiscardConstantsDiscard);
   SAFE_RELEASE(m_DiscardConstantsUndefined);
   SAFE_RELEASE(m_DiscardRootSig);
+  SAFE_RELEASE(m_DiscardDepthPS);
   SAFE_RELEASE(m_DiscardFloatPS);
-  SAFE_RELEASE(m_DiscardIntPS);
+  SAFE_RELEASE(m_DiscardSIntPS);
+  SAFE_RELEASE(m_DiscardUIntPS);
 
   SAFE_RELEASE(m_EIPatchRootSig);
   SAFE_RELEASE(m_EIPatchBufferData);
@@ -1518,7 +1530,8 @@ void D3D12DebugManager::FillWithDiscardPattern(ID3D12GraphicsCommandListX *cmd,
       stencilpipe = m_DiscardPipes[stencilKey];
     }
 
-    bool intFormat = !depth && (IsIntFormat(fmt) || IsUIntFormat(fmt));
+    const bool intFormat = !depth && IsIntFormat(fmt);
+    const bool uintFormat = !depth && IsUIntFormat(fmt);
 
     if(pipe == NULL)
     {
@@ -1527,10 +1540,21 @@ void D3D12DebugManager::FillWithDiscardPattern(ID3D12GraphicsCommandListX *cmd,
       pipeDesc.pRootSignature = m_DiscardRootSig;
       pipeDesc.VS.BytecodeLength = m_FullscreenVS->GetBufferSize();
       pipeDesc.VS.pShaderBytecode = m_FullscreenVS->GetBufferPointer();
-      pipeDesc.PS.BytecodeLength =
-          intFormat ? m_DiscardIntPS->GetBufferSize() : m_DiscardFloatPS->GetBufferSize();
-      pipeDesc.PS.pShaderBytecode =
-          intFormat ? m_DiscardIntPS->GetBufferPointer() : m_DiscardFloatPS->GetBufferPointer();
+      if(intFormat)
+      {
+        pipeDesc.PS.BytecodeLength = m_DiscardSIntPS->GetBufferSize();
+        pipeDesc.PS.pShaderBytecode = m_DiscardSIntPS->GetBufferPointer();
+      }
+      else if(uintFormat)
+      {
+        pipeDesc.PS.BytecodeLength = m_DiscardUIntPS->GetBufferSize();
+        pipeDesc.PS.pShaderBytecode = m_DiscardUIntPS->GetBufferPointer();
+      }
+      else
+      {
+        pipeDesc.PS.BytecodeLength = m_DiscardFloatPS->GetBufferSize();
+        pipeDesc.PS.pShaderBytecode = m_DiscardFloatPS->GetBufferPointer();
+      }
       pipeDesc.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
       pipeDesc.RasterizerState.CullMode = D3D12_CULL_MODE_NONE;
       pipeDesc.SampleMask = 0xFFFFFFFF;
@@ -1564,6 +1588,8 @@ void D3D12DebugManager::FillWithDiscardPattern(ID3D12GraphicsCommandListX *cmd,
       {
         pipeDesc.DSVFormat = fmt;
         pipeDesc.DepthStencilState.DepthEnable = TRUE;
+        pipeDesc.PS.BytecodeLength = m_DiscardDepthPS->GetBufferSize();
+        pipeDesc.PS.pShaderBytecode = m_DiscardDepthPS->GetBufferPointer();
       }
       else
       {
@@ -3148,52 +3174,71 @@ void D3D12Replay::PixelHistory::Init(WrappedID3D12Device *device, D3D12DebugMana
 
   shaderCache->SetCaching(true);
 
-  rdcstr hlsl = GetEmbeddedResource(d3d12_pixelhistory_hlsl);
-
-  shaderCache->GetShaderBlob(hlsl, "RENDERDOC_PrimitiveIDPS", D3DCOMPILE_WARNINGS_ARE_ERRORS, {},
-                             "ps_5_0", &PrimitiveIDPS);
-
-  for(int i = 0; i < D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT; ++i)
+  for(int v = 0; v < 3; v++)
   {
-    rdcstr hlsl_variant = "#define RT " + ToStr(i) + "\n" + hlsl;
-    shaderCache->GetShaderBlob(hlsl_variant, "RENDERDOC_PixelHistoryFixedColPS",
-                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &FixedColorPS[i]);
+    rdcstr hlsl =
+        "#define TYPE_VARIANT " + ToStr(v) + "\n" + GetEmbeddedResource(d3d12_pixelhistory_hlsl);
+
+    shaderCache->GetShaderBlob(hlsl, "RENDERDOC_PrimitiveIDPS", D3DCOMPILE_WARNINGS_ARE_ERRORS, {},
+                               "ps_5_0", &PrimitiveIDPS[v]);
+
+    for(int i = 0; i < D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT; ++i)
+    {
+      rdcstr hlsl_variant = "#define RT " + ToStr(i) + "\n" + hlsl;
+      shaderCache->GetShaderBlob(hlsl_variant, "RENDERDOC_PixelHistoryFixedColPS",
+                                 D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &FixedColorPS[v][i]);
+    }
   }
 
   // only create DXIL shaders if DXIL was used by the application to reduce the chance of failure
   if(device->UsedDXIL())
   {
-    shaderCache->GetShaderBlob(hlsl, "RENDERDOC_PrimitiveIDPS", D3DCOMPILE_WARNINGS_ARE_ERRORS, {},
-                               "ps_6_0", &PrimitiveIDPSDxil);
-
-    if(PrimitiveIDPSDxil == NULL)
+    for(int v = 0; v < 3; v++)
     {
-      RDCWARN(
-          "Couldn't compile DXIL Pixel History Primitive ID shader at runtime, falling back to "
-          "baked DXIL shader");
+      rdcstr hlsl =
+          "#define TYPE_VARIANT " + ToStr(v) + "\n" + GetEmbeddedResource(d3d12_pixelhistory_hlsl);
 
-      PrimitiveIDPSDxil = shaderCache->GetPrimitiveIDShaderDXILBlob();
-      if(!PrimitiveIDPSDxil)
-      {
-        RDCWARN("No fallback DXIL shader available!");
-      }
-    }
-    for(int i = 0; i < D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT; ++i)
-    {
-      rdcstr hlsl_variant = "#define RT " + ToStr(i) + "\n" + hlsl;
-      shaderCache->GetShaderBlob(hlsl_variant, "RENDERDOC_PixelHistoryFixedColPS",
-                                 D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_6_0", &FixedColorPSDxil[i]);
-      if(FixedColorPSDxil[i] == NULL)
+      shaderCache->GetShaderBlob(hlsl, "RENDERDOC_PrimitiveIDPS", D3DCOMPILE_WARNINGS_ARE_ERRORS,
+                                 {}, "ps_6_0", &PrimitiveIDPSDxil[v]);
+
+      if(PrimitiveIDPSDxil[v] == NULL)
       {
         RDCWARN(
-            "Couldn't compile DXIL Pixel History Fixed Color %d shader at runtime, falling back to "
-            "baked DXIL shader",
-            i);
+            "Couldn't compile DXIL Pixel History Primitive ID shader at runtime, falling back to "
+            "baked DXIL shader");
 
-        FixedColorPSDxil[i] = shaderCache->GetFixedColorShaderDXILBlob(i);
-        if(!FixedColorPSDxil[i])
+        if(v == 0)
         {
-          RDCWARN("No fallback DXIL shader available!");
+          PrimitiveIDPSDxil[v] = shaderCache->GetPrimitiveIDShaderDXILBlob();
+          if(!PrimitiveIDPSDxil[v])
+          {
+            RDCWARN("No fallback DXIL shader available!");
+          }
+        }
+      }
+
+      for(int i = 0; i < D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT; ++i)
+      {
+        rdcstr hlsl_variant = "#define RT " + ToStr(i) + "\n" + hlsl;
+        shaderCache->GetShaderBlob(hlsl_variant, "RENDERDOC_PixelHistoryFixedColPS",
+                                   D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_6_0",
+                                   &FixedColorPSDxil[v][i]);
+        if(FixedColorPSDxil[v][i] == NULL)
+        {
+          RDCWARN(
+              "Couldn't compile DXIL Pixel History Fixed Color %d shader at runtime, falling back "
+              "to "
+              "baked DXIL shader",
+              i);
+
+          if(v == 0)
+          {
+            FixedColorPSDxil[v][i] = shaderCache->GetFixedColorShaderDXILBlob(i);
+            if(!FixedColorPSDxil[v][i])
+            {
+              RDCWARN("No fallback DXIL shader available!");
+            }
+          }
         }
       }
     }
@@ -3204,12 +3249,15 @@ void D3D12Replay::PixelHistory::Init(WrappedID3D12Device *device, D3D12DebugMana
 
 void D3D12Replay::PixelHistory::Release()
 {
-  SAFE_RELEASE(PrimitiveIDPS);
-  SAFE_RELEASE(PrimitiveIDPSDxil);
-  for(int i = 0; i < ARRAY_COUNT(FixedColorPS); ++i)
-    SAFE_RELEASE(FixedColorPS[i]);
-  for(int i = 0; i < ARRAY_COUNT(FixedColorPSDxil); ++i)
-    SAFE_RELEASE(FixedColorPSDxil[i]);
+  for(int v = 0; v < 3; v++)
+  {
+    SAFE_RELEASE(PrimitiveIDPS[v]);
+    SAFE_RELEASE(PrimitiveIDPSDxil[v]);
+    for(int i = 0; i < ARRAY_COUNT(FixedColorPS[v]); ++i)
+      SAFE_RELEASE(FixedColorPS[i][v]);
+    for(int i = 0; i < ARRAY_COUNT(FixedColorPSDxil[v]); ++i)
+      SAFE_RELEASE(FixedColorPSDxil[i][v]);
+  }
 }
 
 void D3D12Replay::HistogramMinMax::Init(WrappedID3D12Device *device, D3D12DebugManager *debug)

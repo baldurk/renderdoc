@@ -24,6 +24,20 @@
 
 #include "glsl_globals.h"
 
+#if defined(UINT_VARIANT)
+
+#define COL_TYPE uvec4
+
+#elif defined(SINT_VARIANT)
+
+#define COL_TYPE ivec4
+
+#else
+
+#define COL_TYPE vec4
+
+#endif
+
 #if defined(OPENGL_ES) && __VERSION__ == 100
 
 // GLES shading language 1.0 must use gl_FragColor
@@ -32,7 +46,7 @@
 #else
 
 // otherwise we use a proper output
-IO_LOCATION(0) out vec4 color_out;
+IO_LOCATION(0) out COL_TYPE color_out;
 
 #endif
 
@@ -54,7 +68,14 @@ void main(void)
   // that outputs a fixed colour, without needing a
   // slot in a descriptor set. We re-write the SPIR-V
   // on the fly to replace these constants
+#if defined(UINT_VARIANT)
+  color_out = uvec4(1, 2, 3, 4);
+#elif defined(SINT_VARIANT)
+  color_out = ivec4(1, 2, 3, 4);
+#else
   color_out = vec4(1.1f, 2.2f, 3.3f, 4.4f);
+#endif
+
 #else
   color_out = RENDERDOC_Fixed_Color;
 #endif

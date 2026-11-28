@@ -51,7 +51,8 @@ public:
     HIGHLIGHT = 2,
     WIREFRAME = 3,
   };
-  ID3DBlob *MakeFixedColShader(FixedColVariant variant, bool dxil = false);
+  ID3DBlob *MakeFixedColShader(FixedColVariant variant, bool dxil = false,
+                               DXGI_FORMAT fmt = DXGI_FORMAT_UNKNOWN);
   ID3DBlob *GetQuadShaderDXILBlob();
   ID3DBlob *GetPrimitiveIDShaderDXILBlob();
   ID3DBlob *GetFixedColorShaderDXILBlob(uint32_t variant);

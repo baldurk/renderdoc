@@ -861,7 +861,7 @@ VulkanDebugManager::VulkanDebugManager(WrappedVulkan *driver)
         SRGBA8RP,
         m_DummyPipelineLayout,
         shaderCache->GetBuiltinModule(BuiltinShader::BlitVS),
-        shaderCache->GetBuiltinModule(BuiltinShader::FixedColFS),
+        shaderCache->GetBuiltinModule(BuiltinShader::FixedColFloatFS),
         {},
         VK_SAMPLE_COUNT_1_BIT,
         false,    // sampleRateShading

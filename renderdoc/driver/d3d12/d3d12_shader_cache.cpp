@@ -656,11 +656,15 @@ rdcstr D3D12ShaderCache::GetShaderBlob(const rdcstr &source, const rdcstr &entry
                        includeDirs, profile, srcblob);
 }
 
-ID3DBlob *D3D12ShaderCache::MakeFixedColShader(FixedColVariant variant, bool dxil)
+ID3DBlob *D3D12ShaderCache::MakeFixedColShader(FixedColVariant variant, bool dxil, DXGI_FORMAT fmt)
 {
   ID3DBlob *ret = NULL;
-  rdcstr hlsl =
-      StringFormat::Fmt("#define VARIANT %u\n\n", variant) + GetEmbeddedResource(fixedcol_hlsl);
+  rdcstr hlsl = StringFormat::Fmt("#define VARIANT %u\n\n", variant);
+  if(IsUIntFormat(fmt))
+    hlsl += "#define UINT_OUT 1\n\n";
+  else if(IsIntFormat(fmt))
+    hlsl += "#define SINT_OUT 1\n\n";
+  hlsl += GetEmbeddedResource(fixedcol_hlsl);
   bool wasCaching = m_CacheShaders;
   m_CacheShaders = true;
   GetShaderBlob(hlsl, "main", ShaderCompileFlags(), {}, dxil ? "ps_6_0" : "ps_5_0", &ret);

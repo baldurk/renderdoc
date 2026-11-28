@@ -35,35 +35,69 @@ cbuffer msarraycopyconsts : register(b0)
   uint currentSlice;
 };
 
-Texture2DMSArray<uint4, 2> sourceMS2 : register(t1);
-Texture2DMSArray<uint4, 4> sourceMS4 : register(t2);
-Texture2DMSArray<uint4, 8> sourceMS8 : register(t3);
-Texture2DMSArray<uint4, 16> sourceMS16 : register(t4);
-Texture2DMSArray<uint4, 32> sourceMS32 : register(t5);
+Texture2DMSArray<uint4, 2> sourceUIntMS2 : register(t1);
+Texture2DMSArray<uint4, 4> sourceUIntMS4 : register(t2);
+Texture2DMSArray<uint4, 8> sourceUIntMS8 : register(t3);
+Texture2DMSArray<uint4, 16> sourceUIntMS16 : register(t4);
+Texture2DMSArray<uint4, 32> sourceUIntMS32 : register(t5);
 
-uint4 RENDERDOC_CopyMSToArray(float4 pos : SV_Position) : SV_Target0
+uint4 RENDERDOC_UIntCopyMSToArray(float4 pos : SV_Position) : SV_Target0
 {
   uint3 srcCoord = uint3(pos.x, pos.y, currentSlice);
 
   if(sampleCount == 2)
   {
-    return sourceMS2.Load(srcCoord, currentSample);
+    return sourceUIntMS2.Load(srcCoord, currentSample);
   }
   else if(sampleCount == 4)
   {
-    return sourceMS4.Load(srcCoord, currentSample);
+    return sourceUIntMS4.Load(srcCoord, currentSample);
   }
   else if(sampleCount == 8)
   {
-    return sourceMS8.Load(srcCoord, currentSample);
+    return sourceUIntMS8.Load(srcCoord, currentSample);
   }
   else if(sampleCount == 16)
   {
-    return sourceMS16.Load(srcCoord, currentSample);
+    return sourceUIntMS16.Load(srcCoord, currentSample);
   }
   else if(sampleCount == 32)
   {
-    return sourceMS32.Load(srcCoord, currentSample);
+    return sourceUIntMS32.Load(srcCoord, currentSample);
+  }
+
+  return 0;
+}
+
+Texture2DMSArray<int4, 2> sourceSIntMS2 : register(t1);
+Texture2DMSArray<int4, 4> sourceSIntMS4 : register(t2);
+Texture2DMSArray<int4, 8> sourceSIntMS8 : register(t3);
+Texture2DMSArray<int4, 16> sourceSIntMS16 : register(t4);
+Texture2DMSArray<int4, 32> sourceSIntMS32 : register(t5);
+
+int4 RENDERDOC_SIntCopyMSToArray(float4 pos : SV_Position) : SV_Target0
+{
+  uint3 srcCoord = uint3(pos.x, pos.y, currentSlice);
+
+  if(sampleCount == 2)
+  {
+    return sourceSIntMS2.Load(srcCoord, currentSample);
+  }
+  else if(sampleCount == 4)
+  {
+    return sourceSIntMS4.Load(srcCoord, currentSample);
+  }
+  else if(sampleCount == 8)
+  {
+    return sourceSIntMS8.Load(srcCoord, currentSample);
+  }
+  else if(sampleCount == 16)
+  {
+    return sourceSIntMS16.Load(srcCoord, currentSample);
+  }
+  else if(sampleCount == 32)
+  {
+    return sourceSIntMS32.Load(srcCoord, currentSample);
   }
 
   return 0;
@@ -172,16 +206,28 @@ float RENDERDOC_DepthCopyMSToArray(float4 pos : SV_Position) : SV_Depth
   return 0;
 }
 
-Texture2DArray<uint4> sourceArray : register(t1);
+Texture2DArray<uint4> sourceUIntArray : register(t1);
 
-uint4 RENDERDOC_CopyArrayToMS(float4 pos
-                              : SV_Position, uint curSample
-                              : SV_SampleIndex)
+uint4 RENDERDOC_UIntCopyArrayToMS(float4 pos
+                                  : SV_Position, uint curSample
+                                  : SV_SampleIndex)
     : SV_Target0
 {
   uint4 srcCoord = uint4(pos.x, pos.y, currentSlice * sampleCount + curSample, 0);
 
-  return sourceArray.Load(srcCoord);
+  return sourceUIntArray.Load(srcCoord);
+}
+
+Texture2DArray<int4> sourceSIntArray : register(t1);
+
+int4 RENDERDOC_SIntCopyArrayToMS(float4 pos
+                                 : SV_Position, uint curSample
+                                 : SV_SampleIndex)
+    : SV_Target0
+{
+  uint4 srcCoord = uint4(pos.x, pos.y, currentSlice * sampleCount + curSample, 0);
+
+  return sourceSIntArray.Load(srcCoord);
 }
 
 Texture2DArray<float4> sourceFloatArray : register(t1);

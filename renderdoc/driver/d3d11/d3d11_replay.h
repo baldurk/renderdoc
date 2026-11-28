@@ -544,7 +544,9 @@ private:
     ID3D11DepthStencilState *AllPassDepthState = NULL;
     ID3D11DepthStencilState *AllPassIncrDepthState = NULL;
     ID3D11DepthStencilState *StencIncrEqDepthState = NULL;
-    ID3D11PixelShader *PrimitiveIDPS = NULL;
+    ID3D11PixelShader *FloatPrimitiveIDPS = NULL;
+    ID3D11PixelShader *UIntPrimitiveIDPS = NULL;
+    ID3D11PixelShader *SIntPrimitiveIDPS = NULL;
   } m_PixelHistory;
 
   rdcarray<ResourceDescription> m_Resources;

@@ -199,8 +199,10 @@ private:
 
   // CopyArrayToTex2DMS & CopyTex2DMSToArray
   ID3D11VertexShader *MSArrayCopyVS = NULL;
-  ID3D11PixelShader *CopyMSToArrayPS = NULL;
-  ID3D11PixelShader *CopyArrayToMSPS = NULL;
+  ID3D11PixelShader *UIntCopyMSToArrayPS = NULL;
+  ID3D11PixelShader *UIntCopyArrayToMSPS = NULL;
+  ID3D11PixelShader *SIntCopyMSToArrayPS = NULL;
+  ID3D11PixelShader *SIntCopyArrayToMSPS = NULL;
   ID3D11PixelShader *FloatCopyMSToArrayPS = NULL;
   ID3D11PixelShader *FloatCopyArrayToMSPS = NULL;
   ID3D11PixelShader *DepthCopyMSToArrayPS = NULL;
@@ -231,8 +233,10 @@ private:
   std::map<DiscardPatternKey, ID3D11Resource *> m_DiscardPatterns;
   bytebuf m_DiscardBytes;
   ID3D11VertexShader *m_DiscardVS = NULL;
+  ID3D11PixelShader *m_DiscardDepthPS = NULL;
   ID3D11PixelShader *m_DiscardFloatPS = NULL;
-  ID3D11PixelShader *m_DiscardIntPS = NULL;
+  ID3D11PixelShader *m_DiscardUIntPS = NULL;
+  ID3D11PixelShader *m_DiscardSIntPS = NULL;
   ID3D11DepthStencilState *m_DiscardDepthState = NULL;
   ID3D11RasterizerState *m_DiscardRasterState = NULL;
 };

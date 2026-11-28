@@ -96,7 +96,7 @@ cbuffer discardopts : register(b1)
   uint discardPass;
 };
 
-float4 RENDERDOC_DiscardFloatPS(float4 pos : SV_Position, out float depth : SV_Depth) : SV_Target0
+float RENDERDOC_DiscardDepthPS(float4 pos : SV_Position) : SV_Depth
 {
   uint x = uint(pos.x) % PATTERN_WIDTH;
   uint y = uint(pos.y) % PATTERN_HEIGHT;
@@ -110,12 +110,27 @@ float4 RENDERDOC_DiscardFloatPS(float4 pos : SV_Position, out float depth : SV_D
   else if(discardPass == 2 && val < 0.5f)
     clip(-1);
 
-  depth = saturate(val);
+  return saturate(val);
+}
+
+float4 RENDERDOC_DiscardFloatPS(float4 pos : SV_Position) : SV_Target0
+{
+  uint x = uint(pos.x) % PATTERN_WIDTH;
+  uint y = uint(pos.y) % PATTERN_HEIGHT;
+
+  uint idx = ((y * 64) + x);
+
+  float val = floatpattern[idx / 4][idx % 4];
+
+  if(discardPass == 1 && val >= 0.5f)
+    clip(-1);
+  else if(discardPass == 2 && val < 0.5f)
+    clip(-1);
 
   return val.xxxx;
 }
 
-uint4 RENDERDOC_DiscardIntPS(float4 pos : SV_Position, out float depth : SV_Depth) : SV_Target0
+uint4 RENDERDOC_DiscardUIntPS(float4 pos : SV_Position) : SV_Target0
 {
   uint x = uint(pos.x) % PATTERN_WIDTH;
   uint y = uint(pos.y) % PATTERN_HEIGHT;
@@ -129,9 +144,24 @@ uint4 RENDERDOC_DiscardIntPS(float4 pos : SV_Position, out float depth : SV_Dept
   else if(discardPass == 2 && val == 0)
     clip(-1);
 
-  depth = saturate(float(val));
-
   return val.xxxx;
+}
+
+int4 RENDERDOC_DiscardSIntPS(float4 pos : SV_Position) : SV_Target0
+{
+  uint x = uint(pos.x) % PATTERN_WIDTH;
+  uint y = uint(pos.y) % PATTERN_HEIGHT;
+
+  uint idx = ((y * 64) + x);
+
+  uint val = intpattern[idx / 4][idx % 4];
+
+  if(discardPass == 1 && val > 0)
+    clip(-1);
+  else if(discardPass == 2 && val == 0)
+    clip(-1);
+
+  return int4(val.xxxx);
 }
 
 cbuffer executepatchdata : register(b0)

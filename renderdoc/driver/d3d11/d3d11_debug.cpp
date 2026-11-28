@@ -156,10 +156,18 @@ void D3D11DebugManager::InitCommonResources()
 
   if(m_pDevice->GetFeatureLevel() >= D3D_FEATURE_LEVEL_11_0)
   {
-    CopyMSToArrayPS = shaderCache->MakePShader(multisamplehlsl, "RENDERDOC_CopyMSToArray", "ps_5_0");
-    InternalRef(CopyMSToArrayPS);
-    CopyArrayToMSPS = shaderCache->MakePShader(multisamplehlsl, "RENDERDOC_CopyArrayToMS", "ps_5_0");
-    InternalRef(CopyArrayToMSPS);
+    UIntCopyMSToArrayPS =
+        shaderCache->MakePShader(multisamplehlsl, "RENDERDOC_UIntCopyMSToArray", "ps_5_0");
+    InternalRef(UIntCopyMSToArrayPS);
+    UIntCopyArrayToMSPS =
+        shaderCache->MakePShader(multisamplehlsl, "RENDERDOC_UIntCopyArrayToMS", "ps_5_0");
+    InternalRef(UIntCopyArrayToMSPS);
+    SIntCopyMSToArrayPS =
+        shaderCache->MakePShader(multisamplehlsl, "RENDERDOC_SIntCopyMSToArray", "ps_5_0");
+    InternalRef(SIntCopyMSToArrayPS);
+    SIntCopyArrayToMSPS =
+        shaderCache->MakePShader(multisamplehlsl, "RENDERDOC_SIntCopyArrayToMS", "ps_5_0");
+    InternalRef(SIntCopyArrayToMSPS);
     FloatCopyMSToArrayPS =
         shaderCache->MakePShader(multisamplehlsl, "RENDERDOC_FloatCopyMSToArray", "ps_5_0");
     InternalRef(FloatCopyMSToArrayPS);
@@ -178,8 +186,10 @@ void D3D11DebugManager::InitCommonResources()
   else
   {
     RDCWARN("Device feature level below 11_0, MSAA <-> Array copies will not be supported.");
-    CopyMSToArrayPS = NULL;
-    CopyArrayToMSPS = NULL;
+    UIntCopyMSToArrayPS = NULL;
+    UIntCopyArrayToMSPS = NULL;
+    SIntCopyMSToArrayPS = NULL;
+    SIntCopyArrayToMSPS = NULL;
     FloatCopyMSToArrayPS = NULL;
     FloatCopyArrayToMSPS = NULL;
     DepthCopyMSToArrayPS = NULL;
@@ -187,8 +197,10 @@ void D3D11DebugManager::InitCommonResources()
   }
 
   // mark created resources as internal during capture so they aren't included in capture files.
-  rm->SetInternalResource(CopyMSToArrayPS);
-  rm->SetInternalResource(CopyArrayToMSPS);
+  rm->SetInternalResource(UIntCopyMSToArrayPS);
+  rm->SetInternalResource(UIntCopyArrayToMSPS);
+  rm->SetInternalResource(SIntCopyMSToArrayPS);
+  rm->SetInternalResource(SIntCopyArrayToMSPS);
   rm->SetInternalResource(FloatCopyMSToArrayPS);
   rm->SetInternalResource(FloatCopyArrayToMSPS);
   rm->SetInternalResource(DepthCopyMSToArrayPS);
@@ -283,8 +295,10 @@ void D3D11DebugManager::InitReplayResources()
     rdcstr hlsl = GetEmbeddedResource(misc_hlsl);
 
     m_DiscardVS = shaderCache->MakeVShader(hlsl, "RENDERDOC_FullscreenVS", "vs_4_0");
+    m_DiscardDepthPS = shaderCache->MakePShader(hlsl, "RENDERDOC_DiscardDepthPS", "ps_4_0");
     m_DiscardFloatPS = shaderCache->MakePShader(hlsl, "RENDERDOC_DiscardFloatPS", "ps_4_0");
-    m_DiscardIntPS = shaderCache->MakePShader(hlsl, "RENDERDOC_DiscardIntPS", "ps_4_0");
+    m_DiscardUIntPS = shaderCache->MakePShader(hlsl, "RENDERDOC_DiscardUIntPS", "ps_4_0");
+    m_DiscardSIntPS = shaderCache->MakePShader(hlsl, "RENDERDOC_DiscardSIntPS", "ps_4_0");
 
     ResourceFormat fmt;
     fmt.type = ResourceFormatType::Regular;
@@ -337,8 +351,10 @@ void D3D11DebugManager::ShutdownResources()
 
   // the objects we added with an internal ref, because they're used during capture, should also be
   // released with an internal ref.
-  SAFE_INTRELEASE(CopyMSToArrayPS);
-  SAFE_INTRELEASE(CopyArrayToMSPS);
+  SAFE_INTRELEASE(UIntCopyMSToArrayPS);
+  SAFE_INTRELEASE(UIntCopyArrayToMSPS);
+  SAFE_INTRELEASE(SIntCopyMSToArrayPS);
+  SAFE_INTRELEASE(SIntCopyArrayToMSPS);
   SAFE_INTRELEASE(FloatCopyMSToArrayPS);
   SAFE_INTRELEASE(FloatCopyArrayToMSPS);
   SAFE_INTRELEASE(DepthCopyMSToArrayPS);
@@ -353,8 +369,10 @@ void D3D11DebugManager::ShutdownResources()
       it->second->Release();
 
   SAFE_RELEASE(m_DiscardVS);
+  SAFE_RELEASE(m_DiscardDepthPS);
   SAFE_RELEASE(m_DiscardFloatPS);
-  SAFE_RELEASE(m_DiscardIntPS);
+  SAFE_RELEASE(m_DiscardUIntPS);
+  SAFE_RELEASE(m_DiscardSIntPS);
   SAFE_RELEASE(m_DiscardDepthState);
   SAFE_RELEASE(m_DiscardRasterState);
 
@@ -507,7 +525,8 @@ void D3D11DebugManager::FillWithDiscardPattern(DiscardType type, ID3D11Resource 
       dsvDesc.Flags = 0;
       dsvDesc.Format = GetDepthTypedFormat(key.fmt);
 
-      bool intFormat = !IsDepthFormat(key.fmt) && (IsIntFormat(key.fmt) || IsUIntFormat(key.fmt));
+      const bool intFormat = !IsDepthFormat(key.fmt) && (IsIntFormat(key.fmt));
+      const bool uintFormat = !IsDepthFormat(key.fmt) && (IsUIntFormat(key.fmt));
 
       D3D11RenderStateTracker tracker(m_pImmediateContext);
 
@@ -516,7 +535,14 @@ void D3D11DebugManager::FillWithDiscardPattern(DiscardType type, ID3D11Resource 
       m_pImmediateContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
       m_pImmediateContext->OMSetDepthStencilState(m_DiscardDepthState, 0);
       m_pImmediateContext->VSSetShader(m_DiscardVS, NULL, 0);
-      m_pImmediateContext->PSSetShader(intFormat ? m_DiscardIntPS : m_DiscardFloatPS, NULL, 0);
+      if(IsDepthFormat(key.fmt))
+        m_pImmediateContext->PSSetShader(m_DiscardDepthPS, NULL, 0);
+      else if(intFormat)
+        m_pImmediateContext->PSSetShader(m_DiscardSIntPS, NULL, 0);
+      else if(uintFormat)
+        m_pImmediateContext->PSSetShader(m_DiscardUIntPS, NULL, 0);
+      else
+        m_pImmediateContext->PSSetShader(m_DiscardFloatPS, NULL, 0);
       m_pImmediateContext->RSSetState(m_DiscardRasterState);
 
       if(key.samp.Count > 1)
@@ -1928,7 +1954,9 @@ void D3D11Replay::PixelHistory::Init(WrappedID3D11Device *device)
   {
     rdcstr hlsl = GetEmbeddedResource(pixelhistory_hlsl);
 
-    PrimitiveIDPS = shaderCache->MakePShader(hlsl, "RENDERDOC_PrimitiveIDPS", "ps_5_0");
+    FloatPrimitiveIDPS = shaderCache->MakePShader(hlsl, "RENDERDOC_FloatPrimitiveIDPS", "ps_5_0");
+    UIntPrimitiveIDPS = shaderCache->MakePShader(hlsl, "RENDERDOC_UIntPrimitiveIDPS", "ps_5_0");
+    SIntPrimitiveIDPS = shaderCache->MakePShader(hlsl, "RENDERDOC_SIntPrimitiveIDPS", "ps_5_0");
   }
 }
 
@@ -1940,5 +1968,7 @@ void D3D11Replay::PixelHistory::Release()
   SAFE_RELEASE(AllPassDepthState);
   SAFE_RELEASE(AllPassIncrDepthState);
   SAFE_RELEASE(StencIncrEqDepthState);
-  SAFE_RELEASE(PrimitiveIDPS);
+  SAFE_RELEASE(FloatPrimitiveIDPS);
+  SAFE_RELEASE(UIntPrimitiveIDPS);
+  SAFE_RELEASE(SIntPrimitiveIDPS);
 }

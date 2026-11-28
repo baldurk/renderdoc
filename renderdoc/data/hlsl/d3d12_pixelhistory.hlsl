@@ -143,31 +143,66 @@ RWBuffer<int> copyout_int : register(u4);
   }
 }
 
+#if defined(TYPE_VARIANT) && TYPE_VARIANT == 1
+
+uint4 RENDERDOC_PrimitiveIDPS(uint prim : SV_PrimitiveID) : SV_Target0
+{
+  return prim.xxxx;
+}
+
+#elif defined(TYPE_VARIANT) && TYPE_VARIANT == 2
+
+int4 RENDERDOC_PrimitiveIDPS(uint prim : SV_PrimitiveID) : SV_Target0
+{
+  return int4(prim.xxxx);
+}
+
+#else
+
 float4 RENDERDOC_PrimitiveIDPS(uint prim : SV_PrimitiveID) : SV_Target0
 {
   return asfloat(prim).xxxx;
 }
 
+#endif
+
+#if defined(TYPE_VARIANT) && TYPE_VARIANT == 1
+
+#define OUT_TYPE uint4
+#define MAKE_COL(x, y, z, w) uint4(0, 0, 0, 0)
+
+#elif defined(TYPE_VARIANT) && TYPE_VARIANT == 2
+
+#define OUT_TYPE int4
+#define MAKE_COL(x, y, z, w) int4(0, 0, 0, 0)
+
+#else
+
+#define OUT_TYPE float4
+#define MAKE_COL(x, y, z, w) float4(x, y, z, w)
+
+#endif
+
 struct SelectedOutput
 {
 #if RT == 0
-  float4 col : SV_Target0;
+  OUT_TYPE col : SV_Target0;
 #elif RT == 1
-  float4 col : SV_Target1;
+  OUT_TYPE col : SV_Target1;
 #elif RT == 2
-  float4 col : SV_Target2;
+  OUT_TYPE col : SV_Target2;
 #elif RT == 3
-  float4 col : SV_Target3;
+  OUT_TYPE col : SV_Target3;
 #elif RT == 4
-  float4 col : SV_Target4;
+  OUT_TYPE col : SV_Target4;
 #elif RT == 5
-  float4 col : SV_Target5;
+  OUT_TYPE col : SV_Target5;
 #elif RT == 6
-  float4 col : SV_Target6;
+  OUT_TYPE col : SV_Target6;
 #elif RT == 7
-  float4 col : SV_Target7;
+  OUT_TYPE col : SV_Target7;
 #else
-  float4 col;
+  OUT_TYPE col;
 #endif
 };
 
@@ -175,7 +210,7 @@ SelectedOutput RENDERDOC_PixelHistoryFixedColPS()
 {
   SelectedOutput OUT = (SelectedOutput)0;
 
-  float4 color = float4(0.1f, 0.2f, 0.3f, 0.4f);
+  OUT_TYPE color = MAKE_COL(0.1f, 0.2f, 0.3f, 0.4f);
   OUT.col = color;
 
   return OUT;

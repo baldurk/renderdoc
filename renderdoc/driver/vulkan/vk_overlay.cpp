@@ -492,7 +492,8 @@ void VulkanDebugManager::PatchFixedColShader(VkShaderModule &mod, float col[4])
     float *data;
   } alias;
 
-  rdcarray<uint32_t> spv = *m_pDriver->GetShaderCache()->GetBuiltinBlob(BuiltinShader::FixedColFS);
+  rdcarray<uint32_t> spv =
+      *m_pDriver->GetShaderCache()->GetBuiltinBlob(BuiltinShader::FixedColFloatFS);
 
   alias.spirv = &spv[0];
   size_t spirvLength = spv.size();
@@ -547,7 +548,8 @@ void VulkanDebugManager::PatchFixedColShaderObject(VkShaderEXT &shad, float col[
     float *data;
   } alias;
 
-  rdcarray<uint32_t> spv = *m_pDriver->GetShaderCache()->GetBuiltinBlob(BuiltinShader::FixedColFS);
+  rdcarray<uint32_t> spv =
+      *m_pDriver->GetShaderCache()->GetBuiltinBlob(BuiltinShader::FixedColFloatFS);
 
   alias.spirv = &spv[0];
   size_t spirvLength = spv.size();

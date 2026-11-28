@@ -557,39 +557,58 @@ void D3D12DebugManager::PixelHistoryCopyPixel(ID3D12GraphicsCommandListX *cmd,
 // D3D12PixelHistoryShaderCache manages temporary shaders created for pixel history.
 struct D3D12PixelHistoryShaderCache
 {
-  D3D12PixelHistoryShaderCache(WrappedID3D12Device *device, ID3DBlob *PersistentPrimIDPS,
-                               ID3DBlob *PersistentPrimIDPSDxil,
-                               ID3DBlob *FixedColorPS[D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT],
-                               ID3DBlob *FixedColorPSDxil[D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT])
-      : m_pDevice(device), m_PrimIDPS(PersistentPrimIDPS), m_PrimIDPSDxil(PersistentPrimIDPSDxil)
+  D3D12PixelHistoryShaderCache(WrappedID3D12Device *device, ID3DBlob *PersistentPrimIDPS[3],
+                               ID3DBlob *PersistentPrimIDPSDxil[3],
+                               ID3DBlob *FixedColorPS[3][D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT],
+                               ID3DBlob *FixedColorPSDxil[3][D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT])
+      : m_pDevice(device)
   {
-    for(int i = 0; i < D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT; ++i)
+    for(int v = 0; v < 3; v++)
     {
-      m_FixedColorPS[i] = FixedColorPS[i];
-      m_FixedColorPSDxil[i] = FixedColorPSDxil[i];
+      m_PrimIDPS[v] = PersistentPrimIDPS[v];
+      m_PrimIDPSDxil[v] = PersistentPrimIDPSDxil[v];
+      for(int i = 0; i < D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT; ++i)
+      {
+        m_FixedColorPS[v][i] = FixedColorPS[v][i];
+        m_FixedColorPSDxil[v][i] = FixedColorPSDxil[v][i];
+      }
     }
   }
 
   ~D3D12PixelHistoryShaderCache() {}
 
   // Returns a fragment shader that outputs a fixed color
-  ID3DBlob *GetFixedColorShader(bool dxil, int outputIndex)
+  ID3DBlob *GetFixedColorShader(bool dxil, int outputIndex, DXGI_FORMAT fmt)
   {
-    return dxil ? m_FixedColorPSDxil[outputIndex] : m_FixedColorPS[outputIndex];
+    int typeVariant = 0;
+    if(IsUIntFormat(fmt))
+      typeVariant = 1;
+    else if(IsIntFormat(fmt))
+      typeVariant = 2;
+    return dxil ? m_FixedColorPSDxil[typeVariant][outputIndex]
+                : m_FixedColorPS[typeVariant][outputIndex];
   }
 
   // Returns a fragment shader that outputs primitive ID
-  ID3DBlob *GetPrimitiveIdShader(bool dxil) { return dxil ? m_PrimIDPSDxil : m_PrimIDPS; }
+  ID3DBlob *GetPrimitiveIdShader(bool dxil, DXGI_FORMAT fmt)
+  {
+    int typeVariant = 0;
+    if(IsUIntFormat(fmt))
+      typeVariant = 1;
+    else if(IsIntFormat(fmt))
+      typeVariant = 2;
+    return dxil ? m_PrimIDPSDxil[typeVariant] : m_PrimIDPS[typeVariant];
+  }
 
   // TODO: This class should also manage any shader replacements needed during pixel history
 
 private:
   WrappedID3D12Device *m_pDevice;
 
-  ID3DBlob *m_PrimIDPS;
-  ID3DBlob *m_PrimIDPSDxil;
-  ID3DBlob *m_FixedColorPS[D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT];
-  ID3DBlob *m_FixedColorPSDxil[D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT];
+  ID3DBlob *m_PrimIDPS[3];
+  ID3DBlob *m_PrimIDPSDxil[3];
+  ID3DBlob *m_FixedColorPS[3][D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT];
+  ID3DBlob *m_FixedColorPSDxil[3][D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT];
 };
 
 // D3D12PixelHistoryCallback is a generic D3D12ActionCallback that can be used
@@ -1027,8 +1046,10 @@ private:
 
     bool dxil = IsPSOUsingDXIL(pipeDesc);
 
-    ID3DBlob *psBlob =
-        m_pDevice->GetShaderCache()->MakeFixedColShader(D3D12ShaderCache::HIGHLIGHT, dxil);
+    ID3DBlob *psBlob = m_pDevice->GetShaderCache()->MakeFixedColShader(
+        D3D12ShaderCache::HIGHLIGHT, dxil,
+        pipeDesc.RTVFormats.NumRenderTargets > 0 ? pipeDesc.RTVFormats.RTFormats[0]
+                                                 : DXGI_FORMAT_UNKNOWN);
     if(psBlob == NULL)
     {
       RDCERR("Failed to create fixed color shader for pixel history.");
@@ -1385,8 +1406,9 @@ private:
     origPSO->Fill(desc);
 
     bool dxil = IsPSOUsingDXIL(desc);
-    ID3DBlob *psBlob =
-        m_pDevice->GetShaderCache()->MakeFixedColShader(D3D12ShaderCache::HIGHLIGHT, dxil);
+    ID3DBlob *psBlob = m_pDevice->GetShaderCache()->MakeFixedColShader(
+        D3D12ShaderCache::HIGHLIGHT, dxil,
+        desc.RTVFormats.NumRenderTargets > 0 ? desc.RTVFormats.RTFormats[0] : DXGI_FORMAT_UNKNOWN);
     if(psBlob == NULL)
     {
       RDCERR("Failed to create fixed color shader for pixel history.");
@@ -1967,7 +1989,10 @@ private:
     {
       bool dxil = IsPSOUsingDXIL(pipeDesc);
 
-      ID3DBlob *FixedColorPS = m_ShaderCache->GetFixedColorShader(dxil, outputIndex);
+      ID3DBlob *FixedColorPS = m_ShaderCache->GetFixedColorShader(
+          dxil, outputIndex,
+          pipeDesc.RTVFormats.NumRenderTargets > 0 ? pipeDesc.RTVFormats.RTFormats[0]
+                                                   : DXGI_FORMAT_UNKNOWN);
       pipeDesc.PS.pShaderBytecode = FixedColorPS->GetBufferPointer();
       pipeDesc.PS.BytecodeLength = FixedColorPS->GetBufferSize();
     }
@@ -2590,7 +2615,9 @@ struct D3D12PixelHistoryPerFragmentCallback : D3D12PixelHistoryCallback
 
       bool dxil = IsPSOUsingDXIL(pipeDesc);
 
-      ID3DBlob *PrimIDPS = m_ShaderCache->GetPrimitiveIdShader(dxil);
+      ID3DBlob *PrimIDPS = m_ShaderCache->GetPrimitiveIdShader(
+          dxil, pipeDesc.RTVFormats.NumRenderTargets > 0 ? pipeDesc.RTVFormats.RTFormats[0]
+                                                         : DXGI_FORMAT_UNKNOWN);
       pipeDesc.PS.pShaderBytecode = PrimIDPS->GetBufferPointer();
       pipeDesc.PS.BytecodeLength = PrimIDPS->GetBufferSize();
 

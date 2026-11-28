@@ -544,11 +544,11 @@ private:
     void Init(WrappedID3D12Device *device, D3D12DebugManager *debug);
     void Release();
 
-    ID3DBlob *PrimitiveIDPS = NULL;
-    ID3DBlob *PrimitiveIDPSDxil = NULL;
+    ID3DBlob *PrimitiveIDPS[3] = {NULL};
+    ID3DBlob *PrimitiveIDPSDxil[3] = {NULL};
 
-    ID3DBlob *FixedColorPS[D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT] = {NULL};
-    ID3DBlob *FixedColorPSDxil[D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT] = {NULL};
+    ID3DBlob *FixedColorPS[3][D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT] = {NULL};
+    ID3DBlob *FixedColorPSDxil[3][D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT] = {NULL};
   } m_PixelHistory;
 
   struct HistogramMinMax

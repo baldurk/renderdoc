@@ -63,10 +63,15 @@ rdcpair<ID3D12PipelineState *, ID3D12PipelineState *> D3D12DebugManager::GetMSTo
       pipeDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
       pipeDesc.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_ALWAYS;
     }
-    else if(IsUIntFormat(format) || IsIntFormat(format))
+    else if(IsUIntFormat(format))
     {
-      pipeDesc.PS.BytecodeLength = m_IntMS2Array->GetBufferSize();
-      pipeDesc.PS.pShaderBytecode = m_IntMS2Array->GetBufferPointer();
+      pipeDesc.PS.BytecodeLength = m_UIntMS2Array->GetBufferSize();
+      pipeDesc.PS.pShaderBytecode = m_UIntMS2Array->GetBufferPointer();
+    }
+    else if(IsIntFormat(format))
+    {
+      pipeDesc.PS.BytecodeLength = m_SIntMS2Array->GetBufferSize();
+      pipeDesc.PS.pShaderBytecode = m_SIntMS2Array->GetBufferPointer();
     }
 
     pipeDesc.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
@@ -130,10 +135,6 @@ void D3D12DebugManager::CopyTex2DMSToArray(ID3D12GraphicsCommandList *list,
 {
   // this function operates during capture so we work on unwrapped objects
   const bool externalList = list != NULL;
-
-  D3D12MarkerRegion renderoverlay =
-      externalList ? D3D12MarkerRegion(list, "CopyTex2DMSToArray")
-                   : D3D12MarkerRegion(m_pDevice->GetQueue(), "CopyTex2DMSToArray");
 
   D3D12_RESOURCE_DESC descMS = srcMS->GetDesc();
   D3D12_RESOURCE_DESC descArr = destArray->GetDesc();
@@ -244,53 +245,21 @@ void D3D12DebugManager::CopyTex2DMSToArray(ID3D12GraphicsCommandList *list,
     list->Reset(Unwrap(m_DebugAlloc), NULL);
   }
 
-  D3D12_VIEWPORT viewport = {0, 0, (float)descArr.Width, (float)descArr.Height, 0.0f, 1.0f};
-  D3D12_RECT scissor = {0, 0, (LONG)descArr.Width, (LONG)descArr.Height};
-  list->RSSetViewports(1, &viewport);
-  list->RSSetScissorRects(1, &scissor);
-  list->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
-  ID3D12DescriptorHeap *heap = Unwrap(cbvsrvuavHeap);
-  list->SetDescriptorHeaps(1, &heap);
-  list->SetPipelineState(pso);
-  list->SetGraphicsRootSignature(Unwrap(m_ArrayMSAARootSig));
-  list->SetGraphicsRootDescriptorTable(1, Unwrap(GetGPUHandle(MSAA_SRV2x)));
-  if(stencil)
-    list->SetGraphicsRootDescriptorTable(2, Unwrap(GetGPUHandle(STENCIL_MSAA_SRV2x)));
-
-  // loop over every array slice in MS texture
-  for(UINT slice = 0; slice < descMS.DepthOrArraySize; slice++)
   {
-    // loop over every multi sample
-    for(UINT sample = 0; sample < descMS.SampleDesc.Count; sample++)
-    {
-      uint32_t cdata[4] = {descMS.SampleDesc.Count, 1000, sample, slice};
+    D3D12MarkerRegion renderoverlay(list, "CopyTex2DMSToArray");
 
-      list->SetGraphicsRootConstantBufferView(0, UploadConstants(cdata, sizeof(cdata)));
-
-      dsvDesc.Texture2DArray.FirstArraySlice = slice * descMS.SampleDesc.Count + sample;
-      rtvDesc.Texture2DArray.FirstArraySlice = slice * descMS.SampleDesc.Count + sample;
-
-      if(isDepth)
-      {
-        m_pDevice->GetReal()->CreateDepthStencilView(destArray, &dsvDesc, dsv);
-        list->OMSetRenderTargets(0, NULL, FALSE, &dsv);
-      }
-      else
-      {
-        m_pDevice->GetReal()->CreateRenderTargetView(destArray, &rtvDesc, rtv);
-        list->OMSetRenderTargets(1, &rtv, FALSE, NULL);
-      }
-
-      list->DrawInstanced(3, 1, 0, 0);
-    }
-  }
-
-  if(stencil)
-  {
-    list->SetPipelineState(psoStencil);
-
-    dsvDesc.Flags = D3D12_DSV_FLAG_READ_ONLY_DEPTH;
-    dsvDesc.Texture2DArray.ArraySize = 1;
+    D3D12_VIEWPORT viewport = {0, 0, (float)descArr.Width, (float)descArr.Height, 0.0f, 1.0f};
+    D3D12_RECT scissor = {0, 0, (LONG)descArr.Width, (LONG)descArr.Height};
+    list->RSSetViewports(1, &viewport);
+    list->RSSetScissorRects(1, &scissor);
+    list->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+    ID3D12DescriptorHeap *heap = Unwrap(cbvsrvuavHeap);
+    list->SetDescriptorHeaps(1, &heap);
+    list->SetPipelineState(pso);
+    list->SetGraphicsRootSignature(Unwrap(m_ArrayMSAARootSig));
+    list->SetGraphicsRootDescriptorTable(1, Unwrap(GetGPUHandle(MSAA_SRV2x)));
+    if(stencil)
+      list->SetGraphicsRootDescriptorTable(2, Unwrap(GetGPUHandle(STENCIL_MSAA_SRV2x)));
 
     // loop over every array slice in MS texture
     for(UINT slice = 0; slice < descMS.DepthOrArraySize; slice++)
@@ -298,21 +267,57 @@ void D3D12DebugManager::CopyTex2DMSToArray(ID3D12GraphicsCommandList *list,
       // loop over every multi sample
       for(UINT sample = 0; sample < descMS.SampleDesc.Count; sample++)
       {
+        uint32_t cdata[4] = {descMS.SampleDesc.Count, 1000, sample, slice};
+
+        list->SetGraphicsRootConstantBufferView(0, UploadConstants(cdata, sizeof(cdata)));
+
         dsvDesc.Texture2DArray.FirstArraySlice = slice * descMS.SampleDesc.Count + sample;
-        m_pDevice->GetReal()->CreateDepthStencilView(destArray, &dsvDesc, dsv);
-        list->OMSetRenderTargets(0, NULL, FALSE, &dsv);
+        rtvDesc.Texture2DArray.FirstArraySlice = slice * descMS.SampleDesc.Count + sample;
 
-        // loop over every stencil value (in theory we could use SV_StencilRef, but it's optional
-        // and would mean a different shader)
-        for(UINT stencilval = 0; stencilval < 256; stencilval++)
+        if(isDepth)
         {
-          uint32_t cdata[4] = {descMS.SampleDesc.Count, stencilval, sample, slice};
+          m_pDevice->GetReal()->CreateDepthStencilView(destArray, &dsvDesc, dsv);
+          list->OMSetRenderTargets(0, NULL, FALSE, &dsv);
+        }
+        else
+        {
+          m_pDevice->GetReal()->CreateRenderTargetView(destArray, &rtvDesc, rtv);
+          list->OMSetRenderTargets(1, &rtv, FALSE, NULL);
+        }
 
-          list->SetGraphicsRootConstantBufferView(0, UploadConstants(cdata, sizeof(cdata)));
+        list->DrawInstanced(3, 1, 0, 0);
+      }
+    }
 
-          list->OMSetStencilRef(stencilval);
+    if(stencil)
+    {
+      list->SetPipelineState(psoStencil);
 
-          list->DrawInstanced(3, 1, 0, 0);
+      dsvDesc.Flags = D3D12_DSV_FLAG_READ_ONLY_DEPTH;
+      dsvDesc.Texture2DArray.ArraySize = 1;
+
+      // loop over every array slice in MS texture
+      for(UINT slice = 0; slice < descMS.DepthOrArraySize; slice++)
+      {
+        // loop over every multi sample
+        for(UINT sample = 0; sample < descMS.SampleDesc.Count; sample++)
+        {
+          dsvDesc.Texture2DArray.FirstArraySlice = slice * descMS.SampleDesc.Count + sample;
+          m_pDevice->GetReal()->CreateDepthStencilView(destArray, &dsvDesc, dsv);
+          list->OMSetRenderTargets(0, NULL, FALSE, &dsv);
+
+          // loop over every stencil value (in theory we could use SV_StencilRef, but it's optional
+          // and would mean a different shader)
+          for(UINT stencilval = 0; stencilval < 256; stencilval++)
+          {
+            uint32_t cdata[4] = {descMS.SampleDesc.Count, stencilval, sample, slice};
+
+            list->SetGraphicsRootConstantBufferView(0, UploadConstants(cdata, sizeof(cdata)));
+
+            list->OMSetStencilRef(stencilval);
+
+            list->DrawInstanced(3, 1, 0, 0);
+          }
         }
       }
     }
@@ -368,10 +373,11 @@ void D3D12DebugManager::CopyArrayToTex2DMS(ID3D12Resource *destMS, ID3D12Resourc
   dsvDesc.Format = srvDesc.Format;
   dsvDesc.Texture2DMSArray.ArraySize = 1;
 
-  bool isDepth = IsDepthFormat(rtvDesc.Format) ||
-                 (descArr.Flags & D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL) != 0 ||
-                 (descMS.Flags & D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL) != 0;
-  bool intFormat = IsUIntFormat(rtvDesc.Format) || IsIntFormat(rtvDesc.Format);
+  const bool isDepth = IsDepthFormat(rtvDesc.Format) ||
+                       (descArr.Flags & D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL) != 0 ||
+                       (descMS.Flags & D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL) != 0;
+  const bool uintFormat = IsUIntFormat(rtvDesc.Format);
+  const bool sintFormat = IsIntFormat(rtvDesc.Format);
 
   bool stencil = false;
   DXGI_FORMAT stencilFormat = DXGI_FORMAT_UNKNOWN;
@@ -472,10 +478,15 @@ void D3D12DebugManager::CopyArrayToTex2DMS(ID3D12Resource *destMS, ID3D12Resourc
     pipeDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
     pipeDesc.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_ALWAYS;
   }
-  else if(intFormat)
+  else if(uintFormat)
   {
-    pipeDesc.PS.BytecodeLength = m_IntArray2MS->GetBufferSize();
-    pipeDesc.PS.pShaderBytecode = m_IntArray2MS->GetBufferPointer();
+    pipeDesc.PS.BytecodeLength = m_UIntArray2MS->GetBufferSize();
+    pipeDesc.PS.pShaderBytecode = m_UIntArray2MS->GetBufferPointer();
+  }
+  else if(sintFormat)
+  {
+    pipeDesc.PS.BytecodeLength = m_SIntArray2MS->GetBufferSize();
+    pipeDesc.PS.pShaderBytecode = m_SIntArray2MS->GetBufferPointer();
   }
 
   pipeDesc.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;

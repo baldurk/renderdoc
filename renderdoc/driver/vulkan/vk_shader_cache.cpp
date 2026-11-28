@@ -47,6 +47,8 @@ enum class BuiltinShaderFlags
   BaseTypeParameterised = 0x1,
   TextureTypeParameterised = 0x2,
   Multiview = 0x4,
+  ExplicitUInt = 0x8,
+  ExplicitSInt = 0x10,
 };
 
 BITMASK_OPERATORS(BuiltinShaderFlags);
@@ -76,8 +78,14 @@ static const BuiltinShaderConfig builtinShaders[] = {
                         FeatureCheck::MultiView, BuiltinShaderFlags::Multiview),
     BuiltinShaderConfig(BuiltinShader::TexDisplayFS, EmbeddedResource(glsl_texdisplay_frag),
                         rdcspv::ShaderStage::Fragment),
-    BuiltinShaderConfig(BuiltinShader::FixedColFS, EmbeddedResource(glsl_fixedcol_frag),
+    BuiltinShaderConfig(BuiltinShader::FixedColFloatFS, EmbeddedResource(glsl_fixedcol_frag),
                         rdcspv::ShaderStage::Fragment),
+    BuiltinShaderConfig(BuiltinShader::FixedColUIntFS, EmbeddedResource(glsl_fixedcol_frag),
+                        rdcspv::ShaderStage::Fragment, FeatureCheck::NoCheck,
+                        BuiltinShaderFlags::ExplicitUInt),
+    BuiltinShaderConfig(BuiltinShader::FixedColSIntFS, EmbeddedResource(glsl_fixedcol_frag),
+                        rdcspv::ShaderStage::Fragment, FeatureCheck::NoCheck,
+                        BuiltinShaderFlags::ExplicitSInt),
     BuiltinShaderConfig(BuiltinShader::TextVS, EmbeddedResource(glsl_vktext_vert),
                         rdcspv::ShaderStage::Vertex),
     BuiltinShaderConfig(BuiltinShader::TextFS, EmbeddedResource(glsl_vktext_frag),
@@ -118,9 +126,15 @@ static const BuiltinShaderConfig builtinShaders[] = {
     BuiltinShaderConfig(BuiltinShader::PixelHistoryMSCopyDepthCS,
                         EmbeddedResource(glsl_pixelhistory_mscopy_depth_comp),
                         rdcspv::ShaderStage::Compute),
-    BuiltinShaderConfig(BuiltinShader::PixelHistoryPrimIDFS,
+    BuiltinShaderConfig(BuiltinShader::PixelHistoryPrimIDFloatFS,
                         EmbeddedResource(glsl_pixelhistory_primid_frag),
                         rdcspv::ShaderStage::Fragment, FeatureCheck::Geometry),
+    BuiltinShaderConfig(
+        BuiltinShader::PixelHistoryPrimIDUIntFS, EmbeddedResource(glsl_pixelhistory_primid_frag),
+        rdcspv::ShaderStage::Fragment, FeatureCheck::Geometry, BuiltinShaderFlags::ExplicitUInt),
+    BuiltinShaderConfig(
+        BuiltinShader::PixelHistoryPrimIDSIntFS, EmbeddedResource(glsl_pixelhistory_primid_frag),
+        rdcspv::ShaderStage::Fragment, FeatureCheck::Geometry, BuiltinShaderFlags::ExplicitSInt),
     BuiltinShaderConfig(BuiltinShader::ShaderDebugSampleVS,
                         EmbeddedResource(glsl_shaderdebug_sample_vert), rdcspv::ShaderStage::Vertex),
     BuiltinShaderConfig(BuiltinShader::DiscardFS, EmbeddedResource(glsl_discard_frag),
@@ -338,6 +352,11 @@ VulkanShaderCache::VulkanShaderCache(WrappedVulkan *driver)
 
         if(config.flags & BuiltinShaderFlags::Multiview)
           defines += rdcstr("#define USE_MULTIVIEW 1\n");
+
+        if(config.flags & BuiltinShaderFlags::ExplicitUInt)
+          defines += rdcstr("#define UINT_VARIANT 1\n");
+        if(config.flags & BuiltinShaderFlags::ExplicitSInt)
+          defines += rdcstr("#define SINT_VARIANT 1\n");
 
         SPIRVBlob &blob = m_BuiltinShaderBlobs[i][baseType][textureType];
         rdcstr source = GetDynamicEmbeddedResource(config.resource);

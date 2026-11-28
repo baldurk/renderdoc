@@ -172,7 +172,7 @@ struct Tex2DMSToArrayStateTracker
 void D3D11DebugManager::CopyArrayToTex2DMS(ID3D11Texture2D *destMS, ID3D11Texture2D *srcArray,
                                            UINT selectedSlice)
 {
-  if(!CopyArrayToMSPS)
+  if(!UIntCopyArrayToMSPS)
   {
     RDCWARN("Can't copy array to MSAA texture, contents will be undefined.");
     return;
@@ -202,9 +202,11 @@ void D3D11DebugManager::CopyArrayToTex2DMS(ID3D11Texture2D *destMS, ID3D11Textur
     selectedSlice /= descMS.SampleDesc.Count;
   }
 
-  bool depthFormat = IsDepthFormat(descMS.Format);
-  bool intFormat =
-      IsUIntFormat(descMS.Format) || IsIntFormat(descMS.Format) || IsTypelessFormat(descMS.Format);
+  const bool depthFormat = IsDepthFormat(descMS.Format);
+  const bool uintFormat =
+      IsUIntFormat(descMS.Format) ||
+      (IsTypelessFormat(descMS.Format) && IsUIntFormat(GetUIntTypedFormat(descMS.Format)));
+  const bool sintFormat = IsIntFormat(descMS.Format);
 
   ID3D11Texture2D *rtvResource = NULL;
   ID3D11Texture2D *srvResource = NULL;
@@ -263,8 +265,10 @@ void D3D11DebugManager::CopyArrayToTex2DMS(ID3D11Texture2D *destMS, ID3D11Textur
 
   if(depthFormat)
     m_pImmediateContext->PSSetShader(DepthCopyArrayToMSPS, NULL, 0);
-  else if(intFormat)
-    m_pImmediateContext->PSSetShader(CopyArrayToMSPS, NULL, 0);
+  else if(uintFormat)
+    m_pImmediateContext->PSSetShader(UIntCopyArrayToMSPS, NULL, 0);
+  else if(sintFormat)
+    m_pImmediateContext->PSSetShader(SIntCopyArrayToMSPS, NULL, 0);
   else
     m_pImmediateContext->PSSetShader(FloatCopyArrayToMSPS, NULL, 0);
 
@@ -518,7 +522,7 @@ void D3D11DebugManager::CopyArrayToTex2DMS(ID3D11Texture2D *destMS, ID3D11Textur
 
 void D3D11DebugManager::CopyTex2DMSToArray(ID3D11Texture2D *destArray, ID3D11Texture2D *srcMS)
 {
-  if(!CopyMSToArrayPS)
+  if(!UIntCopyMSToArrayPS)
   {
     RDCWARN("Can't copy array to MSAA texture, contents will be undefined.");
     return;
@@ -550,9 +554,11 @@ void D3D11DebugManager::CopyTex2DMSToArray(ID3D11Texture2D *destArray, ID3D11Tex
   D3D11_TEXTURE2D_DESC rtvResDesc = descArr;
   D3D11_TEXTURE2D_DESC srvResDesc = descMS;
 
-  bool depthFormat = IsDepthFormat(descMS.Format);
-  bool intFormat =
-      IsUIntFormat(descMS.Format) || IsIntFormat(descMS.Format) || IsTypelessFormat(descMS.Format);
+  const bool depthFormat = IsDepthFormat(descMS.Format);
+  const bool uintFormat =
+      IsUIntFormat(descMS.Format) ||
+      (IsTypelessFormat(descMS.Format) && IsUIntFormat(GetUIntTypedFormat(descMS.Format)));
+  const bool sintFormat = IsIntFormat(descMS.Format);
 
   rtvResDesc.BindFlags = depthFormat ? D3D11_BIND_DEPTH_STENCIL : D3D11_BIND_RENDER_TARGET;
   srvResDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
@@ -598,8 +604,10 @@ void D3D11DebugManager::CopyTex2DMSToArray(ID3D11Texture2D *destArray, ID3D11Tex
   ctx->VSSetShader(UNWRAP(WrappedID3D11Shader<ID3D11VertexShader>, MSArrayCopyVS), NULL, 0);
   if(depthFormat)
     ctx->PSSetShader(UNWRAP(WrappedID3D11Shader<ID3D11PixelShader>, DepthCopyMSToArrayPS), NULL, 0);
-  else if(intFormat)
-    ctx->PSSetShader(UNWRAP(WrappedID3D11Shader<ID3D11PixelShader>, CopyMSToArrayPS), NULL, 0);
+  else if(uintFormat)
+    ctx->PSSetShader(UNWRAP(WrappedID3D11Shader<ID3D11PixelShader>, UIntCopyMSToArrayPS), NULL, 0);
+  else if(sintFormat)
+    ctx->PSSetShader(UNWRAP(WrappedID3D11Shader<ID3D11PixelShader>, SIntCopyMSToArrayPS), NULL, 0);
   else
     ctx->PSSetShader(UNWRAP(WrappedID3D11Shader<ID3D11PixelShader>, FloatCopyMSToArrayPS), NULL, 0);
 
