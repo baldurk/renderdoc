@@ -214,6 +214,12 @@ void WrappedOpenGL::CopyTex2DMSToArray(GLuint &destArray, GLuint srcMS, GLint wi
   GL.glTextureView(texs[0], eGL_TEXTURE_2D_ARRAY, destArray, fmt, 0, 1, 0, arraySize * samples);
   GL.glTextureView(texs[1], eGL_TEXTURE_2D_MULTISAMPLE_ARRAY, srcMS, fmt, 0, 1, 0, arraySize);
 
+  // this is a bit of a hack, the spec states that there is no valid 24-bit load-store type, so we
+  // take a leaf from vulkan's book and extend the view-type to 32-bit instead and assume the
+  // implementation will drop writes to A.
+  if(fmt == eGL_RGB8UI)
+    fmt = eGL_RGBA8UI;
+
   GL.glBindImageTexture(2, texs[0], 0, GL_TRUE, 0, eGL_WRITE_ONLY, fmt);
   GL.glActiveTexture(eGL_TEXTURE0);
   GL.glBindTexture(eGL_TEXTURE_2D_MULTISAMPLE_ARRAY, texs[1]);
@@ -419,6 +425,12 @@ void WrappedOpenGL::CopyArrayToTex2DMS(GLuint destMS, GLuint srcArray, GLint wid
   drv.glGenTextures(2, texs);
   drv.glTextureView(texs[0], eGL_TEXTURE_2D_MULTISAMPLE_ARRAY, destMS, fmt, 0, 1, 0, arraySize);
   drv.glTextureView(texs[1], eGL_TEXTURE_2D_ARRAY, srcArray, fmt, 0, 1, 0, arraySize * samples);
+
+  // this is a bit of a hack, the spec states that there is no valid 24-bit load-store type, so we
+  // take a leaf from vulkan's book and extend the view-type to 32-bit instead and assume the
+  // implementation will drop writes to A.
+  if(fmt == eGL_RGB8UI)
+    fmt = eGL_RGBA8UI;
 
   drv.glBindImageTexture(2, texs[0], 0, GL_TRUE, 0, eGL_WRITE_ONLY, fmt);
   drv.glActiveTexture(eGL_TEXTURE0);
