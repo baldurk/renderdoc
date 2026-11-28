@@ -2623,7 +2623,7 @@ void VulkanCreationInfo::Image::Init(VulkanResourceManager *resourceMan, VulkanC
 
   creationFlags = TextureCategory::NoFlags;
 
-  VkImageUsageFlagBits2KHR usage = (VkImageUsageFlagBits2KHR)GetImageUsageFlags(pCreateInfo);
+  usage = (VkImageUsageFlagBits2KHR)GetImageUsageFlags(pCreateInfo);
 
   if(usage & VK_IMAGE_USAGE_SAMPLED_BIT)
     creationFlags |= TextureCategory::ShaderRead;

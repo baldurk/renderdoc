@@ -685,6 +685,7 @@ struct VulkanCreationInfo
     VkExtent3D extent;
     uint32_t arrayLayers, mipLevels;
     VkSampleCountFlagBits samples;
+    VkImageUsageFlagBits2KHR usage;
 
     bool linear;
     bool external;

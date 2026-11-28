@@ -158,6 +158,11 @@ void WrappedVulkan::PatchImageCreateInfo(VkImageCreateInfo *info, VkFormat *newV
 
     if(IsCaptureMode(m_State))
     {
+      // if we can, indicate that the usage we're adding is not used by all views (ie. the
+      // application's) since it may not be compatible with the image's format
+      if(Maintenance2())
+        flags |= VK_IMAGE_CREATE_EXTENDED_USAGE_BIT;
+
       if(!IsDepthOrStencilFormat(info->format))
       {
         if(GetDebugManager() && GetShaderCache()->IsBuffer2MSSupported())
@@ -170,9 +175,11 @@ void WrappedVulkan::PatchImageCreateInfo(VkImageCreateInfo *info, VkFormat *newV
     }
   }
 
+  // create non-subsampled image to be able to copy its content
   flags &= ~VK_IMAGE_CREATE_SUBSAMPLED_BIT_EXT;
 
-  flags |= DefaultImageCreateFlags();
+  if(IsCaptureMode(m_State))
+    flags |= DefaultImageCreateFlags();
 
   PatchStencilUsageInfo(info);
 

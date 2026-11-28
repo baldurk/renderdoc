@@ -2324,6 +2324,33 @@ void VulkanDebugManager::FillWithDiscardPattern(VkCommandBuffer cmd, DiscardType
             },
         };
 
+        VkImageViewUsageCreateInfo addedUsageInfo = {VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO};
+        VkImageViewUsage2CreateInfoKHR addedUsage2Info = {
+            VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_2_CREATE_INFO_KHR};
+
+        if(driver->ExtendedFlags())
+        {
+          addedUsage2Info.usage = imInfo.usage;
+
+          if(imAspects & VK_IMAGE_ASPECT_COLOR_BIT)
+            addedUsage2Info.usage |= VK_IMAGE_USAGE_2_COLOR_ATTACHMENT_BIT_KHR;
+          else
+            addedUsage2Info.usage |= VK_IMAGE_USAGE_2_DEPTH_STENCIL_ATTACHMENT_BIT_KHR;
+
+          viewInfo.pNext = &addedUsage2Info;
+        }
+        else if(driver->Maintenance2())
+        {
+          addedUsageInfo.usage = (VkImageUsageFlags)imInfo.usage;
+
+          if(imAspects & VK_IMAGE_ASPECT_COLOR_BIT)
+            addedUsageInfo.usage |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+          else
+            addedUsageInfo.usage |= VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
+
+          viewInfo.pNext = &addedUsageInfo;
+        }
+
         VkImageView view;
         VkResult vkr = driver->vkCreateImageView(driver->GetDev(), &viewInfo, NULL, &view);
         CHECK_VKR(m_pDriver, vkr);

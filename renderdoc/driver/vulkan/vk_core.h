@@ -549,11 +549,13 @@ private:
   bool m_ListRestart = false;
   bool m_AccelerationStructures = false;
   bool m_ShaderObject = false;
+  bool m_Maintenance2 = false;
   bool m_Maintenance5 = false;
   bool m_Maintenance6 = false;
   bool m_Maintenance9 = false;
   bool m_DescriptorBuffers = false;
   bool m_MultiviewPerViewViewports = false;
+  bool m_ExtendedFlags = false;
   uint32_t m_PreciseFMAMask = 0;
 
   uint32_t m_RTCaptureReplayHandleSize = 0;
@@ -1129,8 +1131,7 @@ private:
                                               const VkShaderModuleCreateInfo *pCreateInfo);
   void PatchAttachment(VkFramebufferAttachmentImageInfo *att, VkFormat imgFormat,
                        VkSampleCountFlagBits samples);
-  void PatchImageViewUsage(VkImageViewUsageCreateInfo *usage, VkFormat imgFormat,
-                           VkSampleCountFlagBits samples);
+  void PatchImageViewUsage(VkImageUsageFlags2KHR &usage);
   void PatchImageCreateInfo(VkImageCreateInfo *pInfo, VkFormat *newViewFormats);
   void PatchStencilUsageInfo(VkImageCreateInfo *pInfo);
 
@@ -1550,12 +1551,14 @@ public:
   bool ListRestart() const { return m_ListRestart; }
   bool AccelerationStructures() const { return m_AccelerationStructures; }
   bool ShaderObject() const { return m_ShaderObject; }
+  bool Maintenance2() const { return m_Maintenance2; }
   bool Maintenance5() const { return m_Maintenance5; }
   bool Maintenance6() const { return m_Maintenance6; }
   bool Maintenance9() const { return m_Maintenance9; }
   bool DescriptorBuffers() const { return m_DescriptorBuffers; }
   bool MultiViewGeometryShaders() const { return m_MultiViewGeometryShaders; }
   bool MultiviewPerViewViewports() const { return m_MultiviewPerViewViewports; }
+  bool ExtendedFlags() const { return m_ExtendedFlags; }
   uint32_t PreciseFMAMask() const { return m_PreciseFMAMask; }
   VulkanRenderState &GetRenderState() { return m_RenderState; }
   void SetActionCB(VulkanActionCallback *cb) { m_ActionCallback = cb; }

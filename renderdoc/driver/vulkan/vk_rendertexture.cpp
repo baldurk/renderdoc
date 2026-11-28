@@ -80,6 +80,24 @@ void VulkanReplay::CreateTexImageView(VkImage liveIm, const VulkanCreationInfo::
       },
   };
 
+  VkImageViewUsageCreateInfo addedUsageInfo = {VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO};
+  VkImageViewUsage2CreateInfoKHR addedUsage2Info = {
+      VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_2_CREATE_INFO_KHR};
+
+  if(iminfo.usage)
+  {
+    if(m_pDriver->ExtendedFlags())
+    {
+      addedUsage2Info.usage = iminfo.usage | VK_IMAGE_USAGE_2_SAMPLED_BIT_KHR;
+      viewInfo.pNext = &addedUsage2Info;
+    }
+    else if(m_pDriver->Maintenance2())
+    {
+      addedUsageInfo.usage = VkImageUsageFlags(iminfo.usage) | VK_IMAGE_USAGE_SAMPLED_BIT;
+      viewInfo.pNext = &addedUsageInfo;
+    }
+  }
+
   // for the stencil-only format, the first view is stencil only
   if(fmt == VK_FORMAT_S8_UINT)
     viewInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_STENCIL_BIT;

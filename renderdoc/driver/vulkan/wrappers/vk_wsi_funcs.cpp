@@ -580,6 +580,7 @@ bool WrappedVulkan::Serialise_vkCreateSwapchainKHR(SerialiserType &ser, VkDevice
       iminfo.extent.depth = 1;
       iminfo.mipLevels = 1;
       iminfo.arrayLayers = CreateInfo.imageArrayLayers;
+      iminfo.usage = (VkImageUsageFlagBits2KHR)CreateInfo.imageUsage;
       iminfo.creationFlags =
           TextureCategory::ShaderRead | TextureCategory::ColorTarget | TextureCategory::SwapBuffer;
       iminfo.cube = false;

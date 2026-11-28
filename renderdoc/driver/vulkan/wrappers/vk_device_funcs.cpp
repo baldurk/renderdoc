@@ -1837,6 +1837,22 @@ bool WrappedVulkan::Serialise_vkCreateDevice(SerialiserType &ser, VkPhysicalDevi
       RDCLOG("Enabling VK_EXT_debug_marker");
     }
 
+    // enable VK_KHR_maintenance2 if it's available, to set extended usage flag bit
+    if(supportedExtensions.find(VK_KHR_MAINTENANCE2_EXTENSION_NAME) != supportedExtensions.end())
+    {
+      Extensions.push_back(VK_KHR_MAINTENANCE2_EXTENSION_NAME);
+      RDCLOG("Enabling VK_KHR_maintenance2");
+
+      // no property to enable!
+      m_Maintenance2 = true;
+    }
+
+    if(RDCMIN(m_EnabledExtensions.vulkanVersion, physProps.apiVersion) >= VK_MAKE_VERSION(1, 1, 0))
+    {
+      // VK_KHR_maintenance2 was promoted to vulkan 1.1, also no feature
+      m_Maintenance2 = true;
+    }
+
     // enable VK_AMD_SHADER_INFO_EXTENSION_NAME if it's available, to fetch shader disassembly
     if(supportedExtensions.find(VK_AMD_SHADER_INFO_EXTENSION_NAME) != supportedExtensions.end())
     {
@@ -3810,6 +3826,8 @@ bool WrappedVulkan::Serialise_vkCreateDevice(SerialiserType &ser, VkPhysicalDevi
                            VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_FLAGS_FEATURES_KHR);
       {
         CHECK_PHYS_EXT_FEATURE(extendedFlags);
+
+        m_ExtendedFlags = ext->extendedFlags != VK_FALSE;
       }
       END_PHYS_EXT_CHECK();
 
@@ -4796,6 +4814,13 @@ VkResult WrappedVulkan::vkCreateDevice(VkPhysicalDevice physicalDevice,
         Extensions.push_back(VK_KHR_DRIVER_PROPERTIES_EXTENSION_NAME);
         break;
       }
+      if(!strcmp(props[e].extensionName, VK_KHR_MAINTENANCE2_EXTENSION_NAME))
+      {
+        Extensions.push_back(VK_KHR_MAINTENANCE2_EXTENSION_NAME);
+
+        m_Maintenance2 = true;
+        break;
+      }
     }
 
     SAFE_DELETE_ARRAY(props);
@@ -5096,6 +5121,14 @@ VkResult WrappedVulkan::vkCreateDevice(VkPhysicalDevice physicalDevice,
     RDCLOG("descriptor buffers enabled, ALL MEMORY WILL BE MARKED AS BDA");
   }
 
+  VkPhysicalDeviceExtendedFlagsFeaturesKHR *extFlagsFeatures =
+      (VkPhysicalDeviceExtendedFlagsFeaturesKHR *)FindNextStruct(
+          &createInfo, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_FLAGS_FEATURES_KHR);
+  if(extFlagsFeatures && extFlagsFeatures->extendedFlags)
+  {
+    m_ExtendedFlags = true;
+  }
+
   VkResult ret;
   SERIALISE_TIME_CALL(ret = createFunc(Unwrap(physicalDevice), &createInfo, NULL, pDevice));
 
@@ -5141,6 +5174,12 @@ VkResult WrappedVulkan::vkCreateDevice(VkPhysicalDevice physicalDevice,
 
       record->instDevInfo->vulkanVersion =
           RDCMIN(physProps.apiVersion, GetRecord(m_Instance)->instDevInfo->vulkanVersion);
+
+      if(record->instDevInfo->vulkanVersion >= VK_MAKE_VERSION(1, 1, 0))
+      {
+        // VK_KHR_maintenance2 was promoted to vulkan 1.1, also no feature
+        m_Maintenance2 = true;
+      }
 
 #undef CheckExt
 #define CheckExt(name, ver) \

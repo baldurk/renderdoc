@@ -887,29 +887,8 @@ void WrappedVulkan::PatchAttachment(VkFramebufferAttachmentImageInfo *att, VkFor
   VkImageUsageFlags2KHR usage = GetImageUsageFlags(att);
   VkImageCreateFlags2KHR flags = GetImageCreateFlags(att);
 
-  // this matches the mutations we do to images, so see vkCreateImage
-  usage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
-  usage |= VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+  // this matches the mutations we do to image views, so see vkCreateImageView
   usage &= ~VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT;
-
-  if(IsYUVFormat(imgFormat))
-    flags |= VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
-
-  if(samples != VK_SAMPLE_COUNT_1_BIT)
-  {
-    usage |= VK_IMAGE_USAGE_SAMPLED_BIT;
-    flags |= VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
-
-    if(!IsDepthOrStencilFormat(imgFormat))
-    {
-      if(GetDebugManager() && GetShaderCache()->IsBuffer2MSSupported())
-        usage |= VK_IMAGE_USAGE_STORAGE_BIT;
-    }
-    else
-    {
-      usage |= VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
-    }
-  }
 
   flags &= ~VK_IMAGE_CREATE_SUBSAMPLED_BIT_EXT;
 
