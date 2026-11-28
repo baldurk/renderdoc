@@ -148,6 +148,9 @@ bool D3D12ResourceManager::Prepare_InitialState(ID3D12DeviceChild *res)
     D3D12InitialContents initContents(D3D12InitialContents::Copy, copyDst);
     initContents.resourceType = Resource_QueryHeap;
 
+    // D3D12InitialContents takes a ref and we want it to own that
+    copyDst->Release();
+
     SetInitialContents(GetResID(res), initContents);
     return true;
   }
