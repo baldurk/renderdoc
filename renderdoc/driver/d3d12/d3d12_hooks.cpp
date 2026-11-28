@@ -747,7 +747,7 @@ private:
 
     bool EnableDebugLayer = false;
 
-    if(RenderDoc::Inst().GetCaptureOptions().apiValidation)
+    if(RenderDoc::Inst().GetCaptureOptions().apiValidation && (!devConfig || !devConfig->devfactory))
       EnableDebugLayer = EnableD3D12DebugLayer(NULL, GetDebugInterface());
 
     RDCDEBUG("Calling real createdevice...");
