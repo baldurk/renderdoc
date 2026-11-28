@@ -2958,6 +2958,7 @@ void WrappedID3D12Device::StartFrameCapture(DeviceOwnedWindow devWnd)
     if(initStateCurList)
     {
       // close the final list
+      D3D12MarkerRegion::End(initStateCurList);
       initStateCurList->Close();
     }
 
@@ -5069,6 +5070,11 @@ ID3D12GraphicsCommandListX *WrappedID3D12Device::GetInitialStateList()
     {
       D3D12MarkerRegion::Begin(initStateCurList,
                                "!!!!RenderDoc Internal: ApplyInitialContents batched list");
+    }
+    else
+    {
+      D3D12MarkerRegion::Begin(initStateCurList,
+                               "!!!!RenderDoc Internal: PrepareInitialContents batched list");
     }
   }
 
