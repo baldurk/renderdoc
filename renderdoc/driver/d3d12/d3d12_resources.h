@@ -1250,7 +1250,7 @@ private:
                  uint32_t localRootSigIndex);
 
   // register our own newly created export
-  void AddExport(const rdcstr &exportName);
+  void AddExport(const rdcstr &exportName, bool hasIdentifier);
 
   // import some or all of a collection's exports
   void InheritCollectionExport(D3D12ShaderExportDatabase *existing, const rdcstr &nameToExport,

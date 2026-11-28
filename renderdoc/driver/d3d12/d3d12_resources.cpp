@@ -927,6 +927,24 @@ D3D12ShaderExportDatabase::~D3D12ShaderExportDatabase()
   m_RayManager->UnregisterExportDatabase(this);
 }
 
+static bool HasIdentifier(ShaderStage stage)
+{
+  // This is only valid for Ray generation shaders, Hit groups, Miss shaders and Callable shaders
+  return stage == ShaderStage::RayGen || stage == ShaderStage::Miss || stage == ShaderStage::Callable;
+}
+
+static rdcstr GetUnmangledName(const rdcstr &exportName)
+{
+  if(exportName.size() > 2 && exportName[0] == '\x1' && exportName[1] == '?')
+  {
+    int idx = exportName.indexOf('@');
+    if(idx > 2)
+      return exportName.substr(2, idx - 2);
+  }
+
+  return rdcstr();
+}
+
 void D3D12ShaderExportDatabase::PopulateDatabase(size_t NumSubobjects,
                                                  const D3D12_STATE_SUBOBJECT *subobjects)
 {
@@ -957,7 +975,7 @@ void D3D12ShaderExportDatabase::PopulateDatabase(size_t NumSubobjects,
     if(subobjects[i].Type == D3D12_STATE_SUBOBJECT_TYPE_HIT_GROUP)
     {
       D3D12_HIT_GROUP_DESC *desc = (D3D12_HIT_GROUP_DESC *)subobjects[i].pDesc;
-      AddExport(StringFormat::Wide2UTF8(desc->HitGroupExport));
+      AddExport(StringFormat::Wide2UTF8(desc->HitGroupExport), true);
 
       rdcarray<rdcstr> shaders;
       if(desc->IntersectionShaderImport)
@@ -982,38 +1000,82 @@ void D3D12ShaderExportDatabase::PopulateDatabase(size_t NumSubobjects,
       DXIL::RDATData rdat;
       bool haveRDAT = DXBC::DXBCContainer::GetRuntimeData(rdatData, rdatSize, rdat);
 
+      // hard part, we need to parse the DXIL to get the entry points
+      rdcarray<ShaderEntryPoint> entries;
+
+      if(haveRDAT)
+      {
+        entries = rdat.GetEntryPoints();
+      }
+      else
+      {
+        RDCERR("Falling back to expensive container-based enumeration of entry points");
+
+        DXBC::DXBCContainer container(
+            bytebuf((byte *)dxil->DXILLibrary.pShaderBytecode, dxil->DXILLibrary.BytecodeLength));
+
+        entries = container.GetEntryPoints();
+      }
+
       rdcarray<rdcstr> exports;
       if(dxil->NumExports > 0)
       {
         for(UINT e = 0; e < dxil->NumExports; e++)
         {
+          // default to true, nothing bad happens apart from a validation error if we query for an
+          // object that doesn't have an identifier
+          bool hasIdentifier = true;
+
+          LPCWSTR identifierWideName = dxil->pExports[e].ExportToRename;
+          if(identifierWideName == NULL)
+            identifierWideName = dxil->pExports[e].Name;
+
+          rdcstr identifierName = StringFormat::Wide2UTF8(identifierWideName);
+          rdcstr unmangledIdentifierName = GetUnmangledName(identifierName);
+
+          for(const ShaderEntryPoint &entry : entries)
+          {
+            if(identifierName == entry.name)
+            {
+              hasIdentifier = HasIdentifier(entry.stage);
+              break;
+            }
+
+            // if both names are mangled, don't do any extra checks
+            // if both names are unmangled, there's nothing more to do
+            //
+            // if only one is mangled, then unmangle it and check it against the other
+
+            rdcstr unmangledName = GetUnmangledName(entry.name);
+            if(!unmangledName.empty() && unmangledIdentifierName.empty())
+            {
+              if(identifierName == unmangledName)
+              {
+                hasIdentifier = HasIdentifier(entry.stage);
+                break;
+              }
+            }
+
+            if(unmangledName.empty() && !unmangledIdentifierName.empty())
+            {
+              if(unmangledIdentifierName == entry.name)
+              {
+                hasIdentifier = HasIdentifier(entry.stage);
+                break;
+              }
+            }
+          }
+
           // Name is always the name used for exports - if renaming then the renamed-from name
           // is only used to lookup in the dxil library and not for any associations-by-name
-          AddExport(StringFormat::Wide2UTF8(dxil->pExports[e].Name));
+          AddExport(StringFormat::Wide2UTF8(dxil->pExports[e].Name), hasIdentifier);
           exports.push_back(StringFormat::Wide2UTF8(dxil->pExports[e].Name));
         }
       }
       else
       {
-        // hard part, we need to parse the DXIL to get the entry points
-        rdcarray<ShaderEntryPoint> entries;
-
-        if(haveRDAT)
-        {
-          entries = rdat.GetEntryPoints();
-        }
-        else
-        {
-          RDCERR("Falling back to expensive container-based enumeration of entry points");
-
-          DXBC::DXBCContainer container(
-              bytebuf((byte *)dxil->DXILLibrary.pShaderBytecode, dxil->DXILLibrary.BytecodeLength));
-
-          entries = container.GetEntryPoints();
-        }
-
         for(const ShaderEntryPoint &e : entries)
-          AddExport(e.name);
+          AddExport(e.name, HasIdentifier(e.stage));
       }
 
       // import local root signature subobjects
@@ -1025,7 +1087,7 @@ void D3D12ShaderExportDatabase::PopulateDatabase(size_t NumSubobjects,
           if(sub.type == DXIL::RDATData::SubobjectInfo::SubobjectType::Hitgroup)
           {
             if(dxil->NumExports == 0)
-              AddExport(sub.name);
+              AddExport(sub.name, true);
           }
           else if(sub.type == DXIL::RDATData::SubobjectInfo::SubobjectType::LocalRS)
           {
@@ -1272,24 +1334,14 @@ void D3D12ShaderExportDatabase::PopulateDatabase(size_t NumSubobjects,
   UpdateHitGroupAssociations();
 }
 
-void D3D12ShaderExportDatabase::AddExport(const rdcstr &exportName)
+void D3D12ShaderExportDatabase::AddExport(const rdcstr &exportName, bool hasIdentifier)
 {
-  bool mangled = false;
-  rdcstr unmangledName;
-
-  if(exportName.size() > 2 && exportName[0] == '\x1' && exportName[1] == '?')
-  {
-    int idx = exportName.indexOf('@');
-    if(idx > 2)
-    {
-      unmangledName = exportName.substr(2, idx - 2);
-      mangled = true;
-    }
-  }
+  rdcstr unmangledName = GetUnmangledName(exportName);
+  const bool mangled = !unmangledName.empty();
 
   void *identifier = NULL;
   // shader identifiers seem to be only accessible via unmangled names
-  if(m_StateObjectProps)
+  if(m_StateObjectProps && hasIdentifier)
     identifier = m_StateObjectProps->GetShaderIdentifier(
         StringFormat::UTF82Wide(mangled ? unmangledName : exportName).c_str());
   const bool complete = identifier != NULL;
