@@ -782,6 +782,10 @@ int GetNumMips(GLenum target, GLuint tex, GLuint w, GLuint h, GLuint d)
   if(target == eGL_RENDERBUFFER)
     return 1;
 
+  // ditto MSAA
+  if(target == eGL_TEXTURE_2D_MULTISAMPLE || target == eGL_TEXTURE_2D_MULTISAMPLE_ARRAY)
+    return 1;
+
   GLint immut = 0;
   GL.glGetTextureParameterivEXT(tex, target, eGL_TEXTURE_IMMUTABLE_FORMAT, &immut);
 
