@@ -454,6 +454,8 @@ void main()
       uint32_t toolCount = 0;
       vkGetPhysicalDeviceToolPropertiesEXT(phys, &toolCount, NULL);
       tools.resize(toolCount);
+      for(uint32_t i = 0; i < toolCount; i++)
+        tools[i].sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TOOL_PROPERTIES_EXT;
       vkGetPhysicalDeviceToolPropertiesEXT(phys, &toolCount, tools.data());
 
       TEST_LOG("%u tools available:", toolCount);
