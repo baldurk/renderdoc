@@ -196,6 +196,12 @@ D3D11BufferCreator &D3D11BufferCreator::UAV()
   return *this;
 }
 
+D3D11BufferCreator &D3D11BufferCreator::Indirect()
+{
+  m_BufDesc.MiscFlags |= D3D11_RESOURCE_MISC_DRAWINDIRECT_ARGS;
+  return *this;
+}
+
 D3D11BufferCreator &D3D11BufferCreator::Structured(UINT structStride)
 {
   if(structStride > 0 && (m_BufDesc.ByteWidth % structStride) != 0)

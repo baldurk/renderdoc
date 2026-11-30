@@ -110,6 +110,7 @@ public:
   D3D11BufferCreator &SRV();
   D3D11BufferCreator &RTV();
   D3D11BufferCreator &UAV();
+  D3D11BufferCreator &Indirect();
 
   D3D11BufferCreator &Structured(UINT structStride);
   D3D11BufferCreator &ByteAddressed();
