@@ -556,7 +556,7 @@ QWidget *MiniQtHelper::CreateButton(WidgetCallback pressed)
 {
   QPushButton *w = new QPushButton();
   if(pressed)
-    AddWidgetCallback(w, QObject::connect(w, &QPushButton::pressed,
+    AddWidgetCallback(w, QObject::connect(w, &QPushButton::clicked,
                                           [this, w, pressed]() { pressed(&m_Ctx, w, rdcstr()); }));
   return w;
 }
