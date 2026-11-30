@@ -697,8 +697,6 @@ WrappedOpenGL::WrappedOpenGL(GLPlatform &platform)
   {
     m_DeviceRecord = m_ContextRecord = NULL;
 
-    ResourceIDGen::SetReplayResourceIDs();
-
     m_DescriptorsID = GetResourceManager()->RegisterResource(
         ResourceId(), GLResource(NULL, eResSpecial, eSpecialResDescriptorStorage));
 

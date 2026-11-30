@@ -52,9 +52,11 @@ void SetReplayResourceIDs()
 
   // only add this value once (since we're not |'ing on a bit)
   if(globalIDCounter < 1000000000000000000LL)
+  {
     globalIDCounter =
         RDCMAX(int64_t(globalIDCounter), int64_t(globalIDCounter + 1000000000000000000LL));
-  baseReplayID = GetNewUniqueID();
+    baseReplayID = GetNewUniqueID();
+  }
 }
 };
 

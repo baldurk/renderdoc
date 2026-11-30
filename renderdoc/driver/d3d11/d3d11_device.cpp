@@ -103,8 +103,6 @@ WrappedID3D11Device::WrappedID3D11Device(ID3D11Device *realDevice, D3D11InitPara
     m_State = CaptureState::LoadingReplaying;
 
     D3D11MarkerRegion::device = this;
-
-    ResourceIDGen::SetReplayResourceIDs();
   }
   else
   {

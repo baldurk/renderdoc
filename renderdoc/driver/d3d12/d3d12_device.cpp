@@ -770,8 +770,6 @@ WrappedID3D12Device::WrappedID3D12Device(ID3D12Device *realDevice, D3D12InitPara
 
     m_FrameCaptureRecord = NULL;
 
-    ResourceIDGen::SetReplayResourceIDs();
-
     HMODULE D3D12Core = GetModuleHandleA("D3D12Core.dll");
     if(D3D12Core != NULL)
     {

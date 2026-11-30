@@ -29,6 +29,7 @@
 #include "api/replay/version.h"
 #include "common/common.h"
 #include "common/threading.h"
+#include "core/resource_manager.h"
 #include "core/settings.h"
 #include "hooks/hooks.h"
 #include "jpeg-compressor/jpge.h"
@@ -835,6 +836,8 @@ void RenderDoc::InitialiseReplay(GlobalEnvironment env, const rdcarray<rdcstr> &
         "host executable or library, or are you trying to replay directly with a self-hosted "
         "capture build?");
   }
+
+  ResourceIDGen::SetReplayResourceIDs();
 
   m_GlobalEnv = env;
 

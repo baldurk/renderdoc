@@ -512,7 +512,14 @@ def launch_remote_server():
 def become_remote_server(thread: int):
     if thread == -1:
         thread = 0
+
+    globalenv = rd.GlobalEnvironment()
+    globalenv.enumerateGPUs = False
+    rd.InitialiseReplay(globalenv, [])
+
     rd.BecomeRemoteServer('localhost', FIRST_REMOTE_SERVER_PORT+thread, None, None)
+
+    rd.ShutdownReplay()
 
 
 def internal_run_test(thread: int, test_name: str):

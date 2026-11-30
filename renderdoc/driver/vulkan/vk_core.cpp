@@ -233,8 +233,6 @@ WrappedVulkan::WrappedVulkan()
   else
   {
     m_FrameCaptureRecord = NULL;
-
-    ResourceIDGen::SetReplayResourceIDs();
   }
 }
 
