@@ -176,7 +176,7 @@ protected:
   {
     const rdcarray<DebugMessage> &debugMessages = m_Ctx.DebugMessages();
 
-    if(sourceRow >= debugMessages.count())
+    if(sourceRow >= debugMessages.count() || sourceRow < 0)
       return false;
 
     const DebugMessage &msg = debugMessages[sourceRow];
