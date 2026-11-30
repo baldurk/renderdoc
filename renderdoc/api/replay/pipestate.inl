@@ -407,7 +407,7 @@ uint32_t PipeState::GetOverrideSampleCount() const
     }
     else if(IsCaptureD3D12())
     {
-      return m_D3D11->rasterizer.state.forcedSampleCount;
+      return m_D3D12->rasterizer.state.forcedSampleCount;
     }
     else if(IsCaptureGL())
     {
