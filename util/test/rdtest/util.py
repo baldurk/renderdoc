@@ -370,7 +370,10 @@ def run_demo_blocking(args: List[str], timeout=100):
     :return: stdout, on Android this includes stripping of logcat prefixes
     """
     if get_remote_server() is None:
-        raw = subprocess.run([get_demos_binary()] + args, stdout=subprocess.PIPE).stdout
+        creationflags = 0
+        if os.name == 'nt' or 'Windows' in platform.platform():
+            creationflags = subprocess.CREATE_NO_WINDOW
+        raw = subprocess.run([get_demos_binary()] + args, stdout=subprocess.PIPE, creationflags=creationflags).stdout
         return str(raw, 'utf-8')
 
     return get_remote_server().run_demos(args, timeout)
