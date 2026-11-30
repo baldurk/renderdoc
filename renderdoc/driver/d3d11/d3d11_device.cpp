@@ -41,6 +41,8 @@
 
 RDOC_EXTERN_CONFIG(bool, Replay_Debug_PrintChunkTimings);
 
+RDOC_EXTERN_CONFIG(bool, Replay_Debug_BreakOnDebug);
+
 WRAPPED_POOL_INST(WrappedID3D11Device);
 
 WrappedID3D11Device *WrappedID3D11Device::m_pCurrentWrappedDevice = NULL;
@@ -225,7 +227,16 @@ WrappedID3D11Device::WrappedID3D11Device(ID3D11Device *realDevice, D3D11InitPara
     m_pInfoQueue->ClearStoredMessages();
 
     if(RenderDoc::Inst().IsReplayApp())
+    {
       m_pInfoQueue->SetMuteDebugOutput(false);
+
+      if(Replay_Debug_BreakOnDebug())
+      {
+        m_pInfoQueue->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_CORRUPTION, TRUE);
+        m_pInfoQueue->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_ERROR, TRUE);
+        m_pInfoQueue->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_WARNING, TRUE);
+      }
+    }
   }
   else if(m_pDevice)
   {
@@ -928,8 +939,9 @@ rdcarray<DebugMessage> WrappedID3D11Device::GetDebugMessages()
     ret.swap(m_DebugMessages);
   }
 
-  // during loading only try and fetch messages if we're doing that deliberately during replay
-  if(IsLoading(m_State) && !m_ReplayOptions.apiValidation)
+  // during loading only try and fetch messages if we're doing that deliberately during replay and
+  // not in strict validation mode (where messages will be left for error-checking and fatal error generation)
+  if(IsLoading(m_State) && (!m_ReplayOptions.apiValidation || m_ReplayOptions.strictValidation))
     return ret;
 
   // during capture, and during loading if the option is enabled, we fetch messages from the API

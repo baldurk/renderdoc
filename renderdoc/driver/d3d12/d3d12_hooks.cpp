@@ -455,7 +455,7 @@ public:
                                                       (void **)&tmpConfig.debug);
       if(SUCCEEDED(hr))
       {
-        EnableD3D12DebugLayer(&tmpConfig, NULL);
+        EnableD3D12DebugLayer(&tmpConfig, false, NULL);
         SAFE_RELEASE(tmpConfig.debug);
       }
     }
@@ -748,7 +748,7 @@ private:
     bool EnableDebugLayer = false;
 
     if(RenderDoc::Inst().GetCaptureOptions().apiValidation && (!devConfig || !devConfig->devfactory))
-      EnableDebugLayer = EnableD3D12DebugLayer(NULL, GetDebugInterface());
+      EnableDebugLayer = EnableD3D12DebugLayer(NULL, false, GetDebugInterface());
 
     RDCDEBUG("Calling real createdevice...");
 

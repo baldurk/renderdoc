@@ -395,7 +395,7 @@ RDResult WrappedVulkan::Initialise(VkInitParams &params, uint64_t sectionVersion
   featuresEXT.pDisabledValidationFeatures = disableFeatures;
 
   // enable this to get GPU-based validation, where available, whenever we enable API validation
-  if(m_ReplayOptions.apiValidation && Vulkan_Debug_EnableGPUVA())
+  if(m_ReplayOptions.apiValidation && (Vulkan_Debug_EnableGPUVA() || m_ReplayOptions.gpuValidation))
   {
     VkValidationFeatureEnableEXT enableFeatures[] = {
         VK_VALIDATION_FEATURE_ENABLE_GPU_ASSISTED_EXT,

@@ -160,6 +160,47 @@ void D3D12Replay::Initialise(IDXGIFactory1 *factory, D3D12DevConfiguration *conf
 
 RDResult D3D12Replay::FatalErrorCheck()
 {
+  if(m_pDevice->GetReplayOptions().strictValidation)
+  {
+    ID3D12InfoQueue *infoQueue = m_pDevice->GetInfoQueue();
+
+    for(UINT64 i = 0; i < infoQueue->GetNumStoredMessagesAllowedByRetrievalFilter(); i++)
+    {
+      SIZE_T len = 0;
+      infoQueue->GetMessage(i, NULL, &len);
+
+      char *msgbuf = new char[len];
+      D3D12_MESSAGE *message = (D3D12_MESSAGE *)msgbuf;
+
+      infoQueue->GetMessage(i, message, &len);
+
+      RDResult res;
+
+      switch(message->Severity)
+      {
+        case D3D12_MESSAGE_SEVERITY_CORRUPTION:
+        case D3D12_MESSAGE_SEVERITY_ERROR:
+        case D3D12_MESSAGE_SEVERITY_WARNING:
+          SET_ERROR_RESULT(res, ResultCode::APIReplayFailed, "Validation error: %s",
+                           message->pDescription);
+          break;
+        case D3D12_MESSAGE_SEVERITY_INFO:
+        case D3D12_MESSAGE_SEVERITY_MESSAGE:
+        default: break;
+      }
+
+      SAFE_DELETE_ARRAY(msgbuf);
+
+      if(res.code != ResultCode::Succeeded)
+      {
+        m_pDevice->ReportFatalError(res);
+        break;
+      }
+    }
+
+    infoQueue->ClearStoredMessages();
+  }
+
   return m_pDevice->FatalErrorCheck();
 }
 
@@ -4788,7 +4829,7 @@ RDResult D3D12_CreateReplayDevice(RDCFile *rdc, const ReplayOptions &opts, IRepl
 
   if(shouldEnableDebugLayer)
   {
-    debugLayerEnabled = EnableD3D12DebugLayer(config, NULL);
+    debugLayerEnabled = EnableD3D12DebugLayer(config, opts.gpuValidation, NULL);
 
     if(!debugLayerEnabled && !isProxy)
     {

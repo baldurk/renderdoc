@@ -65,7 +65,7 @@ struct D3D12DevConfiguration
   ID3D12DeviceRemovedExtendedDataSettings *dred = NULL;
 };
 
-bool EnableD3D12DebugLayer(D3D12DevConfiguration *devConfig,
+bool EnableD3D12DebugLayer(D3D12DevConfiguration *devConfig, bool gpuValidation,
                            PFN_D3D12_GET_DEBUG_INTERFACE getDebugInterface);
 bool EnableDRED(D3D12DevConfiguration *devConfig, PFN_D3D12_GET_DEBUG_INTERFACE getDebugInterface);
 HRESULT EnumAdapterByLuid(IDXGIFactory1 *factory, LUID luid, IDXGIAdapter **pAdapter);

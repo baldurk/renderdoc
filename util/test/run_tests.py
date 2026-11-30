@@ -21,6 +21,8 @@ parser.add_argument('--test-timeout',
                     help="Timeout for output from tests", default=90, type=int)
 parser.add_argument('--data', default=os.path.join(script_dir, "data"),
                     help="The folder that reference data is in. Will not be modified.", type=str)
+parser.add_argument('--strict-validation', default="",
+                    help="Enables validation during capture and replay and fails a test on any validation failures.", action="store_true")
 parser.add_argument('--demos-binary', default="",
                     help="The path to the built demos binary.", type=str)
 parser.add_argument('--demos-timeout', default=None,
@@ -152,6 +154,7 @@ rdtest.set_data_extra_dir(data_extra_path)
 rdtest.set_temp_dir(temp_path)
 rdtest.set_demos_binary(demos_binary)
 rdtest.set_demos_timeout(demos_timeout)
+rdtest.set_strict_validation(args.strict_validation)
 
 if args.adb_device:
     rdtest.create_adb_device(args.adb_device)

@@ -65,7 +65,7 @@ RD_TEST(D3D12_Leak_Check, D3D12GraphicsTest)
     {
       // allow a generous 750MB, we're really only after catching big leaks here and want to be able
       // to run this test in debug
-      if(GetMemoryUsage() > 750 * 1000 * 1000)
+      if(GetMemoryUsage() > 750 * 1000 * 1000 && !debugDevice)
       {
         TEST_ERROR("Memory usage of %llu is too high!", GetMemoryUsage());
         break;

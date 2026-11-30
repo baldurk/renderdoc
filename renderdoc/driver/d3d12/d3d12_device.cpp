@@ -48,6 +48,8 @@ RDOC_EXTERN_CONFIG(bool, Replay_Debug_PrintChunkTimings);
 
 RDOC_EXTERN_CONFIG(bool, Replay_Debug_SingleThreadedCompilation);
 
+RDOC_EXTERN_CONFIG(bool, Replay_Debug_BreakOnDebug);
+
 RDOC_DEBUG_CONFIG(bool, D3D12_Debug_SingleSubmitFlushing, false,
                   "Every command buffer is submitted and fully flushed to the GPU, to narrow down "
                   "the source of problems.");
@@ -895,6 +897,12 @@ WrappedID3D12Device::WrappedID3D12Device(ID3D12Device *realDevice, D3D12InitPara
     {
       m_pInfoQueue->SetMuteDebugOutput(false);
 
+      if(Replay_Debug_BreakOnDebug())
+      {
+        m_pInfoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_CORRUPTION, TRUE);
+        m_pInfoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_ERROR, TRUE);
+        m_pInfoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_WARNING, TRUE);
+      }
       D3D12_MESSAGE_ID mute[] = {
           // the runtime cries foul when you use normal APIs in expected ways (for simple markers)
           D3D12_MESSAGE_ID_CORRUPTED_PARAMETER2,
@@ -3942,8 +3950,9 @@ rdcarray<DebugMessage> WrappedID3D12Device::GetDebugMessages()
     ret.swap(m_DebugMessages);
   }
 
-  // during loading only try and fetch messages if we're doing that deliberately during replay
-  if(IsLoading(m_State) && !m_ReplayOptions.apiValidation)
+  // during loading only try and fetch messages if we're doing that deliberately during replay and
+  // not in strict validation mode (where messages will be left for error-checking and fatal error generation)
+  if(IsLoading(m_State) && (!m_ReplayOptions.apiValidation || m_ReplayOptions.strictValidation))
     return ret;
 
   // during capture, and during loading if the option is enabled, we fetch messages from the API

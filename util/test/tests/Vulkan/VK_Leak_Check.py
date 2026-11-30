@@ -11,7 +11,7 @@ class VK_Leak_Check(rdtest.TestCase):
     def check_capture(self):
         memory = rd.GetCurrentProcessMemoryUsage()
 
-        if memory > 500*1000*1000:
+        if memory > 500*1000*1000 and not rdtest.get_strict_validation():
             raise rdtest.TestFailureException(f"Memory usage of {memory} is too high")
 
         rdtest.log.success(f"Capture {self.demos_frame_cap} opened with reasonable memory ({memory})")

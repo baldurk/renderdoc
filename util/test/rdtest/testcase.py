@@ -288,7 +288,12 @@ class TestCase:
         :return: The renderdoc.ReplayOptions to use.
         """
 
-        return rd.ReplayOptions()
+        opts = rd.ReplayOptions()
+
+        if util.get_strict_validation():
+            opts.apiValidation = opts.gpuValidation = opts.strictValidation = True
+
+        return opts
 
     def get_capture_options(self):
         """
@@ -319,8 +324,14 @@ class TestCase:
             timeout = self.demos_timeout
             if timeout is None:
                 timeout = util.get_demos_timeout()
+
+            args = f"--log {remote_logfile} --tmp {util.get_tmp_dir()}"
+
+            if util.get_strict_validation():
+                args = f"{args} --debug --gpuva --break-on-debug"
+
             return capture.run_and_capture(exe,
-                                           f"{self.demos_test_name} --log {remote_logfile} --tmp {util.get_tmp_dir()}",
+                                           f"{self.demos_test_name} {args}",
                                            self.demos_frame_cap, frame_count=self.demos_frame_count,
                                            captures_expected=self.demos_captures_expected, logfile=logfile,
                                            opts=self.get_capture_options(), timeout=timeout)
@@ -770,9 +781,21 @@ class TestCase:
 
         log.print("Checking capture")
 
-        self.check_capture()
+        try:
+            self.check_capture()
+        except TestFailureException as ex:
+            self.check_fatal(ex)
+            raise ex
 
         self.finish()
+
+    def check_fatal(self, ex: TestFailureException):
+        # normally this can't be None, but Texture_Zoo (or any test that opens its own controllers)
+        # will have shut down self.controller and set it to None
+        if self.controller is not None:
+            fatal = self.controller.GetFatalErrorStatus()
+            if not fatal.OK():
+                ex.message += f"\n\nFatal error encountered: {fatal.Message()}"
 
     def finish(self):
         # normally this can't be None, but Texture_Zoo (or any test that opens its own controllers)

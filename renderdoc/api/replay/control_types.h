@@ -1379,6 +1379,27 @@ The default is not to do any validation.
 )");
   bool apiValidation = false;
 
+  DOCUMENT(R"(Only valid if :data:`apiValidation` is enabled. Enables more rigorous GPU-based
+validation on APIs that support it.
+
+The default is to only do basic CPU-based validation, when validation is enabled at all.
+
+.. note:: RenderDoc does not handle invalid API use in the general case so validation should still
+  be performed at runtime in your program for ground truth results.
+
+:type: bool
+)");
+  bool gpuValidation = false;
+
+  DOCUMENT(R"(Treat any validation warnings or errors as fatal and report them.
+
+This is only intended for internal RenderDoc development and is highly unlikely to be useful outside
+of that.
+
+:type: bool
+)");
+  bool strictValidation = false;
+
   DOCUMENT(R"(Force the selection of a GPU by vendor ID. This allows overriding which GPU is used to
 replay on, even if a different GPU would be the best match for the capture.
 

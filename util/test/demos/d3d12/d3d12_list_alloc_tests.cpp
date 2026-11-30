@@ -69,7 +69,7 @@ RD_TEST(D3D12_List_Alloc_Tests, D3D12GraphicsTest)
       PROCESS_MEMORY_COUNTERS memInfo = {};
       if(GetProcessMemoryInfo(GetCurrentProcess(), &memInfo, sizeof(memInfo)))
       {
-        if(memInfo.WorkingSetSize > 800 * 1024 * 1024)
+        if(memInfo.WorkingSetSize > 800 * 1024 * 1024 && !debugDevice)
         {
           TEST_ERROR("Too much memory allocated - leak detected");
           break;

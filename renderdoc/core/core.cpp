@@ -61,6 +61,9 @@ RDOC_CONFIG(bool, Replay_Debug_PrintChunkTimings, false, "Print stats of chunk p
 RDOC_CONFIG(bool, Replay_Debug_SingleThreadedCompilation, false,
             "Compile all shaders and PSOs single-threaded.");
 
+RDOC_DEBUG_CONFIG(bool, Replay_Debug_BreakOnDebug, false,
+                  "Breaks into the debugger any time a debug validation message is generated.");
+
 // this is declared centrally so it can be shared with any backend - the name is a misnomer but kept
 // for backwards compatibility reasons.
 RDOC_CONFIG(rdcarray<rdcstr>, DXBC_Debug_SearchDirPaths, {},

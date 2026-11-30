@@ -35,6 +35,8 @@
 
 RDOC_EXTERN_CONFIG(bool, Replay_Debug_PrintChunkTimings);
 
+RDOC_EXTERN_CONFIG(bool, Replay_Debug_BreakOnDebug);
+
 std::map<uint64_t, GLWindowingData> WrappedOpenGL::m_ActiveContexts;
 
 void WrappedOpenGL::BuildGLExtensions()
@@ -3329,9 +3331,7 @@ void WrappedOpenGL::Serialise_DebugMessages(SerialiserType &ser)
   // serialised ones
   if(ser.IsReading() && IsLoading(m_State) && m_ReplayOptions.apiValidation)
   {
-    DebugMessages = m_DebugMessages;
-    m_DebugMessages.removeIf([](const DebugMessage &msg) { return msg.eventId == 0; });
-    DebugMessages.removeIf([](const DebugMessage &msg) { return msg.eventId != 0; });
+    DebugMessages.swap(m_DebugMessages);
   }
 
   // hide empty sets of messages.
@@ -3397,6 +3397,17 @@ void WrappedOpenGL::DebugSnoop(GLenum source, GLenum type, GLuint id, GLenum sev
              ToStr(source).c_str(), ToStr(type).c_str(), id, ToStr(severity).c_str(), message);
       if(m_DebugMsgContext != "")
         RDCLOG("Debug Message context: \"%s\"", m_DebugMsgContext.c_str());
+    }
+
+    if(type == eGL_DEBUG_TYPE_ERROR && IsReplayMode(m_State))
+    {
+      if(m_ReplayOptions.strictValidation)
+        SET_ERROR_RESULT(m_FatalError, ResultCode::APIReplayFailed, "Validation error: %s", message);
+
+      if(Replay_Debug_BreakOnDebug())
+      {
+        RDCBREAK();
+      }
     }
 
     if(IsActiveCapturing(m_State) || (IsLoading(m_State) && m_ReplayOptions.apiValidation))

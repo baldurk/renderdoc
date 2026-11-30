@@ -88,6 +88,47 @@ void D3D11Replay::Shutdown()
 
 RDResult D3D11Replay::FatalErrorCheck()
 {
+  if(m_pDevice->GetReplayOptions().strictValidation)
+  {
+    ID3D11InfoQueue *infoQueue = m_pDevice->GetInfoQueue();
+
+    for(UINT64 i = 0; i < infoQueue->GetNumStoredMessagesAllowedByRetrievalFilter(); i++)
+    {
+      SIZE_T len = 0;
+      infoQueue->GetMessage(i, NULL, &len);
+
+      char *msgbuf = new char[len];
+      D3D11_MESSAGE *message = (D3D11_MESSAGE *)msgbuf;
+
+      infoQueue->GetMessage(i, message, &len);
+
+      RDResult res;
+
+      switch(message->Severity)
+      {
+        case D3D11_MESSAGE_SEVERITY_CORRUPTION:
+        case D3D11_MESSAGE_SEVERITY_ERROR:
+        case D3D11_MESSAGE_SEVERITY_WARNING:
+          SET_ERROR_RESULT(res, ResultCode::APIReplayFailed, "Validation error: %s",
+                           message->pDescription);
+          break;
+        case D3D11_MESSAGE_SEVERITY_INFO:
+        case D3D11_MESSAGE_SEVERITY_MESSAGE:
+        default: break;
+      }
+
+      SAFE_DELETE_ARRAY(msgbuf);
+
+      if(res.code != ResultCode::Succeeded)
+      {
+        m_pDevice->ReportFatalError(res);
+        break;
+      }
+    }
+
+    infoQueue->ClearStoredMessages();
+  }
+
   return m_pDevice->FatalErrorCheck();
 }
 

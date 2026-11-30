@@ -40,6 +40,8 @@
 
 RDOC_EXTERN_CONFIG(bool, Replay_Debug_PrintChunkTimings);
 
+RDOC_EXTERN_CONFIG(bool, Replay_Debug_BreakOnDebug);
+
 RDOC_EXTERN_CONFIG(bool, Vulkan_Debug_VerboseCommandRecording);
 
 RDOC_DEBUG_CONFIG(bool, Vulkan_Debug_SingleSubmitFlushing, false,
@@ -5859,6 +5861,18 @@ VkBool32 WrappedVulkan::DebugCallback(MessageSeverity severity, MessageCategory 
     }
 
     RDCWARN("[%s] %s", pMessageId, pMessage);
+  }
+
+  if(m_ReplayOptions.strictValidation)
+  {
+    SET_ERROR_RESULT(m_FatalError, ResultCode::APIReplayFailed, "Validation error: [%s] %s",
+                     pMessageId, pMessage);
+    m_FailedReplayResult = m_FatalError;
+  }
+
+  if(IsReplayMode(m_State) && Replay_Debug_BreakOnDebug())
+  {
+    RDCBREAK();
   }
 
   return false;

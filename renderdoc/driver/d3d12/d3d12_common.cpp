@@ -318,7 +318,7 @@ void BarrierSet::Unapply(ID3D12GraphicsCommandListX *list)
   RDCASSERT(newToOldBarriers.empty());
 }
 
-bool EnableD3D12DebugLayer(D3D12DevConfiguration *devConfig,
+bool EnableD3D12DebugLayer(D3D12DevConfiguration *devConfig, bool gpuValidation,
                            PFN_D3D12_GET_DEBUG_INTERFACE getDebugInterface)
 {
   ID3D12Debug *debug = NULL;
@@ -363,7 +363,7 @@ bool EnableD3D12DebugLayer(D3D12DevConfiguration *devConfig,
 
     RDCDEBUG("Enabling debug layer");
 
-    if(RenderDoc::Inst().IsReplayApp() && D3D12_Debug_EnableGPUVA())
+    if(RenderDoc::Inst().IsReplayApp() && (D3D12_Debug_EnableGPUVA() || gpuValidation))
     {
       ID3D12Debug1 *debug1 = NULL;
       HRESULT hr = debug->QueryInterface(__uuidof(ID3D12Debug1), (void **)&debug1);

@@ -370,7 +370,7 @@ D3D12ShaderCache::D3D12ShaderCache(WrappedID3D12Device *device)
     SAFE_RELEASE(dummy);
   }
 
-  if(D3D12_Debug_EnableGPUVA())
+  if(D3D12_Debug_EnableGPUVA() || device->GetReplayOptions().gpuValidation)
   {
     RDCLOG("Unoptimising internal shaders for GPUVA");
 

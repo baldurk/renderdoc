@@ -73,7 +73,7 @@ RD_TEST(VK_Leak_Check, VulkanGraphicsTest)
     while(Running())
     {
       // allow a generous 750MB, we're really only after catching big leaks here
-      if(GetMemoryUsage() > 750 * 1000 * 1000)
+      if(GetMemoryUsage() > 750 * 1000 * 1000 && !debugDevice)
       {
         TEST_ERROR("Memory usage of %llu is too high!", GetMemoryUsage());
         break;
