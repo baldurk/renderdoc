@@ -1214,8 +1214,9 @@ This will prompt the user for closing any currently open capture and if the user
 chooses not to close the current capture the loading will be stopped.
 
 :param int ID: The ID of the capture to open.
+:param renderdoc.ReplayOptions opts: The options to use when opening the capture
 )");
-  virtual void OpenCapture(uint32_t ID) = 0;
+  virtual void OpenCapture(uint32_t ID, const ReplayOptions &opts) = 0;
 
   DOCUMENT(R"(Delete the given capture, referred to by ID. If the
 capture is remote, an appropriate remote host connection is required.

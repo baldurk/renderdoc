@@ -235,6 +235,8 @@ void LiveCapture::Close(bool discardUnsaved)
   }
 
   cleanItems();
+
+  ToolWindowManager::closeToolWindow(this);
 }
 
 rdcarray<ConnectedTempCapture> LiveCapture::GetCaptures()
@@ -253,13 +255,13 @@ rdcarray<ConnectedTempCapture> LiveCapture::GetCaptures()
   return ret;
 }
 
-void LiveCapture::OpenCapture(uint32_t ID)
+void LiveCapture::OpenCapture(uint32_t ID, const ReplayOptions &opts)
 {
   for(Capture *c : m_Captures)
   {
     if(c->remoteID == ID)
     {
-      openCapture(c);
+      openCapture(c, opts);
       return;
     }
   }
@@ -435,7 +437,7 @@ void LiveCapture::on_triggerDelayedCapture_clicked()
 void LiveCapture::openCapture_triggered()
 {
   if(ui->captures->selectedItems().size() == 1)
-    openCapture(GetCapture(ui->captures->selectedItems()[0]));
+    openCapture(GetCapture(ui->captures->selectedItems()[0]), m_Ctx.Config().DefaultReplayOptions);
 }
 
 void LiveCapture::openNewWindow_triggered()
@@ -937,7 +939,7 @@ bool LiveCapture::checkAllowClose()
   return checkAllowClose(unsavedCaptureCount(), dummy);
 }
 
-void LiveCapture::openCapture(Capture *cap)
+void LiveCapture::openCapture(Capture *cap, const ReplayOptions &opts)
 {
   cap->opened = true;
 
@@ -951,7 +953,7 @@ void LiveCapture::openCapture(Capture *cap)
     return;
   }
 
-  m_Main->LoadCapture(cap->path, m_Ctx.Config().DefaultReplayOptions, !cap->saved, cap->local);
+  m_Main->LoadCapture(cap->path, opts, !cap->saved, cap->local);
 }
 
 bool LiveCapture::saveCapture(Capture *cap, QString path)
@@ -1326,7 +1328,7 @@ void LiveCapture::connectionClosed()
   ui->progressLabel->setVisible(false);
   ui->progressBar->setVisible(false);
 
-  if(m_IgnoreThreadClosed)
+  if(m_IgnoreThreadClosed || !m_SelfClosing)
     return;
 
   if(ui->captures->count() <= 1)
@@ -1350,7 +1352,7 @@ void LiveCapture::connectionClosed()
       if(cap->opened)
         return;
 
-      openCapture(cap);
+      openCapture(cap, m_Ctx.Config().DefaultReplayOptions);
 
       // if the capture failed to load, don't proceed.
       if(!m_Ctx.IsCaptureLoaded())

@@ -74,7 +74,7 @@ public:
   rdcstr FriendlyHostname() override { return m_HostFriendlyname; }
   void Close(bool discardUnsaved) override;
   rdcarray<ConnectedTempCapture> GetCaptures() override;
-  void OpenCapture(uint32_t ID) override;
+  void OpenCapture(uint32_t ID, const ReplayOptions &opts) override;
   void DeleteCapture(uint32_t ID, bool promptForSave) override;
   void SaveCapture(uint32_t ID, rdcstr filename) override;
   rdcarray<uint32_t> GetChildProcesses() override;
@@ -174,7 +174,7 @@ private:
   void killThread();
 
   void setTitle(const QString &title);
-  void openCapture(Capture *cap);
+  void openCapture(Capture *cap, const ReplayOptions &opts);
   bool saveCapture(Capture *cap, QString path);
   void deleteCapture(Capture *cap);
   bool checkAllowDelete();

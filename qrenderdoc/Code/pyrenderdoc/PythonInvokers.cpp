@@ -1433,7 +1433,10 @@ struct ICaptureConnectionInvoker : public UIThreadInvoker<ICaptureConnection>
   {
     return InvokeRetFunction<rdcarray<ConnectedTempCapture>>(&ICaptureConnection::GetCaptures);
   }
-  void OpenCapture(uint32_t ID) { return InvokeVoidFunction(&ICaptureConnection::OpenCapture, ID); }
+  void OpenCapture(uint32_t ID, const ReplayOptions &opts)
+  {
+    return InvokeVoidFunction(&ICaptureConnection::OpenCapture, ID, opts);
+  }
   void DeleteCapture(uint32_t ID, bool promptForSave)
   {
     return InvokeVoidFunction(&ICaptureConnection::DeleteCapture, ID, promptForSave);
