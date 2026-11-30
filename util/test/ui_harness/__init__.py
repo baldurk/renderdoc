@@ -287,7 +287,10 @@ def filter_updated(selector: qrd.QWidget, filter: qrd.QWidget):
 
     cur = mqt.GetWidgetText(selector)
 
-    tests = [x for x in test_names if re.search(filter_text.lower(), x.lower()) is not None]
+    try:
+        tests = [x for x in test_names if re.search(filter_text.lower(), x.lower()) is not None]
+    except re.error:
+        tests = []
 
     # filter by tests available in the demos (mostly eliminates D3D tests on linux)
     if len(test_avail) == 0:
