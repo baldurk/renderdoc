@@ -945,7 +945,7 @@ WrappedID3D12Device::WrappedID3D12Device(ID3D12Device *realDevice, D3D12InitPara
 
 WrappedID3D12Device::~WrappedID3D12Device()
 {
-  if(!m_Replay->IsRemoteProxy())
+  if(!m_Replay->IsRemoteProxy() && !IsStructuredExporting(m_State))
   {
     Threading::JobSystem::SyncAllJobs();
     GetResourceManager()->ResolveDeferredWrappers();
