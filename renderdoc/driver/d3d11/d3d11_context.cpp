@@ -1118,15 +1118,14 @@ void WrappedID3D11DeviceContext::AddUsage(const ActionDescription &a)
 
     for(int i = 0; i < D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT; i++)
       if(sh.Used_CB(i))
-        m_ResourceUses[GetIDForDeviceChild(sh.ConstantBuffers[i])].push_back(
-            EventUsage(e, CBUsage(s)));
+        AddResourceUsage(GetIDForDeviceChild(sh.ConstantBuffers[i]), e, CBUsage(s));
 
     for(int i = 0; i < D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT; i++)
     {
       if(sh.Used_SRV(i))
       {
         WrappedID3D11ShaderResourceView1 *view = (WrappedID3D11ShaderResourceView1 *)sh.SRVs[i];
-        m_ResourceUses[view->GetResourceResID()].push_back(EventUsage(e, ResUsage(s)));
+        AddResourceUsage(view->GetResourceResID(), e, ResUsage(s));
       }
     }
 
@@ -1138,8 +1137,7 @@ void WrappedID3D11DeviceContext::AddUsage(const ActionDescription &a)
         {
           WrappedID3D11UnorderedAccessView1 *view =
               (WrappedID3D11UnorderedAccessView1 *)pipe->CSUAVs[i];
-          m_ResourceUses[view->GetResourceResID()].push_back(
-              EventUsage(e, ResourceUsage::CS_RWResource));
+          AddResourceUsage(view->GetResourceResID(), e, ResourceUsage::CS_RWResource);
         }
       }
     }
@@ -1154,8 +1152,7 @@ void WrappedID3D11DeviceContext::AddUsage(const ActionDescription &a)
 
   for(int i = 0; i < D3D11_SO_BUFFER_SLOT_COUNT; i++)
     if(pipe->SO.Buffers[i])    // assuming for now that any SO target bound is used.
-      m_ResourceUses[GetIDForDeviceChild(pipe->SO.Buffers[i])].push_back(
-          EventUsage(e, ResourceUsage::StreamOut));
+      AddResourceUsage(GetIDForDeviceChild(pipe->SO.Buffers[i]), e, ResourceUsage::StreamOut);
 
   //////////////////////////////
   // OM
@@ -1168,15 +1165,14 @@ void WrappedID3D11DeviceContext::AddUsage(const ActionDescription &a)
     {
       WrappedID3D11UnorderedAccessView1 *view =
           (WrappedID3D11UnorderedAccessView1 *)pipe->OM.UAVs[i - pipe->OM.UAVStartSlot];
-      m_ResourceUses[view->GetResourceResID()].push_back(EventUsage(e, ResourceUsage::PS_RWResource));
+      AddResourceUsage(view->GetResourceResID(), e, ResourceUsage::PS_RWResource);
     }
   }
 
   if(pipe->OM.DepthView)    // assuming for now that any DSV bound is used.
   {
     WrappedID3D11DepthStencilView *view = (WrappedID3D11DepthStencilView *)pipe->OM.DepthView;
-    m_ResourceUses[view->GetResourceResID()].push_back(
-        EventUsage(e, ResourceUsage::DepthStencilTarget));
+    AddResourceUsage(view->GetResourceResID(), e, ResourceUsage::DepthStencilTarget);
   }
 
   for(int i = 0; i < D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT; i++)
@@ -1185,7 +1181,7 @@ void WrappedID3D11DeviceContext::AddUsage(const ActionDescription &a)
     {
       WrappedID3D11RenderTargetView1 *view =
           (WrappedID3D11RenderTargetView1 *)pipe->OM.RenderTargets[i];
-      m_ResourceUses[view->GetResourceResID()].push_back(EventUsage(e, ResourceUsage::ColorTarget));
+      AddResourceUsage(view->GetResourceResID(), e, ResourceUsage::ColorTarget);
     }
   }
 }

@@ -259,6 +259,11 @@ private:
   void LatchSOProperties();
 
   void AddUsage(const ActionDescription &a);
+  void AddResourceUsage(ResourceId id, uint32_t eid, ResourceUsage usage)
+  {
+    RDCASSERTNOTEQUAL(id, ResourceId());
+    m_ResourceUses[id].push_back(EventUsage(eid, usage));
+  }
 
   void AddEvent();
   void AddAction(const ActionDescription &a);
