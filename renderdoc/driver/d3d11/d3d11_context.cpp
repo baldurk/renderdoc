@@ -1086,18 +1086,6 @@ void WrappedID3D11DeviceContext::AddUsage(const ActionDescription &a)
   const bool isDispatch = bool(a.flags & ActionFlags::Dispatch);
 
   //////////////////////////////
-  // IA
-
-  if(a.flags & ActionFlags::Indexed && pipe->IA.IndexBuffer != NULL)
-    m_ResourceUses[GetIDForDeviceChild(pipe->IA.IndexBuffer)].push_back(
-        EventUsage(e, ResourceUsage::IndexBuffer));
-
-  for(int i = 0; i < D3D11_IA_VERTEX_INPUT_RESOURCE_SLOT_COUNT; i++)
-    if(pipe->IA.Used_VB(m_pDevice, i))
-      m_ResourceUses[GetIDForDeviceChild(pipe->IA.VBs[i])].push_back(
-          EventUsage(e, ResourceUsage::VertexBuffer));
-
-  //////////////////////////////
   // Shaders
 
   const D3D11RenderState::Shader *shArr[NumShaderStages] = {
@@ -1146,6 +1134,16 @@ void WrappedID3D11DeviceContext::AddUsage(const ActionDescription &a)
   // don't record usage for rasterization pipeline on dispatch calls
   if(isDispatch)
     return;
+
+  //////////////////////////////
+  // IA
+
+  if(a.flags & ActionFlags::Indexed && pipe->IA.IndexBuffer != NULL)
+    AddResourceUsage(GetIDForDeviceChild(pipe->IA.IndexBuffer), e, ResourceUsage::IndexBuffer);
+
+  for(int i = 0; i < D3D11_IA_VERTEX_INPUT_RESOURCE_SLOT_COUNT; i++)
+    if(pipe->IA.Used_VB(m_pDevice, i))
+      AddResourceUsage(GetIDForDeviceChild(pipe->IA.VBs[i]), e, ResourceUsage::VertexBuffer);
 
   //////////////////////////////
   // SO
