@@ -1159,11 +1159,20 @@ void WrappedID3D11DeviceContext::AddUsage(const ActionDescription &a)
   //    provided by the user has the first UAV mapping to UAVStartSlot at zero.
   for(int i = pipe->OM.UAVStartSlot; i < D3D11_1_UAV_SLOT_COUNT; i++)
   {
-    if(pipe->PS.Used_UAV(i) && pipe->OM.UAVs[i - pipe->OM.UAVStartSlot])
+    if(pipe->OM.UAVs[i - pipe->OM.UAVStartSlot])
     {
       WrappedID3D11UnorderedAccessView1 *view =
           (WrappedID3D11UnorderedAccessView1 *)pipe->OM.UAVs[i - pipe->OM.UAVStartSlot];
-      AddResourceUsage(view->GetResourceResID(), e, ResourceUsage::PS_RWResource);
+      if(pipe->VS.Used_UAV(i))
+        AddResourceUsage(view->GetResourceResID(), e, ResourceUsage::VS_RWResource);
+      if(pipe->HS.Used_UAV(i))
+        AddResourceUsage(view->GetResourceResID(), e, ResourceUsage::HS_RWResource);
+      if(pipe->DS.Used_UAV(i))
+        AddResourceUsage(view->GetResourceResID(), e, ResourceUsage::DS_RWResource);
+      if(pipe->GS.Used_UAV(i))
+        AddResourceUsage(view->GetResourceResID(), e, ResourceUsage::GS_RWResource);
+      if(pipe->PS.Used_UAV(i))
+        AddResourceUsage(view->GetResourceResID(), e, ResourceUsage::PS_RWResource);
     }
   }
 
