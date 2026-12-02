@@ -1461,20 +1461,6 @@ RDResult WrappedID3D11DeviceContext::ReplayLog(CaptureState readType, uint32_t s
     m_pDevice->GetReplay()->WriteFrameRecord().frameInfo.debugMessages =
         m_pDevice->GetDebugMessages();
 
-    for(auto it = WrappedID3D11Buffer::m_BufferList.begin();
-        it != WrappedID3D11Buffer::m_BufferList.end(); ++it)
-      m_ResourceUses[it->first];
-
-    for(auto it = WrappedID3D11Texture1D::m_TextureList.begin();
-        it != WrappedID3D11Texture1D::m_TextureList.end(); ++it)
-      m_ResourceUses[it->first];
-    for(auto it = WrappedID3D11Texture2D1::m_TextureList.begin();
-        it != WrappedID3D11Texture2D1::m_TextureList.end(); ++it)
-      m_ResourceUses[it->first];
-    for(auto it = WrappedID3D11Texture3D1::m_TextureList.begin();
-        it != WrappedID3D11Texture3D1::m_TextureList.end(); ++it)
-      m_ResourceUses[it->first];
-
     // it's easier to remove duplicate usages here than check it as we go.
     // this means if textures are bound in multiple places in the same action
     // we don't have duplicate uses
