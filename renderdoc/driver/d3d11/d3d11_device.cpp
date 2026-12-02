@@ -1037,6 +1037,10 @@ bool WrappedID3D11Device::ProcessChunk(ReadSerialiser &ser, D3D11Chunk context)
     {
       SERIALISE_ELEMENT_LOCAL(ImmediateContext, ResourceId()).TypedAs("ID3D11DeviceContext *"_lit);
 
+      ResourceId DeviceID;
+      if(ser.VersionAtLeast(0x15))
+        SERIALISE_ELEMENT(DeviceID).TypedAs("ID3D11Device *"_lit);
+
       SERIALISE_CHECK_READ_ERRORS();
 
       // add a reference for the resource manager - normally it takes ownership of the resource on
@@ -1061,6 +1065,20 @@ bool WrappedID3D11Device::ProcessChunk(ReadSerialiser &ser, D3D11Chunk context)
         bindsdesc.initialisationChunks.clear();
         ctxdesc.derivedResources.push_back(descId);
         bindsdesc.parentResources.push_back(ImmediateContext);
+
+        if(DeviceID != ResourceId())
+        {
+          m_ResourceID = DeviceID;
+
+          ctxdesc.parentResources.push_back(DeviceID);
+
+          AddResource(DeviceID, ResourceType::Device, "");
+          ResourceDescription &devdesc = GetReplay()->GetResourceDesc(DeviceID);
+          devdesc.SetCustomName("Device");
+          devdesc.initialisationChunks.clear();
+
+          devdesc.derivedResources.push_back(ImmediateContext);
+        }
       }
 
       return true;
@@ -2307,10 +2325,11 @@ bool WrappedID3D11Device::EndFrameCapture(DeviceOwnedWindow devWnd)
 
       {
         // remember to update this estimated chunk length if you add more parameters
-        SCOPED_SERIALISE_CHUNK(D3D11Chunk::DeviceInitialisation, 16);
+        SCOPED_SERIALISE_CHUNK(D3D11Chunk::DeviceInitialisation, 24);
 
         SERIALISE_ELEMENT_LOCAL(ImmediateContext, m_pImmediateContext->GetResourceID())
             .TypedAs("ID3D11DeviceContext *"_lit);
+        SERIALISE_ELEMENT_LOCAL(DeviceID, GetResourceID()).TypedAs("ID3D11Device *"_lit);
       }
 
       RDCDEBUG("Inserting Resource Serialisers");

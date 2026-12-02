@@ -641,7 +641,7 @@ This functionality was all added in API version 1.7.0
 
 .. cpp:member:: uint32_t RENDERDOC_GLResourceReference::identifier
 
-    This identifier must be the same ``GLenum`` enum as is passed to ``glObjectLabel``, e.g. ``GL_TEXTURE``.
+    This identifier must be the same ``GLenum`` enum as is passed to ``glObjectLabel``, e.g. ``GL_TEXTURE``. To identify a single virtual 'context' or 'device' pass ``GL_NONE`` as the identifier and pass the context pointer truncated with lower bits in the name.
 
 .. cpp:member:: uint32_t RENDERDOC_GLResourceReference::name
 

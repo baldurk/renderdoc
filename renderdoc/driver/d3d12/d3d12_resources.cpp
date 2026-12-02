@@ -54,6 +54,8 @@ D3D12ResourceType TryIdentifyTypeByPtr(ID3D12Object *ptr)
 
   ALL_D3D12_TYPES;
 
+  if(WrappedID3D12Device::IsAlloc(ptr))
+    return Resource_Device;
   if(WrappedID3D12GraphicsCommandList::IsAlloc(ptr))
     return Resource_GraphicsCommandList;
   if(WrappedID3D12CommandQueue::IsAlloc(ptr))
@@ -94,6 +96,8 @@ ID3D12Object *Unwrap(ID3D12Object *ptr)
     return (ID3D12Object *)(((WrappedID3D12GraphicsCommandList *)ptr)->GetReal());
   if(WrappedID3D12CommandQueue::IsAlloc(ptr))
     return (ID3D12Object *)(((WrappedID3D12CommandQueue *)ptr)->GetReal());
+  if(WrappedID3D12Device::IsAlloc(ptr))
+    return (ID3D12Object *)(((WrappedID3D12Device *)ptr)->GetReal());
 
   return ((WrappedDeviceChild12<ID3D12DeviceChild> *)ptr)->GetReal();
 }
@@ -108,6 +112,8 @@ ResourceId GetResID(ID3D12Object *ptr)
     return ((WrappedID3D12GraphicsCommandList *)ptr)->GetResourceID();
   if(WrappedID3D12CommandQueue::IsAlloc(ptr))
     return ((WrappedID3D12CommandQueue *)ptr)->GetResourceID();
+  if(WrappedID3D12Device::IsAlloc(ptr))
+    return ((WrappedID3D12Device *)ptr)->GetResourceID();
 
   return GetTracked(ptr)->GetResourceID();
 }
@@ -122,6 +128,8 @@ D3D12ResourceRecord *GetRecord(ID3D12Object *ptr)
     return ((WrappedID3D12GraphicsCommandList *)ptr)->GetResourceRecord();
   if(WrappedID3D12CommandQueue::IsAlloc(ptr))
     return ((WrappedID3D12CommandQueue *)ptr)->GetResourceRecord();
+  if(WrappedID3D12Device::IsAlloc(ptr))
+    return ((WrappedID3D12Device *)ptr)->GetResourceRecord();
 
   return GetTracked(ptr)->GetResourceRecord();
 }

@@ -274,6 +274,18 @@ bool WrappedOpenGL::Serialise_SetCommandAnnotation(SerialiserType &ser, rdcstr k
   return true;
 }
 
+ResourceId WrappedOpenGL::GetContextID(uint32_t ctxlow)
+{
+  for(auto it = m_ContextData.begin(); it != m_ContextData.end(); it++)
+  {
+    uintptr_t ptr = (uintptr_t)it->first;
+    if((ptr & 0xffffffff) == ctxlow)
+      return it->second.m_ContextDataResourceID;
+  }
+
+  return ResourceId();
+}
+
 uint32_t WrappedOpenGL::SetCommandAnnotation(void *queueOrCommandBuffer, const char *key,
                                              RENDERDOC_AnnotationType valueType,
                                              uint32_t valueVectorWidth,
@@ -297,8 +309,12 @@ uint32_t WrappedOpenGL::SetCommandAnnotation(void *queueOrCommandBuffer, const c
       if(valueType == eRENDERDOC_APIObject && val.apiObject)
       {
         RENDERDOC_GLResourceReference *reference = (RENDERDOC_GLResourceReference *)val.apiObject;
-        ResourceId id = GetResourceManager()->GetResID(
-            GetResource((GLenum)reference->identifier, reference->name));
+        ResourceId id;
+        if(reference->identifier == eGL_NONE)
+          id = GetContextID(reference->name);
+        else
+          id = GetResourceManager()->GetResID(
+              GetResource((GLenum)reference->identifier, reference->name));
         RDCCOMPILE_ASSERT(sizeof(val.uint64) == sizeof(id), "ResourceId isn't 64-bit!");
         memcpy(&val.uint64, &id, sizeof(id));
       }
@@ -320,8 +336,11 @@ uint32_t WrappedOpenGL::SetObjectAnnotation(void *object, const char *key,
                                             const RENDERDOC_AnnotationValue *value)
 {
   RENDERDOC_GLResourceReference *reference = (RENDERDOC_GLResourceReference *)object;
-  ResourceId id =
-      GetResourceManager()->GetResID(GetResource((GLenum)reference->identifier, reference->name));
+  ResourceId id;
+  if(reference->identifier == eGL_NONE)
+    id = GetContextID(reference->name);
+  else
+    id = GetResourceManager()->GetResID(GetResource((GLenum)reference->identifier, reference->name));
 
   if(id != ResourceId())
   {
@@ -331,8 +350,12 @@ uint32_t WrappedOpenGL::SetObjectAnnotation(void *object, const char *key,
     if(valueType == eRENDERDOC_APIObject && val.apiObject)
     {
       reference = (RENDERDOC_GLResourceReference *)val.apiObject;
-      ResourceId valId =
-          GetResourceManager()->GetResID(GetResource((GLenum)reference->identifier, reference->name));
+      ResourceId valId;
+      if(reference->identifier == eGL_NONE)
+        valId = GetContextID(reference->name);
+      else
+        valId = GetResourceManager()->GetResID(
+            GetResource((GLenum)reference->identifier, reference->name));
       RDCCOMPILE_ASSERT(sizeof(val.uint64) == sizeof(valId), "ResourceId isn't 64-bit!");
       memcpy(&val.uint64, &valId, sizeof(valId));
     }

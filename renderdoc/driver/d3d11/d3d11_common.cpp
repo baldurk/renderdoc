@@ -532,6 +532,10 @@ bool D3D11InitParams::IsSupportedVersion(uint64_t ver)
   if(ver == 0x13)
     return true;
 
+  // 0x14 -> 0x15 - serialise device ID
+  if(ver == 0x14)
+    return true;
+
   return false;
 }
 

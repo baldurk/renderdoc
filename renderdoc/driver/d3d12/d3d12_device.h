@@ -64,7 +64,7 @@ struct D3D12InitParams
   UINT SDKVersion = 0;
 
   // check if a frame capture section version is supported
-  static const uint64_t CurrentVersion = 0x20;
+  static const uint64_t CurrentVersion = 0x21;
 
   static bool IsSupportedVersion(uint64_t ver);
 };
@@ -984,6 +984,7 @@ public:
   D3D12ShaderCache *GetShaderCache();
   D3D12DebugManager *GetDebugManager();
   ResourceId GetResourceID() { return m_ResourceID; }
+  D3D12ResourceRecord *GetResourceRecord() { return m_DeviceRecord; }
   Threading::RWLock &GetCapTransitionLock() { return m_CapTransitionLock; }
   void ReleaseSwapchainResources(IDXGISwapChain *swap, IUnknown **backbuffers, int numBackbuffers);
   void FirstFrame(IDXGISwapper *swapper);

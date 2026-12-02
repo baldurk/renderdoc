@@ -246,7 +246,13 @@ uint32_t WrappedID3D11DeviceContext::SetCommandAnnotation(const char *key,
 
     if(valueType == eRENDERDOC_APIObject && val.apiObject)
     {
-      ResourceId id = GetIDForDeviceChild((ID3D11DeviceChild *)val.apiObject);
+      ResourceId id;
+      if(WrappedID3D11Device::IsAlloc(val.apiObject))
+        id = ((WrappedID3D11Device *)val.apiObject)->GetResourceID();
+      else if(WrappedID3D11DeviceContext::IsAlloc(val.apiObject))
+        id = ((WrappedID3D11DeviceContext *)val.apiObject)->GetResourceID();
+      else
+        id = GetIDForDeviceChild((ID3D11DeviceChild *)val.apiObject);
       RDCCOMPILE_ASSERT(sizeof(val.uint64) == sizeof(id), "ResourceId isn't 64-bit!");
       memcpy(&val.uint64, &id, sizeof(id));
     }
@@ -264,7 +270,13 @@ uint32_t WrappedID3D11DeviceContext::SetObjectAnnotation(void *object, const cha
                                                          uint32_t valueVectorWidth,
                                                          const RENDERDOC_AnnotationValue *value)
 {
-  ResourceId id = GetIDForDeviceChild((ID3D11DeviceChild *)object);
+  ResourceId id;
+  if(WrappedID3D11Device::IsAlloc(object))
+    id = ((WrappedID3D11Device *)(ID3D11Device *)object)->GetResourceID();
+  else if(WrappedID3D11DeviceContext::IsAlloc(object))
+    id = ((WrappedID3D11DeviceContext *)(ID3D11DeviceContext *)object)->GetResourceID();
+  else
+    id = GetIDForDeviceChild((ID3D11DeviceChild *)object);
 
   if(id != ResourceId())
   {
@@ -273,7 +285,13 @@ uint32_t WrappedID3D11DeviceContext::SetObjectAnnotation(void *object, const cha
     // Convert API object references to ResourceId
     if(valueType == eRENDERDOC_APIObject && val.apiObject)
     {
-      ResourceId valId = GetIDForDeviceChild((ID3D11DeviceChild *)val.apiObject);
+      ResourceId valId;
+      if(WrappedID3D11Device::IsAlloc(val.apiObject))
+        valId = ((WrappedID3D11Device *)(ID3D11Device *)val.apiObject)->GetResourceID();
+      else if(WrappedID3D11DeviceContext::IsAlloc(val.apiObject))
+        valId = ((WrappedID3D11DeviceContext *)(ID3D11DeviceContext *)val.apiObject)->GetResourceID();
+      else
+        valId = GetIDForDeviceChild((ID3D11DeviceChild *)val.apiObject);
       RDCCOMPILE_ASSERT(sizeof(val.uint64) == sizeof(valId), "ResourceId isn't 64-bit!");
       memcpy(&val.uint64, &valId, sizeof(valId));
     }

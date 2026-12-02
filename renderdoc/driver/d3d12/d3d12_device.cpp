@@ -3275,9 +3275,10 @@ bool WrappedID3D12Device::EndFrameCapture(DeviceOwnedWindow devWnd)
     }
 
     {
-      SCOPED_SERIALISE_CHUNK(SystemChunk::DriverInit, sizeof(D3D12InitParams));
+      SCOPED_SERIALISE_CHUNK(SystemChunk::DriverInit, sizeof(D3D12InitParams) + sizeof(ResourceId));
 
       SERIALISE_ELEMENT(m_InitParams);
+      SERIALISE_ELEMENT(m_ResourceID);
     }
 
     RDCDEBUG("Inserting Resource Serialisers");
@@ -5403,6 +5404,16 @@ bool WrappedID3D12Device::ProcessChunk(ReadSerialiser &ser, D3D12Chunk context)
     {
       D3D12InitParams InitParams;
       SERIALISE_ELEMENT(InitParams);
+
+      if(ser.VersionAtLeast(0x21))
+      {
+        SERIALISE_ELEMENT(m_ResourceID);
+
+        AddResource(m_ResourceID, ResourceType::Device, "");
+        ResourceDescription &devdesc = GetReplay()->GetResourceDesc(m_ResourceID);
+        devdesc.SetCustomName("Device");
+        devdesc.initialisationChunks.clear();
+      }
 
       SERIALISE_CHECK_READ_ERRORS();
     }

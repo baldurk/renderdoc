@@ -385,6 +385,8 @@ private:
   void FinishCapture();
   void ContextEndFrame();
 
+  ResourceId GetContextID(uint32_t ctxlow);
+
   template <typename SerialiserType>
   bool Serialise_ContextConfiguration(SerialiserType &ser, void *ctx);
 
