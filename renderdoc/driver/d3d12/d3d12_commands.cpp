@@ -1132,6 +1132,10 @@ bool WrappedID3D12CommandQueue::ProcessChunk(ReadSerialiser &ser, D3D12Chunk chu
     else if(chunk == D3D12Chunk::SetCommandAnnotation || chunk == D3D12Chunk::SetQueueAnnotation)
     {
     }
+    else if((SystemChunk)chunk == SystemChunk::CaptureEnd)
+    {
+      // don't add this as an APIEvent
+    }
     else
     {
       if(!m_Cmd.m_AddedEventNode)
