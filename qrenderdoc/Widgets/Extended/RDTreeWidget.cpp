@@ -814,7 +814,10 @@ void RDTreeWidget::mouseMoveEvent(QMouseEvent *e)
 
   RDTreeWidgetItem *newHover = m_model->itemForIndex(m_currentHoverIndex);
 
-  if(m_hoverRole < 0 || newHover->data(m_hoverColumn, m_hoverRole).toBool())
+  bool shouldUpdateHover = m_hoverRole < 0 || newHover->data(m_hoverColumn, m_hoverRole).toBool() ||
+                           oldHover->data(m_hoverColumn, m_hoverRole).toBool();
+
+  if(shouldUpdateHover)
   {
     if(m_currentHoverIndex.column() == m_hoverColumn && m_hoverHandCursor)
     {
@@ -825,10 +828,6 @@ void RDTreeWidget::mouseMoveEvent(QMouseEvent *e)
     {
       unsetCursor();
     }
-  }
-  else
-  {
-    unsetCursor();
   }
 
   if(oldHover == newHover)
