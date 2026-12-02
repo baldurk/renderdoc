@@ -1088,7 +1088,7 @@ void WrappedID3D11DeviceContext::AddUsage(const ActionDescription &a)
   const D3D11RenderState *pipe = m_CurrentPipelineState;
   uint32_t e = a.eventId;
 
-  ActionFlags ActionMask = ActionFlags::Drawcall | ActionFlags::Dispatch | ActionFlags::CmdList;
+  ActionFlags ActionMask = ActionFlags::Drawcall | ActionFlags::Dispatch;
   if(!(a.flags & ActionMask))
     return;
 
