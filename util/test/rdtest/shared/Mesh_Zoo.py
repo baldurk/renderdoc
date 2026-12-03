@@ -1,5 +1,5 @@
 from __future__ import annotations
-from typing import Callable, List, Tuple
+from typing import Callable, List, Optional, Tuple
 import renderdoc as rd
 import rdtest
 
@@ -28,13 +28,21 @@ class Mesh_Zoo():
 
         rdtest.png_save(rdtest.get_tmp_path('output.png'), self.rows, dim, False)
 
-    def find_action(self, name: str):
+    def find_action_recurse(self, name: str, actions: List[rd.ActionDescription]) -> Optional[rd.ActionDescription]:
         action = None
 
-        for d in self.controller.GetRootActions():
+        for d in actions:
             if name in d.customName:
-                action = d
-                break
+                return d
+
+            action = self.find_action_recurse(name, d.children)
+            if action is not None:
+                return action
+
+        return action
+
+    def find_action(self, name: str):
+        action = self.find_action_recurse(name, self.controller.GetRootActions())
 
         if action is None:
             raise rdtest.TestFailureException(f"Couldn't find '{name}' action")
