@@ -1815,7 +1815,7 @@ void D3D11PipelineStateViewer::setState()
                 if(res.fixedBindNumber == reg)
                 {
                   shaderBind = &res;
-                  usedSlot = HasAccess(stage, m_Locations[i].category, b);
+                  usedSlot = HasAccess(refl->stage, m_Locations[i].category, b);
                   break;
                 }
               }
