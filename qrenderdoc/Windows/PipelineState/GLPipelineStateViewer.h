@@ -98,8 +98,7 @@ private:
   void addUBORow(const Descriptor &descriptor, uint32_t reg, uint32_t index,
                  const ConstantBlock *shaderBind, bool usedSlot, RDTreeWidget *ubos);
   void addImageSamplerRow(const Descriptor &descriptor, const SamplerDescriptor &samplerDescriptor,
-                          uint32_t reg, const ShaderResource *shaderTex,
-                          const ShaderSampler *shaderSamp, bool usedSlot,
+                          uint32_t reg, const ShaderResource *shaderTex, bool usedSlot,
                           const GLPipe::TextureCompleteness *texCompleteness,
                           RDTreeWidgetItem *textures, RDTreeWidgetItem *samplers);
   void addReadWriteRow(const Descriptor &descriptor, uint32_t reg, uint32_t index,

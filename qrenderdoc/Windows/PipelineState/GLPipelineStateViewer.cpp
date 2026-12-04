@@ -675,7 +675,7 @@ void GLPipelineStateViewer::setViewDetails(RDTreeWidgetItem *node, TextureDescri
 void GLPipelineStateViewer::addImageSamplerRow(const Descriptor &descriptor,
                                                const SamplerDescriptor &samplerDescriptor,
                                                uint32_t reg, const ShaderResource *shaderTex,
-                                               const ShaderSampler *shaderSamp, bool usedSlot,
+                                               bool usedSlot,
                                                const GLPipe::TextureCompleteness *texCompleteness,
                                                RDTreeWidgetItem *textures, RDTreeWidgetItem *samplers)
 {
@@ -1758,21 +1758,16 @@ void GLPipelineStateViewer::setState()
 
           const ShaderReflection *refl = shaderRefls[(uint32_t)stage];
 
-          const ShaderSampler *shaderSamp = NULL;
           const ShaderResource *shaderTex = NULL;
 
           const DescriptorAccess &access = stageAccesses[(uint32_t)stage];
           usedSlot = !access.staticallyUnused && access.type != DescriptorType::Unknown;
 
           if(refl && access.type != DescriptorType::Unknown)
-          {
             shaderTex = &refl->readOnlyResources[access.index];
-            shaderSamp = &refl->samplers[access.index];
-          }
 
-          addImageSamplerRow(m_Descriptors[i], m_SamplerDescriptors[i], reg, shaderTex, shaderSamp,
-                             usedSlot, texCompleteness, &textures[(uint32_t)stage],
-                             &samplers[(uint32_t)stage]);
+          addImageSamplerRow(m_Descriptors[i], m_SamplerDescriptors[i], reg, shaderTex, usedSlot,
+                             texCompleteness, &textures[(uint32_t)stage], &samplers[(uint32_t)stage]);
         }
       }
       else if(m_Locations[i].category == DescriptorCategory::ReadWriteResource)
