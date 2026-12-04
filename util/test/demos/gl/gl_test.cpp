@@ -130,6 +130,15 @@ void OpenGLGraphicsTest::PostInit()
   glBindBuffer(GL_ARRAY_BUFFER, 0);
 
   DefaultTriProgram = MakeProgram(GLDefaultVertex, GLDefaultPixel);
+
+  if(rdoc)
+  {
+    RENDERDOC_GLResourceReference ctx;
+    ctx.name = (uint32_t)(uintptr_t)mainContext;
+    for(uint32_t i = 0; i < mutedMessages.size(); i++)
+      rdoc->SetObjectAnnotation(mainContext, &ctx, ("__rd.debugmute." + std::to_string(i)).c_str(),
+                                eRENDERDOC_String, 0, RDAnnotationHelper(mutedMessages[i].c_str()));
+  }
 }
 
 void OpenGLGraphicsTest::Shutdown()

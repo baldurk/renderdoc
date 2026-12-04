@@ -305,6 +305,7 @@ private:
   rdcarray<DebugMessage> GetDebugMessages();
   void AddDebugMessage(DebugMessage msg);
 
+  rdcarray<rdcstr> m_MutedDebugMessages;
   bool m_SuppressDebugMessages = false;
 
   bool m_CaptureFailure = false;

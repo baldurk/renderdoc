@@ -1438,6 +1438,20 @@ bool WrappedOpenGL::Serialise_ContextConfiguration(SerialiserType &ser, void *ct
         GL.glBindFramebuffer(eGL_READ_FRAMEBUFFER, fbo);
         GL.glReadBuffer(eGL_COLOR_ATTACHMENT0);
       }
+
+      if(IsLoading(m_State))
+      {
+        const SDObject *a = GetReplay()->GetResourceDesc(Context).annotations;
+
+        if(a)
+          a = a->FindChildByKeyPath("__rd.debugmute");
+
+        if(a)
+        {
+          for(size_t i = 0; i < a->NumChildren(); i++)
+            m_MutedDebugMessages.push_back(a->GetChild(i)->AsString());
+        }
+      }
     }
 
     m_CurrentDefaultFBO = GetResourceManager()->GetResource(FBO).name;
@@ -3391,6 +3405,12 @@ void WrappedOpenGL::DebugSnoop(GLenum source, GLenum type, GLuint id, GLenum sev
   if(type != eGL_DEBUG_TYPE_PUSH_GROUP && type != eGL_DEBUG_TYPE_POP_GROUP &&
      type != eGL_DEBUG_TYPE_MARKER)
   {
+    for(const rdcstr &msg : m_MutedDebugMessages)
+    {
+      if(strstr(message, msg.c_str()))
+        return;
+    }
+
     if(type != eGL_DEBUG_TYPE_PERFORMANCE && type != eGL_DEBUG_TYPE_OTHER)
     {
       RDCLOG("Got a Debug message from %s, type %s, ID %d, severity %s:\n'%s'",

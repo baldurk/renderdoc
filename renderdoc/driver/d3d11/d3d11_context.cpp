@@ -493,7 +493,33 @@ bool WrappedID3D11DeviceContext::Serialise_BeginCaptureFrame(SerialiserType &ser
     }
 
     if(numAnnotations > 0)
+    {
       m_pDevice->GetReplay()->WriteFrameRecord().frameInfo.containsAnnotations = true;
+
+      if(m_pDevice->GetInfoQueue() && IsLoading(m_State))
+      {
+        const SDObject *a =
+            m_pDevice->GetReplay()->GetResourceDesc(m_pDevice->GetResourceID()).annotations;
+
+        if(a)
+          a = a->FindChildByKeyPath("__rd.debugmute");
+
+        if(a)
+        {
+          rdcarray<D3D11_MESSAGE_ID> mute;
+          for(size_t i = 0; i < a->NumChildren(); i++)
+          {
+            mute.push_back((D3D11_MESSAGE_ID)a->GetChild(i)->AsUInt32());
+          }
+
+          D3D11_INFO_QUEUE_FILTER filter = {};
+          filter.DenyList.NumIDs = (UINT)mute.size();
+          filter.DenyList.pIDList = mute.data();
+
+          m_pDevice->GetInfoQueue()->AddStorageFilterEntries(&filter);
+        }
+      }
+    }
   }
 
   return true;

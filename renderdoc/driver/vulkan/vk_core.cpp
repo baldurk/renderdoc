@@ -2769,7 +2769,23 @@ bool WrappedVulkan::Serialise_BeginCaptureFrame(SerialiserType &ser)
     }
 
     if(numAnnotations > 0)
+    {
       m_Replay->WriteFrameRecord().frameInfo.containsAnnotations = true;
+
+      if(IsLoading(m_State))
+      {
+        const SDObject *a = m_Replay->GetResourceDesc(GetResID(m_Device)).annotations;
+
+        if(a)
+          a = a->FindChildByKeyPath("__rd.debugmute");
+
+        if(a)
+        {
+          for(size_t i = 0; i < a->NumChildren(); i++)
+            m_MutedDebugMessages.push_back(a->GetChild(i)->AsString());
+        }
+      }
+    }
   }
 
   SERIALISE_CHECK_READ_ERRORS();
@@ -5860,8 +5876,21 @@ VkBool32 WrappedVulkan::DebugCallback(MessageSeverity severity, MessageCategory 
       return false;
     }
 
+    for(const rdcstr &msg : m_MutedDebugMessages)
+    {
+      if(strstr(pMessageId, msg.c_str()))
+        return false;
+    }
+
     RDCWARN("[%s] %s", pMessageId, pMessage);
   }
+
+  // some internal validation warnings that we don't want to be considered fatal but allow to be
+  // printed. these are things like using all descriptor sets - unfortunately we serialise
+  // annotations in BeginCaptureFrame which is after initialisation where some of these messages
+  // come from, so m_MutedDebugMessages won't contain it yet
+  if(strstr(pMessageId, "WARNING-GPU-Assisted-Validation"))
+    return false;
 
   if(m_ReplayOptions.strictValidation)
   {

@@ -855,6 +855,26 @@ bool VulkanGraphicsTest::Init()
     DefaultTriVB.upload(DefaultTri);
   }
 
+  if(rdoc)
+  {
+    VkDebugUtilsObjectTagInfoEXT tag = {
+        VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_TAG_INFO_EXT,
+        NULL,
+        VK_OBJECT_TYPE_DEVICE,
+        (uint64_t)device,
+        RENDERDOC_APIObjectAnnotationHelper,
+        sizeof(device),
+        device,
+    };
+
+    vkSetDebugUtilsObjectTagEXT(device, &tag);
+
+    void *d = RENDERDOC_DEVICEPOINTER_FROM_VKINSTANCE(instance);
+    for(uint32_t i = 0; i < mutedMessages.size(); i++)
+      rdoc->SetObjectAnnotation(d, device, ("__rd.debugmute." + std::to_string(i)).c_str(),
+                                eRENDERDOC_String, 0, RDAnnotationHelper(mutedMessages[i].c_str()));
+  }
+
   return true;
 }
 

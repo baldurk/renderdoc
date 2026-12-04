@@ -346,7 +346,15 @@ void D3D11GraphicsTest::PostDeviceCreate()
     filter.DenyList.NumIDs = (UINT)mutedMessages.size();
     filter.DenyList.pIDList = mutedMessages.data();
 
-    info->PushStorageFilter(&filter);
+    info->PushCopyOfStorageFilter();
+    info->AddStorageFilterEntries(&filter);
+  }
+
+  if(rdoc)
+  {
+    for(uint32_t i = 0; i < mutedMessages.size(); i++)
+      rdoc->SetObjectAnnotation(dev, dev, ("__rd.debugmute." + std::to_string(i)).c_str(),
+                                eRENDERDOC_Int32, 0, RDAnnotationHelper((int32_t)mutedMessages[i]));
   }
 
   dev1 = dev;
