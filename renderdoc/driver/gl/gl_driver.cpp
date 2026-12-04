@@ -5539,6 +5539,8 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
   if(!(a.flags & DrawDispatchMask))
     return;
 
+  const bool isDispatch = bool(a.flags & ActionFlags::Dispatch);
+
   GLResourceManager *rm = GetResourceManager();
 
   ContextPair &ctx = GetCtx();
@@ -5546,32 +5548,14 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
   uint32_t e = a.eventId;
 
   //////////////////////////////
-  // Input
-
-  if(a.flags & ActionFlags::Indexed)
-  {
-    GLuint ibuffer = 0;
-    GL.glGetIntegerv(eGL_ELEMENT_ARRAY_BUFFER_BINDING, (GLint *)&ibuffer);
-
-    if(ibuffer)
-      m_ResourceUses[rm->GetResID(BufferRes(ctx, ibuffer))].push_back(
-          EventUsage(e, ResourceUsage::IndexBuffer));
-  }
-
-  // Vertex buffers and attributes
-  GLint numVBufferBindings = GetNumVertexBuffers();
-
-  for(GLuint i = 0; i < (GLuint)numVBufferBindings; i++)
-  {
-    GLuint buffer = GetBoundVertexBuffer(i);
-
-    if(buffer)
-      m_ResourceUses[rm->GetResID(BufferRes(ctx, buffer))].push_back(
-          EventUsage(e, ResourceUsage::VertexBuffer));
-  }
-
-  //////////////////////////////
   // Shaders
+
+  int firstShader = 0, numShaders = int(ShaderStage::Pixel) + 1;
+  if(isDispatch)
+  {
+    firstShader = int(ShaderStage::Compute);
+    numShaders = 1;
+  }
 
   {
     GLRenderState rs;
@@ -5596,7 +5580,7 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
         const WrappedOpenGL::PipelineData &pipeDetails =
             GetPipeline(rm->GetResID(ProgramPipeRes(ctx, curProg)));
 
-        for(size_t i = 0; i < ARRAY_COUNT(pipeDetails.stageShaders); i++)
+        for(int i = firstShader; i < firstShader + numShaders; i++)
         {
           if(pipeDetails.stageShaders[i] != ResourceId())
           {
@@ -5613,7 +5597,7 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
       const WrappedOpenGL::ProgramData &progDetails =
           GetProgram(rm->GetResID(ProgramRes(ctx, curProg)));
 
-      for(size_t i = 0; i < ARRAY_COUNT(progDetails.stageShaders); i++)
+      for(int i = firstShader; i < firstShader + numShaders; i++)
       {
         if(progDetails.stageShaders[i] != ResourceId())
         {
@@ -5623,7 +5607,7 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
       }
     }
 
-    for(size_t i = 0; i < ARRAY_COUNT(refl); i++)
+    for(int i = firstShader; i < firstShader + numShaders; i++)
     {
       EventUsage cb = EventUsage(e, CBUsage(i));
       EventUsage ro = EventUsage(e, ResUsage(i));
@@ -5711,6 +5695,35 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
         }
       }
     }
+  }
+
+  // don't record usage for rasterization pipeline on dispatch calls
+  if(isDispatch)
+    return;
+
+  //////////////////////////////
+  // Input
+
+  if(a.flags & ActionFlags::Indexed)
+  {
+    GLuint ibuffer = 0;
+    GL.glGetIntegerv(eGL_ELEMENT_ARRAY_BUFFER_BINDING, (GLint *)&ibuffer);
+
+    if(ibuffer)
+      m_ResourceUses[rm->GetResID(BufferRes(ctx, ibuffer))].push_back(
+          EventUsage(e, ResourceUsage::IndexBuffer));
+  }
+
+  // Vertex buffers and attributes
+  GLint numVBufferBindings = GetNumVertexBuffers();
+
+  for(GLuint i = 0; i < (GLuint)numVBufferBindings; i++)
+  {
+    GLuint buffer = GetBoundVertexBuffer(i);
+
+    if(buffer)
+      m_ResourceUses[rm->GetResID(BufferRes(ctx, buffer))].push_back(
+          EventUsage(e, ResourceUsage::VertexBuffer));
   }
 
   //////////////////////////////
