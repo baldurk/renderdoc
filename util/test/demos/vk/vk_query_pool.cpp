@@ -76,6 +76,11 @@ RD_TEST(VK_Query_Pool, VulkanGraphicsTest)
     poolInfo.pipelineStatistics = VK_QUERY_PIPELINE_STATISTIC_VERTEX_SHADER_INVOCATIONS_BIT |
                                   VK_QUERY_PIPELINE_STATISTIC_FRAGMENT_SHADER_INVOCATIONS_BIT;
 
+    // do fewer queries if we're doing a validation run, since it doesn't affect correctness or the
+    // test but will make things faster
+    if(debugDevice)
+      poolInfo.queryCount /= 1024;
+
     VkQueryPool pool;
     vkCreateQueryPool(device, &poolInfo, NULL, &pool);
 
@@ -106,18 +111,22 @@ RD_TEST(VK_Query_Pool, VulkanGraphicsTest)
       // use a query from a previous frame then immediately reset it
       uint32_t prevQueryIdx = (curFrame % 4);
 
+      setMarker(cmd, "Query Copy Prev");
       vkCmdCopyQueryPoolResults(cmd, pool, 100 + prevQueryIdx, 1, vb.buffer,
                                 1024 + sizeof(uint64_t) * prevQueryIdx, sizeof(uint64_t),
                                 VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT);
+      setMarker(cmd, "Query Reset Prev");
       vkCmdResetQueryPool(cmd, pool, 100 + prevQueryIdx, 1);
 
       uint32_t curQueryIdx = ((curFrame + 1) % 4);
 
       // fill the next query
+      setMarker(cmd, "Query Cur Begin");
       vkCmdBeginQuery(cmd, pool, 100 + curQueryIdx, 0);
+      setMarker(cmd, "Query Cur End");
       vkCmdEndQuery(cmd, pool, 100 + curQueryIdx);
 
-      vkCmdResetQueryPool(cmd, pool, 123456, 1);
+      vkCmdResetQueryPool(cmd, pool, 12345, 1);
 
       VkImage swapimg =
           StartUsingBackbuffer(cmd, VK_ACCESS_TRANSFER_WRITE_BIT, VK_IMAGE_LAYOUT_GENERAL);
@@ -126,7 +135,7 @@ RD_TEST(VK_Query_Pool, VulkanGraphicsTest)
                            vkh::ClearColorValue(0.2f, 0.2f, 0.2f, 1.0f), 1,
                            vkh::ImageSubresourceRange());
 
-      vkCmdBeginQuery(cmd, pool, 123456, 0);
+      vkCmdBeginQuery(cmd, pool, 12345, 0);
 
       vkCmdBeginRenderPass(
           cmd, vkh::RenderPassBeginInfo(mainWindow->rp, mainWindow->GetFB(), mainWindow->scissor),
@@ -140,7 +149,7 @@ RD_TEST(VK_Query_Pool, VulkanGraphicsTest)
 
       vkCmdEndRenderPass(cmd);
 
-      vkCmdEndQuery(cmd, pool, 123456);
+      vkCmdEndQuery(cmd, pool, 12345);
 
       FinishUsingBackbuffer(cmd, VK_ACCESS_TRANSFER_WRITE_BIT, VK_IMAGE_LAYOUT_GENERAL);
 
