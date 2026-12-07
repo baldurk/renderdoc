@@ -3956,6 +3956,9 @@ static void CreateInputFetcher(rdcarray<uint32_t> &spv, const rdcarray<SpecConst
     ResultBase_helperBallot,
     ResultBase_numSubgroups,
     ResultBase_shadRate,
+    ResultBase_padding0,
+    ResultBase_padding1,
+    ResultBase_paddingForDoubles,
     ResultBase_firstUser,
   };
 
@@ -4381,8 +4384,11 @@ static void CreateInputFetcher(rdcarray<uint32_t> &spv, const rdcarray<SpecConst
     members.push_back({uint4Type, "helperBallot", offsetof(rdcspv::ResultDataBase, helperBallot)});
     members.push_back({uint32Type, "numSubgroups", offsetof(rdcspv::ResultDataBase, numSubgroups)});
     members.push_back({uint32Type, "shadRate", offsetof(rdcspv::ResultDataBase, shadRate)});
-
-    // uint2 padding
+    members.push_back({uint32Type, "padding0", offsetof(rdcspv::ResultDataBase, padding)});
+    members.push_back(
+        {uint32Type, "padding1", offsetof(rdcspv::ResultDataBase, padding) + sizeof(uint32_t)});
+    members.push_back(
+        {uint4Type, "paddingForDoubles", offsetof(rdcspv::ResultDataBase, paddingForDoubles)});
 
     const uint32_t dataStart = (uint32_t)AlignUp(sizeof(rdcspv::ResultDataBase), sizeof(Vec4f));
 
@@ -4413,6 +4419,8 @@ static void CreateInputFetcher(rdcarray<uint32_t> &spv, const rdcarray<SpecConst
           {uint32Type, "hit_count", offsetof(rdcspv::ResultBaseBuffer, hit_count)},
           {uint32Type, "total_count", offsetof(rdcspv::ResultBaseBuffer, total_count)},
           {uint32Type, "dummy", offsetof(rdcspv::ResultBaseBuffer, dummy)},
+          {uint32Type, "padding", offsetof(rdcspv::ResultBaseBuffer, padding)},
+          {uint4Type, "paddingForDoubles", offsetof(rdcspv::ResultBaseBuffer, paddingForDoubles)},
           {ResultDataRTArray, "hits", offsetof(rdcspv::ResultBaseBuffer, hits)},
       });
 
@@ -5115,7 +5123,7 @@ static void CreateInputFetcher(rdcarray<uint32_t> &spv, const rdcarray<SpecConst
 
       // get a pointer to the hit for our slot
       rdcspv::Id hit = ops.add(rdcspv::OpAccessChain(
-          hitptr, editor.MakeId(), structPtr, {editor.AddConstantImmediate<uint32_t>(3), slot}));
+          hitptr, editor.MakeId(), structPtr, {editor.AddConstantImmediate<uint32_t>(5), slot}));
 
       // store fixed properties. In the subgroup case this needs to be conditional for only the candidate thread
       rdcspv::Id fixedDataLabel = editor.MakeId(), fixedDataMerge = editor.MakeId();
