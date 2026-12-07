@@ -242,6 +242,8 @@ def run_test(pyrenderdoc: qrd.CaptureContext, widget: qrd.QWidget, data: str):
 
     watcher.test = rdtest.get_current_test()()
 
+    name = watcher.test.demos_test_name
+
     pyrenderdoc.ShowCaptureDialog()
     dialog = pyrenderdoc.GetCaptureDialog()
     s = dialog.Settings()
@@ -297,7 +299,7 @@ def filter_updated(selector: qrd.QWidget, filter: qrd.QWidget):
         demo_tests = rdtest.fetch_tests()
         test_avail = [x for x in demo_tests.keys() if demo_tests[x][0]]
 
-    tests = [x for x in tests if x in test_avail]
+    tests = [x for x in tests if rdtest.get_test(x).demos_test_name in test_avail]
 
     mqt.SetComboOptions(selector, tests)
 
