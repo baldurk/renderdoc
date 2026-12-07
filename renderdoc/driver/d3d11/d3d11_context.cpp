@@ -1113,6 +1113,11 @@ void WrappedID3D11DeviceContext::AddUsage(const ActionDescription &a)
   {
     const D3D11RenderState::Shader &sh = *shArr[s];
 
+    // Ensure shader reflection is set for shaders during the loading phase
+    WrappedShader *shad = (WrappedShader *)(WrappedID3D11Shader<ID3D11VertexShader> *)sh.Object;
+    if(shad)
+      shad->GetDetails();
+
     for(int i = 0; i < D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT; i++)
       if(sh.Used_CB(i))
         AddResourceUsage(GetIDForDeviceChild(sh.ConstantBuffers[i]), e, CBUsage(s));
