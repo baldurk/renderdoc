@@ -1101,11 +1101,11 @@ void WrappedID3D11DeviceContext::AddUsage(const ActionDescription &a)
       &pipe->VS, &pipe->HS, &pipe->DS, &pipe->GS, &pipe->PS, &pipe->CS,
   };
 
-  int firstShader = 0, numShaders = 5;
+  int firstShader = 0, numShaders = int(ShaderStage::Pixel) + 1;
 
   if(isDispatch)
   {
-    firstShader = 5;
+    firstShader = int(ShaderStage::Compute);
     numShaders = 1;
   }
 
