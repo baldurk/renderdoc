@@ -6470,7 +6470,7 @@ void WrappedVulkan::AddUsageForDescriptorBuffers(VulkanEventNode &eventNode,
       AddUsageForDescriptorBufferBind(
           eventNode, def, descriptorBytes, DescriptorDataSize(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER),
           DescriptorType::ConstantBuffer, constantBlock.fixedBindSetOrSpace,
-          constantBlock.fixedBindNumber, ResourceUsage(uint32_t(ResourceUsage::VS_Constants) + shad));
+          constantBlock.fixedBindNumber, CBUsage(shad));
     }
 
     for(const ShaderResource &res : sh.refl->readOnlyResources)
@@ -6478,8 +6478,7 @@ void WrappedVulkan::AddUsageForDescriptorBuffers(VulkanEventNode &eventNode,
       AddUsageForDescriptorBufferBind(
           eventNode, def, descriptorBytes,
           DescriptorDataSize(MakeVkDescriptorType(res.descriptorType, res.isInputAttachment)),
-          res.descriptorType, res.fixedBindSetOrSpace, res.fixedBindNumber,
-          ResourceUsage(uint32_t(ResourceUsage::VS_Resource) + shad));
+          res.descriptorType, res.fixedBindSetOrSpace, res.fixedBindNumber, ResUsage(shad));
     }
 
     for(const ShaderResource &res : sh.refl->readWriteResources)
@@ -6487,8 +6486,7 @@ void WrappedVulkan::AddUsageForDescriptorBuffers(VulkanEventNode &eventNode,
       AddUsageForDescriptorBufferBind(
           eventNode, def, descriptorBytes,
           DescriptorDataSize(MakeVkDescriptorType(res.descriptorType, false)), res.descriptorType,
-          res.fixedBindSetOrSpace, res.fixedBindNumber,
-          ResourceUsage(uint32_t(ResourceUsage::VS_RWResource) + shad));
+          res.fixedBindSetOrSpace, res.fixedBindNumber, RWResUsage(shad));
     }
   }
 
@@ -6599,20 +6597,19 @@ void WrappedVulkan::AddUsageForDescriptorSets(VulkanEventNode &eventNode)
         continue;
 
       AddUsageForDescriptorSetBind(eventNode, constantBlock.fixedBindSetOrSpace,
-                                   constantBlock.fixedBindNumber,
-                                   ResourceUsage(uint32_t(ResourceUsage::VS_Constants) + shad));
+                                   constantBlock.fixedBindNumber, CBUsage(shad));
     }
 
     for(const ShaderResource &res : sh.refl->readOnlyResources)
     {
       AddUsageForDescriptorSetBind(eventNode, res.fixedBindSetOrSpace, res.fixedBindNumber,
-                                   ResourceUsage(uint32_t(ResourceUsage::VS_Resource) + shad));
+                                   ResUsage(shad));
     }
 
     for(const ShaderResource &res : sh.refl->readWriteResources)
     {
       AddUsageForDescriptorSetBind(eventNode, res.fixedBindSetOrSpace, res.fixedBindNumber,
-                                   ResourceUsage(uint32_t(ResourceUsage::VS_RWResource) + shad));
+                                   RWResUsage(shad));
     }
   }
 }
