@@ -494,7 +494,11 @@ void WrappedID3D12Resource::RefBuffers(D3D12ResourceManager *rm)
 {
   // only buffers go into m_Addresses
   for(ResourceId id : m_Addresses.GetIDs())
-    rm->MarkResourceFrameReferenced(id, eFrameRef_Read);
+  {
+    D3D12ResourceRecord *record = rm->GetResourceRecord(id);
+    if(record && !record->InternalResource)
+      rm->MarkResourceFrameReferenced(id, eFrameRef_Read);
+  }
 }
 
 void WrappedID3D12Resource::GetMappableIDs(D3D12ResourceManager *rm,
@@ -520,7 +524,7 @@ rdcarray<ID3D12Resource *> WrappedID3D12Resource::AddRefBuffersBeforeCapture(D3D
   for(size_t i = 0; i < addresses.size(); i++)
   {
     ID3D12Resource *resource = (ID3D12Resource *)rm->GetResource(addresses[i].id);
-    if(resource)
+    if(resource && GetRecord(resource) && !GetRecord(resource)->InternalResource)
     {
       resource->AddRef();
       ret.push_back(resource);

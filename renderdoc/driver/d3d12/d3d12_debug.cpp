@@ -134,19 +134,31 @@ D3D12DebugManager::D3D12DebugManager(WrappedID3D12Device *wrapper)
 
   m_pDevice = wrapper;
 
-  D3D12ResourceManager *rm = wrapper->GetResourceManager();
+  D3D12ResourceManager *rm = m_pDevice->GetResourceManager();
 
-  HRESULT hr = S_OK;
-
-  const uint32_t rtvCount = 1024;
+  // create resources needed during capture (and replay) here. Anything replay-only should only be
+  // created in CreateReplayResources
 
   D3D12_DESCRIPTOR_HEAP_DESC desc;
-  desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
   desc.NodeMask = 1;
-  desc.NumDescriptors = rtvCount;
-  desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
+  desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
+  desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
+  desc.NumDescriptors = AlignUp16((uint32_t)MAX_SRV_SLOT);
 
-  RDCCOMPILE_ASSERT(MAX_RTV_SLOT < rtvCount, "Increase size of RTV heap");
+  HRESULT hr = m_pDevice->CreateDescriptorHeap(&desc, __uuidof(ID3D12DescriptorHeap),
+                                               (void **)&cbvsrvuavHeap);
+  m_pDevice->InternalRef();
+
+  if(FAILED(hr))
+  {
+    RDCERR("Couldn't create CBV/SRV descriptor heap! HRESULT: %s", ToStr(hr).c_str());
+  }
+
+  rm->SetInternalResource(cbvsrvuavHeap);
+
+  desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
+  desc.NumDescriptors = AlignUp16((uint32_t)MAX_RTV_SLOT);
+  desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
 
   hr = m_pDevice->CreateDescriptorHeap(&desc, __uuidof(ID3D12DescriptorHeap), (void **)&rtvHeap);
   m_pDevice->InternalRef();
@@ -158,12 +170,8 @@ D3D12DebugManager::D3D12DebugManager(WrappedID3D12Device *wrapper)
 
   rm->SetInternalResource(rtvHeap);
 
-  const uint32_t dsvCount = 80;
-
-  desc.NumDescriptors = dsvCount;
+  desc.NumDescriptors = AlignUp16((uint32_t)MAX_DSV_SLOT);
   desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
-
-  RDCCOMPILE_ASSERT(MAX_DSV_SLOT < dsvCount, "Increase size of DSV heap");
 
   hr = m_pDevice->CreateDescriptorHeap(&desc, __uuidof(ID3D12DescriptorHeap), (void **)&dsvHeap);
   m_pDevice->InternalRef();
@@ -175,12 +183,129 @@ D3D12DebugManager::D3D12DebugManager(WrappedID3D12Device *wrapper)
 
   rm->SetInternalResource(dsvHeap);
 
-  const uint32_t srvCount = 4096;
+  D3D12ShaderCache *shaderCache = m_pDevice->GetShaderCache();
 
-  desc.NumDescriptors = srvCount;
+  shaderCache->SetCaching(true);
+
+  {
+    bytebuf root = EncodeRootSig(
+        m_pDevice->RootSigVersion(),
+        {
+            // cbuffer
+            cbvParam(D3D12_SHADER_VISIBILITY_PIXEL, 0, 0),
+            // normal SRVs (2x, 4x, 8x, 16x, 32x)
+            tableParam(D3D12_SHADER_VISIBILITY_PIXEL, D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, 5),
+            // stencil SRVs (2x, 4x, 8x, 16x, 32x)
+            tableParam(D3D12_SHADER_VISIBILITY_PIXEL, D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 11, 5),
+        });
+
+    hr = m_pDevice->CreateRootSignature(0, root.data(), root.size(), __uuidof(ID3D12RootSignature),
+                                        (void **)&m_ArrayMSAARootSig);
+    m_pDevice->InternalRef();
+
+    rm->SetInternalResource(m_ArrayMSAARootSig);
+  }
+
+  {
+    rdcstr hlsl = GetEmbeddedResource(misc_hlsl);
+
+    shaderCache->GetShaderBlob(hlsl, "RENDERDOC_FullscreenVS", D3DCOMPILE_WARNINGS_ARE_ERRORS, {},
+                               "vs_5_0", &m_FullscreenVS);
+    shaderCache->GetShaderBlob(hlsl, "RENDERDOC_DiscardDepthPS", D3DCOMPILE_WARNINGS_ARE_ERRORS, {},
+                               "ps_5_0", &m_DiscardDepthPS);
+    shaderCache->GetShaderBlob(hlsl, "RENDERDOC_DiscardFloatPS", D3DCOMPILE_WARNINGS_ARE_ERRORS, {},
+                               "ps_5_0", &m_DiscardFloatPS);
+    shaderCache->GetShaderBlob(hlsl, "RENDERDOC_DiscardSIntPS", D3DCOMPILE_WARNINGS_ARE_ERRORS, {},
+                               "ps_5_0", &m_DiscardSIntPS);
+    shaderCache->GetShaderBlob(hlsl, "RENDERDOC_DiscardUIntPS", D3DCOMPILE_WARNINGS_ARE_ERRORS, {},
+                               "ps_5_0", &m_DiscardUIntPS);
+  }
+
+  {
+    rdcstr multisamplehlsl = GetEmbeddedResource(multisample_hlsl);
+
+    shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_UIntCopyMSToArray",
+                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_UIntMS2Array);
+    shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_SIntCopyMSToArray",
+                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_SIntMS2Array);
+    shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_FloatCopyMSToArray",
+                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_FloatMS2Array);
+    shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_DepthCopyMSToArray",
+                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_DepthMS2Array);
+
+    shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_UIntCopyArrayToMS",
+                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_UIntArray2MS);
+    shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_SIntCopyArrayToMS",
+                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_SIntArray2MS);
+    shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_FloatCopyArrayToMS",
+                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_FloatArray2MS);
+    shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_DepthCopyArrayToMS",
+                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_DepthArray2MS);
+  }
+
+  shaderCache->SetCaching(false);
+
+  hr = m_pDevice->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT,
+                                         __uuidof(ID3D12CommandAllocator), (void **)&m_DebugAlloc);
+  m_pDevice->InternalRef();
+
+  if(FAILED(hr))
+  {
+    RDCERR("Failed to create readback command allocator, HRESULT: %s", ToStr(hr).c_str());
+  }
+
+  rm->SetInternalResource(m_DebugAlloc);
+
+  m_pDevice->CreateFence(0, D3D12_FENCE_FLAG_NONE, __uuidof(ID3D12Fence), (void **)&m_DebugFence);
+  m_pDevice->InternalRef();
+
+  rm->SetInternalResource(m_DebugFence);
+
+  ID3D12GraphicsCommandList *list = NULL;
+
+  if(m_DebugAlloc)
+  {
+    hr = m_pDevice->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, m_DebugAlloc, NULL,
+                                      __uuidof(ID3D12GraphicsCommandList), (void **)&list);
+    m_pDevice->InternalRef();
+
+    // safe to upcast - this is a wrapped object
+    m_DebugList = (ID3D12GraphicsCommandListX *)list;
+
+    if(FAILED(hr))
+    {
+      RDCERR("Failed to create readback command list, HRESULT: %s", ToStr(hr).c_str());
+    }
+  }
+
+  rm->SetInternalResource(m_DebugList);
+
+  if(m_DebugList)
+    m_DebugList->Close();
+
+  static const UINT64 bufsize = 2 * 1024 * 1024;
+
+  m_RingConstantBuffer = MakeCBuffer(bufsize);
+  m_RingConstantOffset = 0;
+  m_pDevice->InternalRef();
+
+  rm->SetInternalResource(m_RingConstantBuffer);
+
+  if(RenderDoc::Inst().IsReplayApp())
+    CreateReplayResources();
+}
+
+void D3D12DebugManager::CreateReplayResources()
+{
+  D3D12ResourceManager *rm = m_pDevice->GetResourceManager();
+
+  HRESULT hr = S_OK;
+
+  D3D12_DESCRIPTOR_HEAP_DESC desc;
+  desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
+  desc.NodeMask = 1;
+  desc.NumDescriptors = AlignUp16((uint32_t)MAX_SRV_SLOT);
   desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
-
-  RDCCOMPILE_ASSERT(MAX_SRV_SLOT < srvCount, "Increase size of CBV/SRV/UAV heap");
 
   hr = m_pDevice->CreateDescriptorHeap(&desc, __uuidof(ID3D12DescriptorHeap), (void **)&uavClearHeap);
   m_pDevice->InternalRef();
@@ -192,25 +317,9 @@ D3D12DebugManager::D3D12DebugManager(WrappedID3D12Device *wrapper)
 
   rm->SetInternalResource(uavClearHeap);
 
-  desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-
-  hr = m_pDevice->CreateDescriptorHeap(&desc, __uuidof(ID3D12DescriptorHeap),
-                                       (void **)&cbvsrvuavHeap);
-  m_pDevice->InternalRef();
-
-  if(FAILED(hr))
-  {
-    RDCERR("Couldn't create CBV/SRV descriptor heap! HRESULT: %s", ToStr(hr).c_str());
-  }
-
-  rm->SetInternalResource(cbvsrvuavHeap);
-
-  const uint32_t samplerCount = 300;
-
-  desc.NumDescriptors = samplerCount;
+  desc.NumDescriptors = AlignUp16((uint32_t)MAX_SAMPLER_SLOT);
   desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER;
-
-  RDCCOMPILE_ASSERT(MAX_SAMPLER_SLOT < samplerCount, "Increase size of sampler heap");
+  desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
 
   hr = m_pDevice->CreateDescriptorHeap(&desc, __uuidof(ID3D12DescriptorHeap), (void **)&samplerHeap);
   m_pDevice->InternalRef();
@@ -244,34 +353,9 @@ D3D12DebugManager::D3D12DebugManager(WrappedID3D12Device *wrapper)
   samp.ptr += sizeof(D3D12Descriptor);
   m_pDevice->CreateSampler(&sampDesc, samp);
 
-  static const UINT64 bufsize = 2 * 1024 * 1024;
-
-  m_RingConstantBuffer = MakeCBuffer(bufsize);
-  m_RingConstantOffset = 0;
-  m_pDevice->InternalRef();
-
   D3D12ShaderCache *shaderCache = m_pDevice->GetShaderCache();
 
   shaderCache->SetCaching(true);
-
-  {
-    bytebuf root = EncodeRootSig(
-        m_pDevice->RootSigVersion(),
-        {
-            // cbuffer
-            cbvParam(D3D12_SHADER_VISIBILITY_PIXEL, 0, 0),
-            // normal SRVs (2x, 4x, 8x, 16x, 32x)
-            tableParam(D3D12_SHADER_VISIBILITY_PIXEL, D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, 5),
-            // stencil SRVs (2x, 4x, 8x, 16x, 32x)
-            tableParam(D3D12_SHADER_VISIBILITY_PIXEL, D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 11, 5),
-        });
-
-    hr = m_pDevice->CreateRootSignature(0, root.data(), root.size(), __uuidof(ID3D12RootSignature),
-                                        (void **)&m_ArrayMSAARootSig);
-    m_pDevice->InternalRef();
-
-    rm->SetInternalResource(m_ArrayMSAARootSig);
-  }
 
   {
     bytebuf root = EncodeRootSig(m_pDevice->RootSigVersion(),
@@ -338,6 +422,8 @@ D3D12DebugManager::D3D12DebugManager(WrappedID3D12Device *wrapper)
                                             __uuidof(ID3D12Resource), (void **)&m_MeshletBuf);
     m_pDevice->InternalRef();
 
+    rm->SetInternalResource(m_MeshletBuf);
+
     if(FAILED(hr))
     {
       RDCERR("Failed to create meshlet size buffer, HRESULT: %s", ToStr(hr).c_str());
@@ -345,43 +431,6 @@ D3D12DebugManager::D3D12DebugManager(WrappedID3D12Device *wrapper)
 
     if(m_MeshletBuf)
       m_MeshletBuf->SetName(L"m_MeshletBuf");
-  }
-
-  {
-    rdcstr hlsl = GetEmbeddedResource(misc_hlsl);
-
-    shaderCache->GetShaderBlob(hlsl, "RENDERDOC_FullscreenVS", D3DCOMPILE_WARNINGS_ARE_ERRORS, {},
-                               "vs_5_0", &m_FullscreenVS);
-    shaderCache->GetShaderBlob(hlsl, "RENDERDOC_DiscardDepthPS", D3DCOMPILE_WARNINGS_ARE_ERRORS, {},
-                               "ps_5_0", &m_DiscardDepthPS);
-    shaderCache->GetShaderBlob(hlsl, "RENDERDOC_DiscardFloatPS", D3DCOMPILE_WARNINGS_ARE_ERRORS, {},
-                               "ps_5_0", &m_DiscardFloatPS);
-    shaderCache->GetShaderBlob(hlsl, "RENDERDOC_DiscardSIntPS", D3DCOMPILE_WARNINGS_ARE_ERRORS, {},
-                               "ps_5_0", &m_DiscardSIntPS);
-    shaderCache->GetShaderBlob(hlsl, "RENDERDOC_DiscardUIntPS", D3DCOMPILE_WARNINGS_ARE_ERRORS, {},
-                               "ps_5_0", &m_DiscardUIntPS);
-  }
-
-  {
-    rdcstr multisamplehlsl = GetEmbeddedResource(multisample_hlsl);
-
-    shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_UIntCopyMSToArray",
-                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_UIntMS2Array);
-    shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_SIntCopyMSToArray",
-                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_SIntMS2Array);
-    shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_FloatCopyMSToArray",
-                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_FloatMS2Array);
-    shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_DepthCopyMSToArray",
-                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_DepthMS2Array);
-
-    shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_UIntCopyArrayToMS",
-                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_UIntArray2MS);
-    shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_SIntCopyArrayToMS",
-                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_SIntArray2MS);
-    shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_FloatCopyArrayToMS",
-                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_FloatArray2MS);
-    shaderCache->GetShaderBlob(multisamplehlsl, "RENDERDOC_DepthCopyArrayToMS",
-                               D3DCOMPILE_WARNINGS_ARE_ERRORS, {}, "ps_5_0", &m_DepthArray2MS);
   }
 
   {
@@ -435,6 +484,8 @@ D3D12DebugManager::D3D12DebugManager(WrappedID3D12Device *wrapper)
                                         (void **)&m_EIPatchRootSig);
     m_pDevice->InternalRef();
 
+    rm->SetInternalResource(m_EIPatchRootSig);
+
     if(FAILED(hr))
     {
       RDCERR("Couldn't create execute indirect patching RootSig! HRESULT: %s", ToStr(hr).c_str());
@@ -459,6 +510,8 @@ D3D12DebugManager::D3D12DebugManager(WrappedID3D12Device *wrapper)
     hr = m_pDevice->CreateComputePipelineState(&compPipeDesc, __uuidof(ID3D12PipelineState),
                                                (void **)&m_EIPatchPso);
     m_pDevice->InternalRef();
+
+    rm->SetInternalResource(m_EIPatchPso);
 
     if(FAILED(hr))
     {
@@ -505,44 +558,6 @@ D3D12DebugManager::D3D12DebugManager(WrappedID3D12Device *wrapper)
 
   rm->SetInternalResource(m_ReadbackBuffer);
 
-  hr = m_pDevice->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT,
-                                         __uuidof(ID3D12CommandAllocator), (void **)&m_DebugAlloc);
-  m_pDevice->InternalRef();
-
-  if(FAILED(hr))
-  {
-    RDCERR("Failed to create readback command allocator, HRESULT: %s", ToStr(hr).c_str());
-  }
-
-  rm->SetInternalResource(m_DebugAlloc);
-
-  m_pDevice->CreateFence(0, D3D12_FENCE_FLAG_NONE, __uuidof(ID3D12Fence), (void **)&m_DebugFence);
-  m_pDevice->InternalRef();
-
-  rm->SetInternalResource(m_DebugFence);
-
-  ID3D12GraphicsCommandList *list = NULL;
-
-  if(m_DebugAlloc)
-  {
-    hr = m_pDevice->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, m_DebugAlloc, NULL,
-                                      __uuidof(ID3D12GraphicsCommandList), (void **)&list);
-    m_pDevice->InternalRef();
-
-    // safe to upcast - this is a wrapped object
-    m_DebugList = (ID3D12GraphicsCommandListX *)list;
-
-    if(FAILED(hr))
-    {
-      RDCERR("Failed to create readback command list, HRESULT: %s", ToStr(hr).c_str());
-    }
-  }
-
-  rm->SetInternalResource(m_DebugList);
-
-  if(m_DebugList)
-    m_DebugList->Close();
-
   {
     ResourceFormat fmt;
     fmt.type = ResourceFormatType::Regular;
@@ -557,6 +572,8 @@ D3D12DebugManager::D3D12DebugManager(WrappedID3D12Device *wrapper)
     m_pDevice->InternalRef();
     FillBuffer(m_DiscardConstantsDiscard, 0, pattern.data(), pattern.size());
 
+    rm->SetInternalResource(m_DiscardConstantsDiscard);
+
     fmt.compType = CompType::Float;
     pattern = GetDiscardPattern(DiscardType::UndefinedTransition, fmt);
     fmt.compType = CompType::UInt;
@@ -565,6 +582,8 @@ D3D12DebugManager::D3D12DebugManager(WrappedID3D12Device *wrapper)
     m_DiscardConstantsUndefined = MakeCBuffer(pattern.size());
     m_pDevice->InternalRef();
     FillBuffer(m_DiscardConstantsUndefined, 0, pattern.data(), pattern.size());
+
+    rm->SetInternalResource(m_DiscardConstantsUndefined);
 
     bytebuf root = EncodeRootSig(m_pDevice->RootSigVersion(),
                                  {
@@ -575,6 +594,8 @@ D3D12DebugManager::D3D12DebugManager(WrappedID3D12Device *wrapper)
     hr = m_pDevice->CreateRootSignature(0, root.data(), root.size(), __uuidof(ID3D12RootSignature),
                                         (void **)&m_DiscardRootSig);
     m_pDevice->InternalRef();
+
+    rm->SetInternalResource(m_DiscardRootSig);
   }
 }
 

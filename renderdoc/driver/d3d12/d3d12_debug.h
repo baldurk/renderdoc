@@ -236,6 +236,7 @@ public:
   bool PixelHistoryDestroyResources(D3D12PixelHistoryResources &resources);
 
 private:
+  void CreateReplayResources();
   bool CreateShaderDebugResources();
 
   rdcpair<ID3D12PipelineState *, ID3D12PipelineState *> D3D12DebugManager::GetMSToArrayPSOs(
