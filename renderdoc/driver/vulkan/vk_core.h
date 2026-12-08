@@ -305,6 +305,8 @@ private:
   rdcarray<DebugMessage> GetDebugMessages();
   void AddDebugMessage(DebugMessage msg);
 
+  bool m_SuppressDebugMessages = false;
+
   bool m_CaptureFailure = false;
   uint64_t m_LastCaptureFailed = 0;
   RDResult m_LastCaptureError = ResultCode::Succeeded;

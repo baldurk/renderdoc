@@ -5835,6 +5835,12 @@ VkBool32 WrappedVulkan::DebugCallback(MessageSeverity severity, MessageCategory 
        strstr(pMessage, "VK_KHR_driver_properties"))
       return false;
 
+    if(m_SuppressDebugMessages)
+    {
+      RDCWARN("Suppressed [%s]", pMessageId);
+      return false;
+    }
+
     RDCWARN("[%s] %s", pMessageId, pMessage);
   }
 
