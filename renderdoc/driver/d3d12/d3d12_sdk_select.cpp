@@ -318,31 +318,41 @@ D3D12DevConfiguration *D3D12_PrepareReplaySDKVersion(bool untrustedCapture, UINT
                                                      bytebuf d3d12core_file,
                                                      bytebuf d3d12sdklayers_file, HMODULE d3d12lib)
 {
-  // D3D12Core shouldn't be loaded at this point, but it might be due to bugs. If it is, we don't do
-  // anything to change it anymore so we have to just handle what we have.
-  // In theory it might be possible to load multiple d3d12cores using the new dll selection API, but
-  // that's probably not stable/reliable so we don't use it.
-  HMODULE D3D12Core = GetModuleHandleA("D3D12Core.dll");
-  if(D3D12Core != NULL)
+  // D3D12Core shouldn't be loaded at this point, but it might be due to validation leaking a
+  // refcount on it. If it is loaded, we will still continue on and potentially load a different D3D12Core,
+  // but the replay may be unstable after that point as it's unclear if this is really tested/supported.
+  rdcstr loaded_path;
+  DWORD loaded_ver = 0;
+
   {
-    DWORD *ver_ptr = (DWORD *)GetProcAddress(D3D12Core, "D3D12SDKVersion");
+    HMODULE D3D12Core = GetModuleHandleA("D3D12Core.dll");
+    if(D3D12Core != NULL)
+    {
+      DWORD *ver_ptr = (DWORD *)GetProcAddress(D3D12Core, "D3D12SDKVersion");
 
-    // if the core that's loaded is sufficient, don't show any warnings
-    if(ver_ptr && SDKVersion <= *ver_ptr)
-      return NULL;
+      wchar_t fn[MAX_PATH + 1] = {};
+      GetModuleFileNameW(D3D12Core, fn, MAX_PATH);
 
-    RDCWARN(
-        "D3D12Core.dll was already loaded before replay started. This may be caused by a D3D12 "
-        "runtime bug if the validation layers are enabled, that means D3D12 is never unloaded.");
+      loaded_path = get_dirname(StringFormat::Wide2UTF8(fn));
 
-    if(ver_ptr)
-      RDCWARN("The existing D3D12Core.dll is version %u but this capture requires version %u",
-              *ver_ptr, SDKVersion);
-    else
-      RDCWARN("The existing D3D12Core.dll had an unknown version, this capture requires version %u",
-              SDKVersion);
+      RDCWARN(
+          "D3D12Core.dll was already loaded before replay started. This may be caused by a D3D12 "
+          "deliberate leak if the validation layers are enabled, that means D3D12 is never "
+          "unloaded.");
 
-    return NULL;
+      if(ver_ptr)
+      {
+        loaded_ver = *ver_ptr;
+        RDCWARN("The loaded D3D12Core.dll is version %u, this capture requires version %u",
+                *ver_ptr, SDKVersion);
+      }
+      else
+      {
+        RDCWARN(
+            "The existing D3D12Core.dll had an unknown version, this capture requires version %u",
+            SDKVersion);
+      }
+    }
   }
 
   static bool core_fetched = false, hooks_applied = false;
@@ -397,13 +407,17 @@ D3D12DevConfiguration *D3D12_PrepareReplaySDKVersion(bool untrustedCapture, UINT
   // similarly, if the system version is enough then the user didn't use a new runtime (or they used
   // what was at the time a new runtime but is now available in the system...), so also abort.
   // That means we'll only do the interception & patching when we think it's really needed.
-  // The only exception is if the user has configured a force override, in which case we always use
-  // it.
-  if(SDKVersion <= SystemCoreVersion && D3D12_D3D12CoreDirPath().empty())
+  // The only exceptions are if the user has configured a force override, in which case we always use
+  // it, or else if there's already one in the process in which case we'll try and forcibly use it.
+  if(SDKVersion <= SystemCoreVersion && D3D12_D3D12CoreDirPath().empty() && loaded_path.empty())
     return NULL;
 
   // *always* use the user's path if it exists
   D3D12Core_Override_Path = D3D12_D3D12CoreDirPath();
+
+  // if the loaded version is new enough, use that over anything embedded to reduce risk of problems
+  if(D3D12Core_Override_Path.empty() && loaded_ver >= SDKVersion)
+    D3D12Core_Override_Path = loaded_path;
 
   DWORD OverrideDllVersion = 0;
 
@@ -540,6 +554,10 @@ D3D12DevConfiguration *D3D12_PrepareReplaySDKVersion(bool untrustedCapture, UINT
       {
         RDCERR("Can't open DLL! Wrong architecture or incompatible? system dll will be used");
         D3D12Core_Override_Path.clear();
+      }
+      else
+      {
+        RDCLOG("Wrote D3D12Core.dll to disk from capture");
       }
 
       FreeLibrary(ret);
