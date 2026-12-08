@@ -199,7 +199,7 @@ struct alias2
 float4 main(v2f IN) : SV_Target0
 {
   StructuredBuffer<tex_ref> buf = ResourceDescriptorHeap[8];
-  int ZERO = floor(IN.uv.x/(IN.uv.x+1.0e-6f));
+  int ZERO = floor((IN.uv.x+1.0f)/(IN.uv.x+2.0f));
   int ONE = ZERO + 1;
 
   if(IN.uv.y < 0.1f)
