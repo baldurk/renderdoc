@@ -617,7 +617,7 @@ bool WrappedOpenGL::Serialise_glNamedBufferDataEXT(SerialiserType &ser, GLuint b
       m_Buffers[id].size = bytesize;
     }
 
-    if(IsLoading(m_State) && m_CurEventID > 0)
+    if(IsAddingEvents())
       AddEventResourceUsage(id, ResourceUsage::CPUWrite);
 
     AddResourceInitChunk(buffer);
@@ -963,7 +963,7 @@ bool WrappedOpenGL::Serialise_glNamedBufferSubDataEXT(SerialiserType &ser, GLuin
 
   if(IsReplayingAndReading())
   {
-    if(IsLoading(m_State) && m_CurEventID > 0)
+    if(IsAddingEvents())
       AddEventResourceUsage(GetResourceManager()->GetResID(buffer), ResourceUsage::CPUWrite);
 
     GL.glNamedBufferSubDataEXT(buffer.name, (GLintptr)offset, (GLsizeiptr)bytesize, data);
@@ -1105,7 +1105,7 @@ bool WrappedOpenGL::Serialise_glNamedCopyBufferSubDataEXT(SerialiserType &ser,
     GL.glNamedCopyBufferSubDataEXT(readBuffer.name, writeBuffer.name, (GLintptr)readOffset,
                                    (GLintptr)writeOffset, (GLsizeiptr)size);
 
-    if(IsLoading(m_State) && m_CurEventID > 0)
+    if(IsAddingEvents())
     {
       AddEvent();
 
@@ -2661,7 +2661,7 @@ bool WrappedOpenGL::Serialise_glUnmapNamedBufferEXT(SerialiserType &ser, GLuint 
 
   if(IsReplayingAndReading() && diffEnd > diffStart && MapWrittenData && length > 0)
   {
-    if(IsLoading(m_State) && m_CurEventID > 0)
+    if(IsAddingEvents())
       AddEventResourceUsage(GetResourceManager()->GetResID(buffer), ResourceUsage::CPUWrite);
 
     void *ptr = GL.glMapNamedBufferRangeEXT(buffer.name, (GLintptr)(offset + diffStart),
@@ -2879,7 +2879,7 @@ bool WrappedOpenGL::Serialise_glFlushMappedNamedBufferRangeEXT(SerialiserType &s
 
   if(IsReplayingAndReading() && buffer.name && FlushedData && length > 0)
   {
-    if(IsLoading(m_State) && m_CurEventID > 0)
+    if(IsAddingEvents())
       AddEventResourceUsage(GetResourceManager()->GetResID(buffer), ResourceUsage::CPUWrite);
 
     // perform a map of the range and copy the data, to emulate the modified region being flushed

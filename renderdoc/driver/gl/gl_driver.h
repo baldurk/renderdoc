@@ -235,6 +235,7 @@ private:
   SDFile *m_StructuredFile;
   SDFile *m_StoredStructuredData;
 
+  bool IsAddingEvents() { return (IsLoading(m_State) && (m_CurEventID > 0)); }
   void AddResource(ResourceId id, ResourceType type, const char *defaultNamePrefix);
   void DerivedResource(GLResource parent, ResourceId child);
   void AddResourceCurChunk(ResourceDescription &descr);
