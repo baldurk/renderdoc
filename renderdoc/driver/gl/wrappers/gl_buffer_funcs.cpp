@@ -618,7 +618,7 @@ bool WrappedOpenGL::Serialise_glNamedBufferDataEXT(SerialiserType &ser, GLuint b
     }
 
     if(IsLoading(m_State) && m_CurEventID > 0)
-      m_ResourceUses[id].push_back(EventUsage(m_CurEventID, ResourceUsage::CPUWrite));
+      AddEventResourceUsage(id, ResourceUsage::CPUWrite);
 
     AddResourceInitChunk(buffer);
   }
@@ -964,8 +964,7 @@ bool WrappedOpenGL::Serialise_glNamedBufferSubDataEXT(SerialiserType &ser, GLuin
   if(IsReplayingAndReading())
   {
     if(IsLoading(m_State) && m_CurEventID > 0)
-      m_ResourceUses[GetResourceManager()->GetResID(buffer)].push_back(
-          EventUsage(m_CurEventID, ResourceUsage::CPUWrite));
+      AddEventResourceUsage(GetResourceManager()->GetResID(buffer), ResourceUsage::CPUWrite);
 
     GL.glNamedBufferSubDataEXT(buffer.name, (GLintptr)offset, (GLsizeiptr)bytesize, data);
 
@@ -1123,12 +1122,12 @@ bool WrappedOpenGL::Serialise_glNamedCopyBufferSubDataEXT(SerialiserType &ser,
 
       if(srcid == dstid)
       {
-        m_ResourceUses[srcid].push_back(EventUsage(m_CurEventID, ResourceUsage::Copy));
+        AddEventResourceUsage(srcid, ResourceUsage::Copy);
       }
       else
       {
-        m_ResourceUses[srcid].push_back(EventUsage(m_CurEventID, ResourceUsage::CopySrc));
-        m_ResourceUses[dstid].push_back(EventUsage(m_CurEventID, ResourceUsage::CopyDst));
+        AddEventResourceUsage(srcid, ResourceUsage::CopySrc);
+        AddEventResourceUsage(dstid, ResourceUsage::CopyDst);
       }
     }
   }
@@ -1979,7 +1978,7 @@ bool WrappedOpenGL::Serialise_glInvalidateBufferData(SerialiserType &ser, GLuint
     ResourceId id = GetResourceManager()->GetResID(buffer);
 
     if(IsLoading(m_State))
-      m_ResourceUses[id].push_back(EventUsage(m_CurEventID, ResourceUsage::Discard));
+      AddEventResourceUsage(id, ResourceUsage::Discard);
 
     GL.glInvalidateBufferData(buffer.name);
 
@@ -2009,7 +2008,7 @@ bool WrappedOpenGL::Serialise_glInvalidateBufferData(SerialiserType &ser, GLuint
 
       AddAction(action);
 
-      m_ResourceUses[id].push_back(EventUsage(m_CurEventID, ResourceUsage::Discard));
+      AddEventResourceUsage(id, ResourceUsage::Discard);
     }
   }
 
@@ -2058,7 +2057,7 @@ bool WrappedOpenGL::Serialise_glInvalidateBufferSubData(SerialiserType &ser, GLu
     ResourceId id = GetResourceManager()->GetResID(buffer);
 
     if(IsLoading(m_State))
-      m_ResourceUses[id].push_back(EventUsage(m_CurEventID, ResourceUsage::Discard));
+      AddEventResourceUsage(id, ResourceUsage::Discard);
 
     GL.glInvalidateBufferData(buffer.name);
 
@@ -2086,7 +2085,7 @@ bool WrappedOpenGL::Serialise_glInvalidateBufferSubData(SerialiserType &ser, GLu
 
       AddAction(action);
 
-      m_ResourceUses[id].push_back(EventUsage(m_CurEventID, ResourceUsage::Discard));
+      AddEventResourceUsage(id, ResourceUsage::Discard);
     }
   }
 
@@ -2663,8 +2662,7 @@ bool WrappedOpenGL::Serialise_glUnmapNamedBufferEXT(SerialiserType &ser, GLuint 
   if(IsReplayingAndReading() && diffEnd > diffStart && MapWrittenData && length > 0)
   {
     if(IsLoading(m_State) && m_CurEventID > 0)
-      m_ResourceUses[GetResourceManager()->GetResID(buffer)].push_back(
-          EventUsage(m_CurEventID, ResourceUsage::CPUWrite));
+      AddEventResourceUsage(GetResourceManager()->GetResID(buffer), ResourceUsage::CPUWrite);
 
     void *ptr = GL.glMapNamedBufferRangeEXT(buffer.name, (GLintptr)(offset + diffStart),
                                             GLsizeiptr(diffEnd - diffStart), GL_MAP_WRITE_BIT);
@@ -2882,8 +2880,7 @@ bool WrappedOpenGL::Serialise_glFlushMappedNamedBufferRangeEXT(SerialiserType &s
   if(IsReplayingAndReading() && buffer.name && FlushedData && length > 0)
   {
     if(IsLoading(m_State) && m_CurEventID > 0)
-      m_ResourceUses[GetResourceManager()->GetResID(buffer)].push_back(
-          EventUsage(m_CurEventID, ResourceUsage::CPUWrite));
+      AddEventResourceUsage(GetResourceManager()->GetResID(buffer), ResourceUsage::CPUWrite);
 
     // perform a map of the range and copy the data, to emulate the modified region being flushed
     void *ptr = GL.glMapNamedBufferRangeEXT(buffer.name, (GLintptr)(MapOffset + offset),

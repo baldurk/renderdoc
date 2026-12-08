@@ -5609,9 +5609,9 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
 
     for(int i = firstShader; i < firstShader + numShaders; i++)
     {
-      EventUsage cb = EventUsage(e, CBUsage(i));
-      EventUsage ro = EventUsage(e, ResUsage(i));
-      EventUsage rw = EventUsage(e, RWResUsage(i));
+      ResourceUsage cb = CBUsage(i);
+      ResourceUsage ro = ResUsage(i);
+      ResourceUsage rw = RWResUsage(i);
 
       if(refl[i])
       {
@@ -5628,7 +5628,7 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
             continue;
 
           if(rs.UniformBinding[slot].res.name)
-            m_ResourceUses[rm->GetResID(rs.UniformBinding[slot].res)].push_back(cb);
+            AddResourceUsage(rm->GetResID(rs.UniformBinding[slot].res), e, cb);
         }
 
         for(const ShaderResource &res : refl[i]->readWriteResources)
@@ -5643,7 +5643,7 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
           if(res.isTexture)
           {
             if(slot < ARRAY_COUNT(rs.Images) && rs.Images[slot].res.name)
-              m_ResourceUses[rm->GetResID(rs.Images[slot].res)].push_back(rw);
+              AddResourceUsage(rm->GetResID(rs.Images[slot].res), e, rw);
           }
           else
           {
@@ -5651,12 +5651,12 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
                res.variableType.baseType == VarType::UInt)
             {
               if(slot < ARRAY_COUNT(rs.AtomicCounter) && rs.AtomicCounter[slot].res.name)
-                m_ResourceUses[rm->GetResID(rs.AtomicCounter[slot].res)].push_back(rw);
+                AddResourceUsage(rm->GetResID(rs.AtomicCounter[slot].res), e, rw);
             }
             else
             {
               if(slot < ARRAY_COUNT(rs.ShaderStorage) && rs.ShaderStorage[slot].res.name)
-                m_ResourceUses[rm->GetResID(rs.ShaderStorage[slot].res)].push_back(rw);
+                AddResourceUsage(rm->GetResID(rs.ShaderStorage[slot].res), e, rw);
             }
           }
         }
@@ -5691,7 +5691,7 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
           }
 
           if(texList != NULL && slot < listSize && texList[slot].name != 0)
-            m_ResourceUses[rm->GetResID(texList[slot])].push_back(ro);
+            AddResourceUsage(rm->GetResID(texList[slot]), e, ro);
         }
       }
     }
@@ -5710,8 +5710,7 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
     GL.glGetIntegerv(eGL_ELEMENT_ARRAY_BUFFER_BINDING, (GLint *)&ibuffer);
 
     if(ibuffer)
-      m_ResourceUses[rm->GetResID(BufferRes(ctx, ibuffer))].push_back(
-          EventUsage(e, ResourceUsage::IndexBuffer));
+      AddResourceUsage(rm->GetResID(BufferRes(ctx, ibuffer)), e, ResourceUsage::IndexBuffer);
   }
 
   // Vertex buffers and attributes
@@ -5722,8 +5721,7 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
     GLuint buffer = GetBoundVertexBuffer(i);
 
     if(buffer)
-      m_ResourceUses[rm->GetResID(BufferRes(ctx, buffer))].push_back(
-          EventUsage(e, ResourceUsage::VertexBuffer));
+      AddResourceUsage(rm->GetResID(BufferRes(ctx, buffer)), e, ResourceUsage::VertexBuffer);
   }
 
   //////////////////////////////
@@ -5738,8 +5736,7 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
     GL.glGetIntegeri_v(eGL_TRANSFORM_FEEDBACK_BUFFER_BINDING, i, (GLint *)&buffer);
 
     if(buffer)
-      m_ResourceUses[rm->GetResID(BufferRes(ctx, buffer))].push_back(
-          EventUsage(e, ResourceUsage::StreamOut));
+      AddResourceUsage(rm->GetResID(BufferRes(ctx, buffer)), e, ResourceUsage::StreamOut);
   }
 
   //////////////////////////////
@@ -5768,11 +5765,10 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
     if(attachment)
     {
       if(type == eGL_TEXTURE)
-        m_ResourceUses[rm->GetResID(TextureRes(ctx, attachment))].push_back(
-            EventUsage(e, ResourceUsage::ColorTarget));
+        AddResourceUsage(rm->GetResID(TextureRes(ctx, attachment)), e, ResourceUsage::ColorTarget);
       else
-        m_ResourceUses[rm->GetResID(RenderbufferRes(ctx, attachment))].push_back(
-            EventUsage(e, ResourceUsage::ColorTarget));
+        AddResourceUsage(rm->GetResID(RenderbufferRes(ctx, attachment)), e,
+                         ResourceUsage::ColorTarget);
     }
   }
 
@@ -5785,11 +5781,11 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
   if(attachment)
   {
     if(type == eGL_TEXTURE)
-      m_ResourceUses[rm->GetResID(TextureRes(ctx, attachment))].push_back(
-          EventUsage(e, ResourceUsage::DepthStencilTarget));
+      AddResourceUsage(rm->GetResID(TextureRes(ctx, attachment)), e,
+                       ResourceUsage::DepthStencilTarget);
     else
-      m_ResourceUses[rm->GetResID(RenderbufferRes(ctx, attachment))].push_back(
-          EventUsage(e, ResourceUsage::DepthStencilTarget));
+      AddResourceUsage(rm->GetResID(RenderbufferRes(ctx, attachment)), e,
+                       ResourceUsage::DepthStencilTarget);
   }
 
   GL.glGetFramebufferAttachmentParameteriv(eGL_DRAW_FRAMEBUFFER, eGL_STENCIL_ATTACHMENT,
@@ -5801,11 +5797,11 @@ void WrappedOpenGL::AddUsage(const ActionDescription &a)
   if(attachment)
   {
     if(type == eGL_TEXTURE)
-      m_ResourceUses[rm->GetResID(TextureRes(ctx, attachment))].push_back(
-          EventUsage(e, ResourceUsage::DepthStencilTarget));
+      AddResourceUsage(rm->GetResID(TextureRes(ctx, attachment)), e,
+                       ResourceUsage::DepthStencilTarget);
     else
-      m_ResourceUses[rm->GetResID(RenderbufferRes(ctx, attachment))].push_back(
-          EventUsage(e, ResourceUsage::DepthStencilTarget));
+      AddResourceUsage(rm->GetResID(RenderbufferRes(ctx, attachment)), e,
+                       ResourceUsage::DepthStencilTarget);
   }
 }
 

@@ -583,7 +583,7 @@ bool WrappedOpenGL::Serialise_glGetQueryBufferObjectui64v(SerialiserType &ser, G
 
       AddAction(action);
 
-      m_ResourceUses[dstid].push_back(EventUsage(m_CurEventID, ResourceUsage::CopyDst));
+      AddEventResourceUsage(dstid, ResourceUsage::CopyDst);
     }
   }
 
@@ -666,7 +666,7 @@ bool WrappedOpenGL::Serialise_glGetQueryBufferObjectuiv(SerialiserType &ser, GLu
 
       AddAction(action);
 
-      m_ResourceUses[dstid].push_back(EventUsage(m_CurEventID, ResourceUsage::CopyDst));
+      AddEventResourceUsage(dstid, ResourceUsage::CopyDst);
     }
   }
 
@@ -749,7 +749,7 @@ bool WrappedOpenGL::Serialise_glGetQueryBufferObjecti64v(SerialiserType &ser, GL
 
       AddAction(action);
 
-      m_ResourceUses[dstid].push_back(EventUsage(m_CurEventID, ResourceUsage::CopyDst));
+      AddEventResourceUsage(dstid, ResourceUsage::CopyDst);
     }
   }
 
@@ -831,7 +831,7 @@ bool WrappedOpenGL::Serialise_glGetQueryBufferObjectiv(SerialiserType &ser, GLui
 
       AddAction(action);
 
-      m_ResourceUses[dstid].push_back(EventUsage(m_CurEventID, ResourceUsage::CopyDst));
+      AddEventResourceUsage(dstid, ResourceUsage::CopyDst);
     }
   }
 

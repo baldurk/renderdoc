@@ -1829,7 +1829,7 @@ bool WrappedOpenGL::Serialise_glInvalidateNamedFramebufferData(SerialiserType &s
         if(action.copyDestination == ResourceId())
           action.copyDestination = id;
 
-        m_ResourceUses[id].push_back(EventUsage(m_CurEventID, ResourceUsage::Discard));
+        AddEventResourceUsage(id, ResourceUsage::Discard);
       }
 
       AddAction(action);
@@ -2027,7 +2027,7 @@ bool WrappedOpenGL::Serialise_glInvalidateNamedFramebufferSubData(
         if(action.copyDestination == ResourceId())
           action.copyDestination = id;
 
-        m_ResourceUses[id].push_back(EventUsage(m_CurEventID, ResourceUsage::Discard));
+        AddEventResourceUsage(id, ResourceUsage::Discard);
       }
 
       AddAction(action);
@@ -2251,7 +2251,7 @@ bool WrappedOpenGL::Serialise_glBlitNamedFramebuffer(SerialiserType &ser,
         if(dstattachment == srcattachment && srctype == dsttype)
         {
           if(srcid != ResourceId())
-            m_ResourceUses[srcid].push_back(EventUsage(m_CurEventID, ResourceUsage::Copy));
+            AddEventResourceUsage(srcid, ResourceUsage::Copy);
         }
         else
         {
@@ -2263,16 +2263,16 @@ bool WrappedOpenGL::Serialise_glBlitNamedFramebuffer(SerialiserType &ser,
              m_Textures[dstid].curType != eGL_TEXTURE_2D_MULTISAMPLE_ARRAY)
           {
             if(srcid != ResourceId())
-              m_ResourceUses[srcid].push_back(EventUsage(m_CurEventID, ResourceUsage::ResolveSrc));
+              AddEventResourceUsage(srcid, ResourceUsage::ResolveSrc);
             if(dstid != ResourceId())
-              m_ResourceUses[dstid].push_back(EventUsage(m_CurEventID, ResourceUsage::ResolveDst));
+              AddEventResourceUsage(dstid, ResourceUsage::ResolveDst);
           }
           else
           {
             if(srcid != ResourceId())
-              m_ResourceUses[srcid].push_back(EventUsage(m_CurEventID, ResourceUsage::CopySrc));
+              AddEventResourceUsage(srcid, ResourceUsage::CopySrc);
             if(dstid != ResourceId())
-              m_ResourceUses[dstid].push_back(EventUsage(m_CurEventID, ResourceUsage::CopyDst));
+              AddEventResourceUsage(dstid, ResourceUsage::CopyDst);
           }
         }
       }

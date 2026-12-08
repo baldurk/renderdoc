@@ -517,8 +517,8 @@ bool WrappedOpenGL::Serialise_glDispatchComputeIndirect(SerialiserType &ser, GLi
       GLuint buf = 0;
       GL.glGetIntegerv(eGL_DISPATCH_INDIRECT_BUFFER_BINDING, (GLint *)&buf);
 
-      m_ResourceUses[GetResourceManager()->GetResID(BufferRes(GetCtx(), buf))].push_back(
-          EventUsage(m_CurEventID, ResourceUsage::Indirect));
+      AddEventResourceUsage(GetResourceManager()->GetResID(BufferRes(GetCtx(), buf)),
+                            ResourceUsage::Indirect);
     }
   }
 
@@ -1239,8 +1239,8 @@ bool WrappedOpenGL::Serialise_glDrawArraysIndirect(SerialiserType &ser, GLenum m
       GLuint buf = 0;
       GL.glGetIntegerv(eGL_DRAW_INDIRECT_BUFFER_BINDING, (GLint *)&buf);
 
-      m_ResourceUses[GetResourceManager()->GetResID(BufferRes(GetCtx(), buf))].push_back(
-          EventUsage(m_CurEventID, ResourceUsage::Indirect));
+      AddEventResourceUsage(GetResourceManager()->GetResID(BufferRes(GetCtx(), buf)),
+                            ResourceUsage::Indirect);
     }
   }
 
@@ -1556,8 +1556,8 @@ bool WrappedOpenGL::Serialise_glDrawElementsIndirect(SerialiserType &ser, GLenum
       GLuint buf = 0;
       GL.glGetIntegerv(eGL_DRAW_INDIRECT_BUFFER_BINDING, (GLint *)&buf);
 
-      m_ResourceUses[GetResourceManager()->GetResID(BufferRes(GetCtx(), buf))].push_back(
-          EventUsage(m_CurEventID, ResourceUsage::Indirect));
+      AddEventResourceUsage(GetResourceManager()->GetResID(BufferRes(GetCtx(), buf)),
+                            ResourceUsage::Indirect);
     }
   }
 
@@ -2711,8 +2711,8 @@ bool WrappedOpenGL::Serialise_glMultiDrawArraysIndirect(SerialiserType &ser, GLe
         GLuint buf = 0;
         GL.glGetIntegerv(eGL_DRAW_INDIRECT_BUFFER_BINDING, (GLint *)&buf);
 
-        m_ResourceUses[GetResourceManager()->GetResID(BufferRes(GetCtx(), buf))].push_back(
-            EventUsage(m_CurEventID, ResourceUsage::Indirect));
+        AddEventResourceUsage(GetResourceManager()->GetResID(BufferRes(GetCtx(), buf)),
+                              ResourceUsage::Indirect);
       }
 
       GLintptr offs = (GLintptr)offset;
@@ -2938,8 +2938,8 @@ bool WrappedOpenGL::Serialise_glMultiDrawElementsIndirect(SerialiserType &ser, G
         GLuint buf = 0;
         GL.glGetIntegerv(eGL_DRAW_INDIRECT_BUFFER_BINDING, (GLint *)&buf);
 
-        m_ResourceUses[GetResourceManager()->GetResID(BufferRes(GetCtx(), buf))].push_back(
-            EventUsage(m_CurEventID, ResourceUsage::Indirect));
+        AddEventResourceUsage(GetResourceManager()->GetResID(BufferRes(GetCtx(), buf)),
+                              ResourceUsage::Indirect);
       }
 
       GLintptr offs = (GLintptr)offset;
@@ -3171,16 +3171,16 @@ bool WrappedOpenGL::Serialise_glMultiDrawArraysIndirectCount(SerialiserType &ser
         GLuint buf = 0;
         GL.glGetIntegerv(eGL_DRAW_INDIRECT_BUFFER_BINDING, (GLint *)&buf);
 
-        m_ResourceUses[GetResourceManager()->GetResID(BufferRes(GetCtx(), buf))].push_back(
-            EventUsage(m_CurEventID, ResourceUsage::Indirect));
+        AddEventResourceUsage(GetResourceManager()->GetResID(BufferRes(GetCtx(), buf)),
+                              ResourceUsage::Indirect);
       }
 
       {
         GLuint buf = 0;
         GL.glGetIntegerv(eGL_PARAMETER_BUFFER_BINDING, (GLint *)&buf);
 
-        m_ResourceUses[GetResourceManager()->GetResID(BufferRes(GetCtx(), buf))].push_back(
-            EventUsage(m_CurEventID, ResourceUsage::Indirect));
+        AddEventResourceUsage(GetResourceManager()->GetResID(BufferRes(GetCtx(), buf)),
+                              ResourceUsage::Indirect);
       }
 
       GLintptr offs = (GLintptr)offset;
@@ -3415,16 +3415,16 @@ bool WrappedOpenGL::Serialise_glMultiDrawElementsIndirectCount(SerialiserType &s
         GLuint buf = 0;
         GL.glGetIntegerv(eGL_DRAW_INDIRECT_BUFFER_BINDING, (GLint *)&buf);
 
-        m_ResourceUses[GetResourceManager()->GetResID(BufferRes(GetCtx(), buf))].push_back(
-            EventUsage(m_CurEventID, ResourceUsage::Indirect));
+        AddEventResourceUsage(GetResourceManager()->GetResID(BufferRes(GetCtx(), buf)),
+                              ResourceUsage::Indirect);
       }
 
       {
         GLuint buf = 0;
         GL.glGetIntegerv(eGL_PARAMETER_BUFFER_BINDING, (GLint *)&buf);
 
-        m_ResourceUses[GetResourceManager()->GetResID(BufferRes(GetCtx(), buf))].push_back(
-            EventUsage(m_CurEventID, ResourceUsage::Indirect));
+        AddEventResourceUsage(GetResourceManager()->GetResID(BufferRes(GetCtx(), buf)),
+                              ResourceUsage::Indirect);
       }
 
       GLintptr offs = (GLintptr)offset;
@@ -3664,7 +3664,7 @@ bool WrappedOpenGL::Serialise_glClearNamedFramebufferfv(SerialiserType &ser,
         else
           id = GetResourceManager()->GetResID(RenderbufferRes(GetCtx(), attachment));
 
-        m_ResourceUses[id].push_back(EventUsage(m_CurEventID, ResourceUsage::Clear));
+        AddEventResourceUsage(id, ResourceUsage::Clear);
         action.copyDestination = id;
 
         if(type == eGL_TEXTURE)
@@ -3804,7 +3804,7 @@ bool WrappedOpenGL::Serialise_glClearNamedFramebufferiv(SerialiserType &ser,
         else
           id = GetResourceManager()->GetResID(RenderbufferRes(GetCtx(), attachment));
 
-        m_ResourceUses[id].push_back(EventUsage(m_CurEventID, ResourceUsage::Clear));
+        AddEventResourceUsage(id, ResourceUsage::Clear);
         action.copyDestination = id;
 
         if(type == eGL_TEXTURE)
@@ -3924,7 +3924,7 @@ bool WrappedOpenGL::Serialise_glClearNamedFramebufferuiv(SerialiserType &ser,
         else
           id = GetResourceManager()->GetResID(RenderbufferRes(GetCtx(), attachment));
 
-        m_ResourceUses[id].push_back(EventUsage(m_CurEventID, ResourceUsage::Clear));
+        AddEventResourceUsage(id, ResourceUsage::Clear);
         action.copyDestination = id;
 
         if(type == eGL_TEXTURE)
@@ -4046,7 +4046,7 @@ bool WrappedOpenGL::Serialise_glClearNamedFramebufferfi(SerialiserType &ser, GLu
         else
           id = GetResourceManager()->GetResID(RenderbufferRes(GetCtx(), attachment));
 
-        m_ResourceUses[id].push_back(EventUsage(m_CurEventID, ResourceUsage::Clear));
+        AddEventResourceUsage(id, ResourceUsage::Clear);
         action.copyDestination = id;
 
         if(type == eGL_TEXTURE)
@@ -4072,11 +4072,11 @@ bool WrappedOpenGL::Serialise_glClearNamedFramebufferfi(SerialiserType &ser, GLu
       if(attachment)
       {
         if(type == eGL_TEXTURE)
-          m_ResourceUses[GetResourceManager()->GetResID(TextureRes(GetCtx(), attachment))].push_back(
-              EventUsage(m_CurEventID, ResourceUsage::Clear));
+          AddEventResourceUsage(GetResourceManager()->GetResID(TextureRes(GetCtx(), attachment)),
+                                ResourceUsage::Clear);
         else
-          m_ResourceUses[GetResourceManager()->GetResID(RenderbufferRes(GetCtx(), attachment))].push_back(
-              EventUsage(m_CurEventID, ResourceUsage::Clear));
+          AddEventResourceUsage(GetResourceManager()->GetResID(RenderbufferRes(GetCtx(), attachment)),
+                                ResourceUsage::Clear);
       }
     }
   }
@@ -4509,7 +4509,7 @@ bool WrappedOpenGL::Serialise_glClear(SerialiserType &ser, GLbitfield mask)
 
         if(res_id != ResourceId())
         {
-          m_ResourceUses[res_id].push_back(EventUsage(m_CurEventID, ResourceUsage::Clear));
+          AddEventResourceUsage(res_id, ResourceUsage::Clear);
 
           dstId = res_id;
           attach = eGL_DEPTH_ATTACHMENT;
@@ -4522,7 +4522,7 @@ bool WrappedOpenGL::Serialise_glClear(SerialiserType &ser, GLbitfield mask)
 
         if(res_id != ResourceId())
         {
-          m_ResourceUses[res_id].push_back(EventUsage(m_CurEventID, ResourceUsage::Clear));
+          AddEventResourceUsage(res_id, ResourceUsage::Clear);
 
           dstId = res_id;
           attach = eGL_STENCIL_ATTACHMENT;
@@ -4546,7 +4546,7 @@ bool WrappedOpenGL::Serialise_glClear(SerialiserType &ser, GLbitfield mask)
 
           if(res_id != ResourceId())
           {
-            m_ResourceUses[res_id].push_back(EventUsage(m_CurEventID, ResourceUsage::Clear));
+            AddEventResourceUsage(res_id, ResourceUsage::Clear);
 
             dstId = res_id;
             attach = dbEnum;
@@ -4700,7 +4700,7 @@ bool WrappedOpenGL::Serialise_glClearTexImage(SerialiserType &ser, GLuint textur
 
       AddAction(action);
 
-      m_ResourceUses[id].push_back(EventUsage(m_CurEventID, ResourceUsage::Clear));
+      AddEventResourceUsage(id, ResourceUsage::Clear);
     }
   }
 
@@ -4848,7 +4848,7 @@ bool WrappedOpenGL::Serialise_glClearTexSubImage(SerialiserType &ser, GLuint tex
 
       AddAction(action);
 
-      m_ResourceUses[id].push_back(EventUsage(m_CurEventID, ResourceUsage::Clear));
+      AddEventResourceUsage(id, ResourceUsage::Clear);
     }
   }
 
