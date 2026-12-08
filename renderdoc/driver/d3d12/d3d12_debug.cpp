@@ -2157,7 +2157,7 @@ void D3D12DebugManager::PrepareExecuteIndirectPatching(GPUAddressRangeTracker &o
     heapProps.VisibleNodeMask = 1;
 
     hr = m_pDevice->CreateCommittedResource(
-        &heapProps, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT, NULL,
+        &heapProps, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COMMON, NULL,
         __uuidof(ID3D12Resource), (void **)&m_EIPatchScratchBuffer);
 
     if(FAILED(hr))

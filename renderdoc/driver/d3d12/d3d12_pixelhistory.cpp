@@ -3027,7 +3027,7 @@ bool D3D12DebugManager::PixelHistorySetupResources(D3D12PixelHistoryResources &r
   bufDesc.Width = AlignUp(bufferSize, 4096U);
 
   hr = m_pDevice->CreateCommittedResource(&readbackHeapProps, D3D12_HEAP_FLAG_NONE, &bufDesc,
-                                          D3D12_RESOURCE_STATE_COPY_DEST, NULL,
+                                          D3D12_RESOURCE_STATE_COMMON, NULL,
                                           __uuidof(ID3D12Resource), (void **)&dstBuffer);
   CHECK_HR(m_pDevice, hr);
   if(FAILED(hr))

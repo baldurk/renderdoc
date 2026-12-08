@@ -59,6 +59,9 @@ bool WrappedID3D12Device::Serialise_CreateResource(
       RDCLOG("Remapping committed resource %s from upload to default for efficient replay",
              ToStr(pResource).c_str());
       props.Type = D3D12_HEAP_TYPE_DEFAULT;
+      if(InitialLayout.IsStates() && InitialLayout.ToStates() == D3D12_RESOURCE_STATE_GENERIC_READ)
+        InitialLayout = D3D12ResourceLayout::FromStates(D3D12_RESOURCE_STATE_COMMON);
+
       m_UploadResourceIds.insert(pResource);
     }
   }

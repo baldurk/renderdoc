@@ -1927,9 +1927,9 @@ ID3D12Resource *D3D12Replay::CreateInputFetchBuffer(DXDebug::InputFetcher &fetch
   heapProps.VisibleNodeMask = 1;
 
   ID3D12Resource *dataBuffer = NULL;
-  D3D12_RESOURCE_STATES resourceState = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
-  hr = m_pDevice->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &rdesc, resourceState,
-                                          NULL, __uuidof(ID3D12Resource), (void **)&dataBuffer);
+  hr = m_pDevice->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &rdesc,
+                                          D3D12_RESOURCE_STATE_COMMON, NULL,
+                                          __uuidof(ID3D12Resource), (void **)&dataBuffer);
   if(FAILED(hr))
   {
     RDCERR("Failed to create buffer for pixel shader debugging HRESULT: %s", ToStr(hr).c_str());

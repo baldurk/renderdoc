@@ -3746,7 +3746,7 @@ void WrappedID3D12Device::UploadBLASBufferAddresses()
 
   heapProps.Type = D3D12_HEAP_TYPE_DEFAULT;
   hr = CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &addressBufferResDesc,
-                               D3D12_RESOURCE_STATE_COPY_DEST, NULL, __uuidof(ID3D12Resource),
+                               D3D12_RESOURCE_STATE_COMMON, NULL, __uuidof(ID3D12Resource),
                                (void **)&m_blasAddressBufferResource);
 
   if(!SUCCEEDED(hr))
