@@ -394,6 +394,9 @@ void WrappedVulkan::ReplayQueueSubmit(VkQueue queue, VkSubmitInfo2 submitInfo, r
         {
           m_RootEventID += 2;
         }
+
+        // track how many markers these command buffers pushed and popped
+        m_MarkerUnbalance += m_BakedCmdBufferInfo[cmd].markerCount;
       }
     }
 
@@ -2048,6 +2051,8 @@ bool WrappedVulkan::Serialise_vkQueueBeginDebugUtilsLabelEXT(SerialiserType &ser
     if(ObjDisp(queue)->QueueBeginDebugUtilsLabelEXT)
       ObjDisp(queue)->QueueBeginDebugUtilsLabelEXT(Unwrap(queue), &Label);
 
+    m_MarkerUnbalance++;
+
     if(IsLoading(m_State))
     {
       ActionDescription action;
@@ -2098,6 +2103,8 @@ bool WrappedVulkan::Serialise_vkQueueEndDebugUtilsLabelEXT(SerialiserType &ser, 
   {
     if(ObjDisp(queue)->QueueEndDebugUtilsLabelEXT)
       ObjDisp(queue)->QueueEndDebugUtilsLabelEXT(Unwrap(queue));
+
+    m_MarkerUnbalance--;
 
     if(IsLoading(m_State))
     {

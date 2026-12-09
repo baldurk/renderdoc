@@ -5909,6 +5909,8 @@ void WrappedID3D12Device::ReplayLog(uint32_t startEventID, uint32_t endEventID,
     D3D12CommandData &cmd = *m_Queue->GetCommandData();
     cmd.m_Loading = false;
 
+    cmd.m_MarkerUnbalance = 0;
+
     if(!partial)
     {
       cmd.m_Partial[D3D12CommandData::Primary].Reset();
@@ -5970,6 +5972,17 @@ void WrappedID3D12Device::ReplayLog(uint32_t startEventID, uint32_t endEventID,
 
     if(HasFatalError())
       return;
+
+    // pop any unbalanced markers from not finishing a full replay.
+    // only do this when replaying from start
+    if(!partial)
+    {
+      while(cmd.m_MarkerUnbalance > 0)
+      {
+        D3D12MarkerRegion::End(m_Queue);
+        cmd.m_MarkerUnbalance--;
+      }
+    }
 
     ResourceId cmdList = cmd.m_Partial[D3D12CommandData::Primary].partialParent;
     if(cmdList != ResourceId())

@@ -5288,6 +5288,8 @@ void WrappedVulkan::ReplayLog(uint32_t startEventID, uint32_t endEventID, Replay
     VkMarkerRegion::End();
   }
 
+  m_MarkerUnbalance = 0;
+
   m_State = CaptureState::ActiveReplaying;
 
   VkMarkerRegion::Set(StringFormat::Fmt("!!!!RenderDoc Internal: RenderDoc Replay %d (%d): %u->%u",
@@ -5451,6 +5453,19 @@ void WrappedVulkan::ReplayLog(uint32_t startEventID, uint32_t endEventID, Replay
       SubmitCmds();
 
       m_OutsideCmdBuffer = VK_NULL_HANDLE;
+    }
+
+    // pop any unbalanced markers from not finishing a full replay.
+    // only do this when replaying from start
+    if(!partial)
+    {
+      while(m_MarkerUnbalance > 0)
+      {
+        if(ObjDisp(m_Queue)->QueueEndDebugUtilsLabelEXT)
+          ObjDisp(m_Queue)->QueueEndDebugUtilsLabelEXT(Unwrap(m_Queue));
+
+        m_MarkerUnbalance--;
+      }
     }
 
     if(Vulkan_Debug_SingleSubmitFlushing())

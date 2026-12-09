@@ -1985,11 +1985,6 @@ bool WrappedVulkan::Serialise_vkEndCommandBuffer(SerialiserType &ser, VkCommandB
           }
         }
 
-        // also finish any nested markers we truncated and didn't finish
-        if(ObjDisp(commandBuffer)->CmdDebugMarkerEndEXT)
-          for(int i = 0; i < m_BakedCmdBufferInfo[BakedCommandBuffer].markerCount; i++)
-            ObjDisp(commandBuffer)->CmdDebugMarkerEndEXT(Unwrap(commandBuffer));
-
         if(m_ActionCallback)
           m_ActionCallback->PreEndCommandBuffer(commandBuffer);
 
@@ -5533,7 +5528,8 @@ bool WrappedVulkan::Serialise_vkCmdDebugMarkerBeginEXT(SerialiserType &ser,
 
         m_BakedCmdBufferInfo[m_LastCmdBufferID].markerCount++;
 
-        if(ObjDisp(commandBuffer)->CmdDebugMarkerBeginEXT)
+        // don't bother doing any marker stuff if we're doing an OnlyDraw replay
+        if(m_FirstEventID != m_LastEventID && ObjDisp(commandBuffer)->CmdDebugMarkerBeginEXT)
           ObjDisp(commandBuffer)->CmdDebugMarkerBeginEXT(Unwrap(commandBuffer), &Marker);
       }
     }
@@ -5607,10 +5603,10 @@ bool WrappedVulkan::Serialise_vkCmdDebugMarkerEndEXT(SerialiserType &ser,
       {
         commandBuffer = RerecordCmdBuf(m_LastCmdBufferID);
 
-        int &markerCount = m_BakedCmdBufferInfo[m_LastCmdBufferID].markerCount;
-        markerCount = RDCMAX(0, markerCount - 1);
+        m_BakedCmdBufferInfo[m_LastCmdBufferID].markerCount--;
 
-        if(ObjDisp(commandBuffer)->CmdDebugMarkerEndEXT)
+        // don't bother doing any marker stuff if we're doing an OnlyDraw replay
+        if(m_FirstEventID != m_LastEventID && ObjDisp(commandBuffer)->CmdDebugMarkerEndEXT)
           ObjDisp(commandBuffer)->CmdDebugMarkerEndEXT(Unwrap(commandBuffer));
       }
     }
@@ -6392,7 +6388,8 @@ bool WrappedVulkan::Serialise_vkCmdBeginDebugUtilsLabelEXT(SerialiserType &ser,
 
         m_BakedCmdBufferInfo[m_LastCmdBufferID].markerCount++;
 
-        if(ObjDisp(commandBuffer)->CmdBeginDebugUtilsLabelEXT)
+        // don't bother doing any marker stuff if we're doing an OnlyDraw replay
+        if(m_FirstEventID != m_LastEventID && ObjDisp(commandBuffer)->CmdBeginDebugUtilsLabelEXT)
           ObjDisp(commandBuffer)->CmdBeginDebugUtilsLabelEXT(Unwrap(commandBuffer), &Label);
       }
     }
@@ -6466,10 +6463,10 @@ bool WrappedVulkan::Serialise_vkCmdEndDebugUtilsLabelEXT(SerialiserType &ser,
       {
         commandBuffer = RerecordCmdBuf(m_LastCmdBufferID);
 
-        int &markerCount = m_BakedCmdBufferInfo[m_LastCmdBufferID].markerCount;
-        markerCount = RDCMAX(0, markerCount - 1);
+        m_BakedCmdBufferInfo[m_LastCmdBufferID].markerCount--;
 
-        if(ObjDisp(commandBuffer)->CmdEndDebugUtilsLabelEXT)
+        // don't bother doing any marker stuff if we're doing an OnlyDraw replay
+        if(m_FirstEventID != m_LastEventID && ObjDisp(commandBuffer)->CmdEndDebugUtilsLabelEXT)
           ObjDisp(commandBuffer)->CmdEndDebugUtilsLabelEXT(Unwrap(commandBuffer));
       }
     }

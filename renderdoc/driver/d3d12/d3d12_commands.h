@@ -233,7 +233,7 @@ struct BakedCmdListInfo
 
   // modified during recording to ensure we end any markers that should be ended but weren't due to
   // a partial replay
-  int markerCount;
+  int markerCount = 0;
 
   uint32_t beginChunk = 0;
   uint32_t endChunk = 0;
@@ -374,6 +374,8 @@ struct D3D12CommandData
   uint32_t m_RootEventID;
   uint32_t m_FirstEventID, m_LastEventID;
   D3D12Chunk m_LastChunk;
+
+  int m_MarkerUnbalance = 0;
 
   ResourceId m_LastPresentedImage;
 

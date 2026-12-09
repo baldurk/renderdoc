@@ -676,6 +676,9 @@ bool WrappedID3D12CommandQueue::Serialise_ExecuteCommandLists(SerialiserType &se
         {
           m_Cmd.m_RootEventID += 2;
         }
+
+        // track how many markers these command buffers pushed and popped
+        m_Cmd.m_MarkerUnbalance += m_Cmd.m_BakedCmdListInfo[cmd].markerCount;
       }
 
       // same accounting for the outer loop as above
@@ -1275,6 +1278,8 @@ bool WrappedID3D12CommandQueue::Serialise_BeginEvent(SerialiserType &ser, UINT M
   {
     D3D12MarkerRegion::Begin(m_pReal, MarkerText);
 
+    m_Cmd.m_MarkerUnbalance++;
+
     if(IsLoading(m_State))
     {
       ActionDescription action;
@@ -1320,6 +1325,8 @@ bool WrappedID3D12CommandQueue::Serialise_EndEvent(SerialiserType &ser)
   if(IsReplayingAndReading())
   {
     D3D12MarkerRegion::End(m_pReal);
+
+    m_Cmd.m_MarkerUnbalance--;
 
     if(IsLoading(m_State))
     {
