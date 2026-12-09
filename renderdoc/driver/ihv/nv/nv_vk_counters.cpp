@@ -352,8 +352,6 @@ struct VulkanNvidiaActionCallback final : public VulkanActionCallback
   void PostRemisc(uint32_t eid, ActionFlags flags, VkCommandBuffer cmd) final {}
   void PreEndCommandBuffer(VkCommandBuffer cmd) final {}
   void AliasEvent(uint32_t primary, uint32_t alias) final {}
-  bool SplitSecondary() final { return false; }
-  bool ForceLoadRPs() final { return false; }
   void PreCmdExecute(uint32_t baseEid, uint32_t secondaryFirst, uint32_t secondaryLast,
                      VkCommandBuffer cmd) final
   {

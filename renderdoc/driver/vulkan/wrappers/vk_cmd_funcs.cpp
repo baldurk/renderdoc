@@ -3325,6 +3325,10 @@ bool WrappedVulkan::Serialise_vkCmdBindPipeline(SerialiserType &ser, VkCommandBu
 
           const VulkanCreationInfo::Pipeline &pipeInfo = m_CreationInfo.m_Pipeline[id];
 
+          if(m_ActionCallback && m_ActionCallback->ForceLoadRPPipes() &&
+             pipeInfo.subpass0pipe != VK_NULL_HANDLE)
+            pipeline = pipeInfo.subpass0pipe;
+
           // any static state from the pipeline invalidates any dynamic state previously bound
           for(uint32_t i = 0; i < VkDynamicCount; i++)
             renderstate.dynamicStates[i] &= pipeInfo.dynamicStates[i];

@@ -1861,8 +1861,6 @@ struct VulkanOcclusionCallback : public VulkanPixelHistoryCallback
   void PostRemisc(uint32_t eid, ActionFlags flags, VkCommandBuffer cmd) {}
   void PreEndCommandBuffer(VkCommandBuffer cmd) {}
   void AliasEvent(uint32_t primary, uint32_t alias) {}
-  bool SplitSecondary() { return false; }
-  bool ForceLoadRPs() { return false; }
   void PreCmdExecute(uint32_t baseEid, uint32_t secondaryFirst, uint32_t secondaryLast,
                      VkCommandBuffer cmd)
   {
@@ -2311,8 +2309,6 @@ struct VulkanColorAndStencilCallback : public VulkanPixelHistoryCallback
   }
   bool PostMisc(uint32_t eid, ActionFlags flags, VkCommandBuffer cmd)
   {
-    if(!m_Events.contains(eid))
-      return false;
     if(HasMultipleSubpasses())
     {
       if(!multipleSubpassWarningPrinted)
@@ -2322,6 +2318,9 @@ struct VulkanColorAndStencilCallback : public VulkanPixelHistoryCallback
       }
       return false;
     }
+    // always suspend the renderpass and resume it below, to force load RPs, so that the
+    // renderpass matches any pipelines bound (that we also force to subpass0pipe) even for events
+    // that we don't care about otherwise
     if(flags & ActionFlags::BeginPass)
     {
       m_pDriver->GetCmdRenderState().EndRenderPass(cmd);
@@ -2331,7 +2330,11 @@ struct VulkanColorAndStencilCallback : public VulkanPixelHistoryCallback
       m_pDriver->GetCmdRenderState().FinishSuspendedRenderPass(cmd);
     }
 
-    bool ret = PostDispatch(eid, flags, cmd);
+    bool ret = false;
+    if(m_Events.contains(eid))
+    {
+      ret = PostDispatch(eid, flags, cmd);
+    }
 
     if(flags & ActionFlags::BeginPass)
       m_pDriver->GetCmdRenderState().BeginRenderPassAndApplyState(
@@ -2342,6 +2345,7 @@ struct VulkanColorAndStencilCallback : public VulkanPixelHistoryCallback
 
   bool SplitSecondary() { return true; }
   bool ForceLoadRPs() { return true; }
+  bool ForceLoadRPPipes() { return !HasMultipleSubpasses(); }
   void PostRemisc(uint32_t eid, ActionFlags flags, VkCommandBuffer cmd) {}
   void PreEndCommandBuffer(VkCommandBuffer cmd) {}
   void AliasEvent(uint32_t primary, uint32_t alias)
@@ -2612,8 +2616,6 @@ struct TestsFailedCallback : public VulkanPixelHistoryCallback
   void PreMisc(uint32_t eid, ActionFlags flags, VkCommandBuffer cmd) {}
   bool PostMisc(uint32_t eid, ActionFlags flags, VkCommandBuffer cmd) { return false; }
   void PostRemisc(uint32_t eid, ActionFlags flags, VkCommandBuffer cmd) {}
-  bool SplitSecondary() { return false; }
-  bool ForceLoadRPs() { return false; }
   void PreCmdExecute(uint32_t baseEid, uint32_t secondaryFirst, uint32_t secondaryLast,
                      VkCommandBuffer cmd)
   {
@@ -3247,6 +3249,8 @@ struct VulkanPixelHistoryPerFragmentCallback : VulkanPixelHistoryCallback
     // if dynamic rendering is in use and the renderpass just suspended, we need to be sure it is
     // really finished. This will just store as we always patch the load/store ops.
     state.FinishSuspendedRenderPass(cmd);
+
+    m_InLoadRP = true;
 
     uint32_t numFragmentsInEvent = m_EventFragments[eid];
 
@@ -4028,13 +4032,15 @@ struct VulkanPixelHistoryPerFragmentCallback : VulkanPixelHistoryCallback
   void PreDispatch(uint32_t eid, ActionFlags flags, VkCommandBuffer cmd) {}
   bool PostDispatch(uint32_t eid, ActionFlags flags, VkCommandBuffer cmd) { return false; }
   void PostRedispatch(uint32_t eid, ActionFlags flags, VkCommandBuffer cmd) {}
-  void PreMisc(uint32_t eid, ActionFlags flags, VkCommandBuffer cmd) {}
+  void PreMisc(uint32_t eid, ActionFlags flags, VkCommandBuffer cmd)
+  {
+    if(flags & ActionFlags::EndPass)
+      m_InLoadRP = false;
+  }
   bool PostMisc(uint32_t eid, ActionFlags flags, VkCommandBuffer cmd) { return false; }
   void PostRemisc(uint32_t eid, ActionFlags flags, VkCommandBuffer cmd) {}
   void PreEndCommandBuffer(VkCommandBuffer cmd) {}
   void AliasEvent(uint32_t primary, uint32_t alias) {}
-  bool SplitSecondary() { return false; }
-  bool ForceLoadRPs() { return false; }
   void PreCmdExecute(uint32_t baseEid, uint32_t secondaryFirst, uint32_t secondaryLast,
                      VkCommandBuffer cmd)
   {
@@ -4043,6 +4049,8 @@ struct VulkanPixelHistoryPerFragmentCallback : VulkanPixelHistoryCallback
                       VkCommandBuffer cmd)
   {
   }
+
+  bool ForceLoadRPPipes() { return m_InLoadRP; }
 
   uint32_t GetEventOffset(uint32_t eid)
   {
@@ -4061,6 +4069,8 @@ private:
   std::map<uint32_t, ModificationValue> m_EventPremods;
   // Number of fragments processed so far.
   uint32_t fragsProcessed = 0;
+
+  bool m_InLoadRP = false;
 
   rdcarray<VkPipeline> m_PipesToDestroy;
 };
@@ -4190,8 +4200,6 @@ struct VulkanPixelHistoryDiscardedFragmentsCallback : VulkanPixelHistoryCallback
   void PostRemisc(uint32_t eid, ActionFlags flags, VkCommandBuffer cmd) {}
   void PreEndCommandBuffer(VkCommandBuffer cmd) {}
   void AliasEvent(uint32_t primary, uint32_t alias) {}
-  bool SplitSecondary() { return false; }
-  bool ForceLoadRPs() { return false; }
   void PreCmdExecute(uint32_t baseEid, uint32_t secondaryFirst, uint32_t secondaryLast,
                      VkCommandBuffer cmd)
   {

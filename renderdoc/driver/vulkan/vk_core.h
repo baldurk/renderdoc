@@ -222,13 +222,19 @@ struct VulkanActionCallback
 
   // Returns true if vkCmdExecuteCommands should be called separately for every
   // command buffer in pCommandBuffers.
-  virtual bool SplitSecondary() = 0;
+  virtual bool SplitSecondary() { return false; }
 
   // Returns true if secondary command buffer inheritance info should be modified so
   // it uses the load FB/RP instead of the original FB/RP. This is mostly used when a callback is
   // starting/stopping RPs around every execute, so it resumes with the load RP which must
   // match.
-  virtual bool ForceLoadRPs() = 0;
+  virtual bool ForceLoadRPs() { return false; }
+
+  // Returns true if pipeline binds should be modified to use the subpass0pipe corresponding to load
+  // RPs this can be used in tandem with ForceLoadRPs() when a callback knows that it will only be
+  // replaying events from within a single subpass (or renderpass) where the load RP is in use and
+  // pipeline binds need to be changed
+  virtual bool ForceLoadRPPipes() { return false; }
 
   // called before vkCmdExecuteCommands with a range for the draws inside the
   // secondary command buffer.
