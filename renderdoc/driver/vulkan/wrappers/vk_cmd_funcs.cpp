@@ -2186,18 +2186,7 @@ bool WrappedVulkan::Serialise_vkCmdBeginRenderPass(SerialiserType &ser, VkComman
         {
           unwrappedInfo.renderPass = Unwrap(rpinfo.loadRPs[0]);
           unwrappedInfo.framebuffer = Unwrap(fbinfo.loadFBs[0]);
-
-          if(m_ReplayOptions.optimisation != ReplayOptimisationLevel::Fastest)
-          {
-            for(VkImageMemoryBarrier &barrier : imgBarriers)
-            {
-              if(barrier.oldLayout == VK_IMAGE_LAYOUT_UNDEFINED)
-                barrier.oldLayout = VK_IMAGE_LAYOUT_GENERAL;
-            }
-          }
         }
-
-        DoPipelineBarrier(commandBuffer, imgBarriers.size(), imgBarriers.data());
       }
 
       ActionFlags drawFlags = ActionFlags::PassBoundary | ActionFlags::BeginPass;
@@ -2749,8 +2738,6 @@ bool WrappedVulkan::Serialise_vkCmdBeginRenderPass2(SerialiserType &ser,
         {
           unwrappedInfo.renderPass = Unwrap(rpinfo.loadRPs[0]);
           unwrappedInfo.framebuffer = Unwrap(fbinfo.loadFBs[0]);
-
-          DoPipelineBarrier(commandBuffer, imgBarriers.size(), imgBarriers.data());
         }
       }
 
