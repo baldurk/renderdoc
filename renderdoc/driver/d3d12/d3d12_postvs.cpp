@@ -732,7 +732,7 @@ static void ConvertToFixedDXILAmpFeeder(const DXBC::DXBCContainer *dxbc, uint32_
   else if(!createHandle && !isShaderModel6_6OrAbove)
   {
     createHandle = editor.DeclareFunction("dx.op.createHandle", handleType, {i32, i8, i32, i32, i1},
-                                          Attribute::NoUnwind | Attribute::ReadNone);
+                                          Attribute::NoUnwind | Attribute::ReadOnly);
   }
 
   const Function *groupId = editor.DeclareFunction("dx.op.groupId.i32", i32, {i32, i32},

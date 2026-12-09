@@ -241,9 +241,8 @@ static bool AnnotateDXILShader(const DXBC::DXBCContainer *dxbc, uint32_t space,
   }
 
   // get the functions we'll need
-  const Function *atomicBinOp = editor.DeclareFunction("dx.op.atomicBinOp.i32", i32,
-                                                       {i32, handleType, i32, i32, i32, i32, i32},
-                                                       Attribute::NoUnwind | Attribute::ReadNone);
+  const Function *atomicBinOp = editor.DeclareFunction(
+      "dx.op.atomicBinOp.i32", i32, {i32, handleType, i32, i32, i32, i32, i32}, Attribute::NoUnwind);
   const Function *binOp = editor.DeclareFunction("dx.op.binary.i32", i32, {i32, i32, i32},
                                                  Attribute::NoUnwind | Attribute::ReadNone);
 
