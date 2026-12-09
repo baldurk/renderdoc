@@ -709,6 +709,7 @@ bool D3D12DebugManager::CreateShaderDebugResources()
   range.NumDescriptors = 25;
   range.OffsetInDescriptorsFromTableStart = 0;
   range.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+  range.Flags = D3D12_DESCRIPTOR_RANGE_FLAG_DESCRIPTORS_VOLATILE;
 
   D3D12RootSignatureParameter srv;
   srv.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
@@ -795,17 +796,6 @@ bool D3D12DebugManager::CreateShaderDebugResources()
     return false;
   }
   m_pDevice->GetResourceManager()->SetInternalResource(m_ShaderDebugResultBuffer);
-
-  // Create UAV to store the computed results
-  D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc;
-  ZeroMemory(&uavDesc, sizeof(D3D12_UNORDERED_ACCESS_VIEW_DESC));
-  uavDesc.Format = DXGI_FORMAT_UNKNOWN;
-  uavDesc.ViewDimension = D3D12_UAV_DIMENSION_BUFFER;
-  uavDesc.Buffer.NumElements = 1;
-  uavDesc.Buffer.StructureByteStride = sizeof(Vec4f) * 6;
-
-  D3D12_CPU_DESCRIPTOR_HANDLE uav = GetCPUHandle(SHADER_DEBUG_UAV);
-  m_pDevice->CreateUnorderedAccessView(m_ShaderDebugResultBuffer, NULL, &uavDesc, uav);
 
   ID3DBlob *vsBlob = NULL;
   if(m_pDevice->GetShaderCache()->GetShaderBlob(hlsl, "RENDERDOC_DebugSampleVS",

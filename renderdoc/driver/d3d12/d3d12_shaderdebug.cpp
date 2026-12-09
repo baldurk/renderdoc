@@ -1944,7 +1944,8 @@ ID3D12Resource *D3D12Replay::CreateInputFetchBuffer(DXDebug::InputFetcher &fetch
   uavDesc.Buffer.NumElements = DXDebug::maxPixelHits + 1;
   uavDesc.Buffer.StructureByteStride = fetcher.hitBufferStride;
 
-  D3D12_CPU_DESCRIPTOR_HANDLE uav = m_pDevice->GetDebugManager()->GetCPUHandle(SHADER_DEBUG_UAV);
+  D3D12_CPU_DESCRIPTOR_HANDLE uav =
+      m_pDevice->GetDebugManager()->GetCPUHandle(SHADER_DEBUG_FETCHER_UAV);
   m_pDevice->CreateUnorderedAccessView(dataBuffer, NULL, &uavDesc, uav);
 
   // create UAV of separate lane data, if needed
@@ -1959,6 +1960,17 @@ ID3D12Resource *D3D12Replay::CreateInputFetchBuffer(DXDebug::InputFetcher &fetch
     uav = m_pDevice->GetDebugManager()->GetCPUHandle(SHADER_DEBUG_LANEDATA_UAV);
     m_pDevice->CreateUnorderedAccessView(dataBuffer, NULL, &uavDesc, uav);
   }
+  else
+  {
+    uavDesc.Format = DXGI_FORMAT_UNKNOWN;
+    uavDesc.ViewDimension = D3D12_UAV_DIMENSION_BUFFER;
+    uavDesc.Buffer.FirstElement = 0;
+    uavDesc.Buffer.StructureByteStride = 16;
+    uavDesc.Buffer.NumElements = 0;
+
+    uav = m_pDevice->GetDebugManager()->GetCPUHandle(SHADER_DEBUG_LANEDATA_UAV);
+    m_pDevice->CreateUnorderedAccessView(NULL, NULL, &uavDesc, uav);
+  }
 
   // Create UAV of MSAA eval buffer
   if(evalDataOffset)
@@ -1972,14 +1984,30 @@ ID3D12Resource *D3D12Replay::CreateInputFetchBuffer(DXDebug::InputFetcher &fetch
     uavDesc.Buffer.StructureByteStride = 0;
     m_pDevice->CreateUnorderedAccessView(dataBuffer, NULL, &uavDesc, msaaUav);
   }
+  else
+  {
+    D3D12_CPU_DESCRIPTOR_HANDLE msaaUav =
+        m_pDevice->GetDebugManager()->GetCPUHandle(SHADER_DEBUG_MSAA_UAV);
+    uavDesc.ViewDimension = D3D12_UAV_DIMENSION_BUFFER;
+    uavDesc.Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
+    uavDesc.Buffer.FirstElement = 0;
+    uavDesc.Buffer.NumElements = 1;
+    uavDesc.Buffer.StructureByteStride = 0;
+
+    m_pDevice->CreateUnorderedAccessView(NULL, NULL, &uavDesc, msaaUav);
+  }
 
   uavDesc.Format = DXGI_FORMAT_R32_UINT;
   uavDesc.Buffer.FirstElement = 0;
   uavDesc.Buffer.NumElements = UINT(dataBuffer->GetDesc().Width / sizeof(uint32_t));
   uavDesc.Buffer.StructureByteStride = 0;
-  D3D12_CPU_DESCRIPTOR_HANDLE clearUav =
-      m_pDevice->GetDebugManager()->GetUAVClearHandle(SHADER_DEBUG_UAV);
-  m_pDevice->CreateUnorderedAccessView(dataBuffer, NULL, &uavDesc, clearUav);
+  m_pDevice->CreateUnorderedAccessView(
+      dataBuffer, NULL, &uavDesc, m_pDevice->GetDebugManager()->GetCPUHandle(SHADER_DEBUG_CLEAR_UAV));
+  m_pDevice->CreateUnorderedAccessView(
+      dataBuffer, NULL, &uavDesc,
+      m_pDevice->GetDebugManager()->GetUAVClearHandle(SHADER_DEBUG_CLEAR_UAV));
+
+  dataBuffer->SetName(L"Input fetch buffer");
 
   return dataBuffer;
 }
@@ -2460,7 +2488,7 @@ ShaderDebugTrace *D3D12Replay::DebugVertex(uint32_t eventId, uint32_t vertid, ui
     // Add the descriptor for our UAV
     std::set<ResourceId> copiedHeaps;
     rdcarray<PortableHandle> debugHandles = {
-        ToPortableHandle(GetDebugManager()->GetCPUHandle(SHADER_DEBUG_UAV)),
+        ToPortableHandle(GetDebugManager()->GetCPUHandle(SHADER_DEBUG_FETCHER_UAV)),
         ToPortableHandle(GetDebugManager()->GetCPUHandle(SHADER_DEBUG_MSAA_UAV)),
         ToPortableHandle(GetDebugManager()->GetCPUHandle(SHADER_DEBUG_LANEDATA_UAV)),
     };
@@ -2495,13 +2523,11 @@ ShaderDebugTrace *D3D12Replay::DebugVertex(uint32_t eventId, uint32_t vertid, ui
 
     // clear our UAVs
     m_pDevice->GetDebugManager()->SetDescriptorHeaps(cmdList, true, false);
-    D3D12_GPU_DESCRIPTOR_HANDLE gpuUav = m_pDevice->GetDebugManager()->GetGPUHandle(SHADER_DEBUG_UAV);
-    D3D12_CPU_DESCRIPTOR_HANDLE cpuUav =
-        m_pDevice->GetDebugManager()->GetUAVClearHandle(SHADER_DEBUG_UAV);
     UINT zero[4] = {0, 0, 0, 0};
-    cmdList->ClearUnorderedAccessViewUint(gpuUav, cpuUav, dataBuffer, zero, 0, NULL);
-
-    rs.ApplyDescriptorHeaps(cmdList);
+    cmdList->ClearUnorderedAccessViewUint(
+        m_pDevice->GetDebugManager()->GetGPUHandle(SHADER_DEBUG_CLEAR_UAV),
+        m_pDevice->GetDebugManager()->GetUAVClearHandle(SHADER_DEBUG_CLEAR_UAV), dataBuffer, zero,
+        0, NULL);
 
     // Execute the command to ensure that UAV clear and resource creation occur before replay
     hr = cmdList->Close();
@@ -3078,7 +3104,7 @@ ShaderDebugTrace *D3D12Replay::DebugPixel(uint32_t eventId, uint32_t x, uint32_t
   // Add the descriptor for our UAV
   std::set<ResourceId> copiedHeaps;
   rdcarray<PortableHandle> debugHandles = {
-      ToPortableHandle(GetDebugManager()->GetCPUHandle(SHADER_DEBUG_UAV)),
+      ToPortableHandle(GetDebugManager()->GetCPUHandle(SHADER_DEBUG_FETCHER_UAV)),
       ToPortableHandle(GetDebugManager()->GetCPUHandle(SHADER_DEBUG_MSAA_UAV)),
       ToPortableHandle(GetDebugManager()->GetCPUHandle(SHADER_DEBUG_LANEDATA_UAV)),
   };
@@ -3125,13 +3151,11 @@ ShaderDebugTrace *D3D12Replay::DebugPixel(uint32_t eventId, uint32_t x, uint32_t
 
   // clear our UAVs
   m_pDevice->GetDebugManager()->SetDescriptorHeaps(cmdList, true, false);
-  D3D12_GPU_DESCRIPTOR_HANDLE gpuUav = m_pDevice->GetDebugManager()->GetGPUHandle(SHADER_DEBUG_UAV);
-  D3D12_CPU_DESCRIPTOR_HANDLE cpuUav =
-      m_pDevice->GetDebugManager()->GetUAVClearHandle(SHADER_DEBUG_UAV);
   UINT zero[4] = {0, 0, 0, 0};
-  cmdList->ClearUnorderedAccessViewUint(gpuUav, cpuUav, dataBuffer, zero, 0, NULL);
-
-  rs.ApplyDescriptorHeaps(cmdList);
+  cmdList->ClearUnorderedAccessViewUint(
+      m_pDevice->GetDebugManager()->GetGPUHandle(SHADER_DEBUG_CLEAR_UAV),
+      m_pDevice->GetDebugManager()->GetUAVClearHandle(SHADER_DEBUG_CLEAR_UAV), dataBuffer, zero, 0,
+      NULL);
 
   // Execute the command to ensure that UAV clear and resource creation occur before replay
   hr = cmdList->Close();
@@ -3786,7 +3810,7 @@ ShaderDebugTrace *D3D12Replay::DebugThread(uint32_t eventId,
       // Add the descriptor for our UAV
       std::set<ResourceId> copiedHeaps;
       rdcarray<PortableHandle> debugHandles = {
-          ToPortableHandle(GetDebugManager()->GetCPUHandle(SHADER_DEBUG_UAV)),
+          ToPortableHandle(GetDebugManager()->GetCPUHandle(SHADER_DEBUG_FETCHER_UAV)),
           ToPortableHandle(GetDebugManager()->GetCPUHandle(SHADER_DEBUG_MSAA_UAV)),
           ToPortableHandle(GetDebugManager()->GetCPUHandle(SHADER_DEBUG_LANEDATA_UAV)),
       };
@@ -3816,14 +3840,11 @@ ShaderDebugTrace *D3D12Replay::DebugThread(uint32_t eventId,
 
       // clear our UAVs
       m_pDevice->GetDebugManager()->SetDescriptorHeaps(cmdList, true, false);
-      D3D12_GPU_DESCRIPTOR_HANDLE gpuUav =
-          m_pDevice->GetDebugManager()->GetGPUHandle(SHADER_DEBUG_UAV);
-      D3D12_CPU_DESCRIPTOR_HANDLE cpuUav =
-          m_pDevice->GetDebugManager()->GetUAVClearHandle(SHADER_DEBUG_UAV);
       UINT zero[4] = {0, 0, 0, 0};
-      cmdList->ClearUnorderedAccessViewUint(gpuUav, cpuUav, dataBuffer, zero, 0, NULL);
-
-      rs.ApplyDescriptorHeaps(cmdList);
+      cmdList->ClearUnorderedAccessViewUint(
+          m_pDevice->GetDebugManager()->GetGPUHandle(SHADER_DEBUG_CLEAR_UAV),
+          m_pDevice->GetDebugManager()->GetUAVClearHandle(SHADER_DEBUG_CLEAR_UAV), dataBuffer, zero,
+          0, NULL);
 
       // Execute the command to ensure that UAV clear and resource creation occur before replay
       hr = cmdList->Close();
