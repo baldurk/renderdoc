@@ -222,7 +222,8 @@ VKMeshDisplayPipelines VulkanDebugManager::CacheMeshDisplayPipelines(VkPipelineL
 
   ia.primitiveRestartEnable = primary.allowRestart;
 
-  if((primary.topology == Topology::LineList || primary.topology == Topology::TriangleList) &&
+  if((primary.topology == Topology::PointList || primary.topology == Topology::LineList ||
+      primary.topology == Topology::TriangleList) &&
      !m_pDriver->ListRestart())
     ia.primitiveRestartEnable = false;
 
