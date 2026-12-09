@@ -98,8 +98,10 @@ static void MakeSubpassLoadRP(RPCreateInfo &info, const RPCreateInfo *origInfo, 
   for(uint32_t i = 0; i < origInfo->dependencyCount; i++)
   {
     // if this dependency is a self-dependency for the target subpass, keep it
-    if(origInfo->pDependencies[i].srcSubpass == origInfo->pDependencies[i].dstSubpass &&
-       origInfo->pDependencies[i].srcSubpass == s)
+    // also if it's an external dependency, keep it
+    if((origInfo->pDependencies[i].srcSubpass == origInfo->pDependencies[i].dstSubpass &&
+        origInfo->pDependencies[i].srcSubpass == s) ||
+       origInfo->pDependencies[i].srcSubpass == ~0U || origInfo->pDependencies[i].dstSubpass == ~0U)
     {
       uint32_t d = info.dependencyCount;
       info.dependencyCount++;
@@ -110,9 +112,10 @@ static void MakeSubpassLoadRP(RPCreateInfo &info, const RPCreateInfo *origInfo, 
 
       // set the srcSubpass/dstSubpass to 0 since we're rewriting this renderpass to contain one
       // subpass only
-      RDCEraseEl(info.pDependencies[d].srcSubpass);
-      RDCEraseEl(info.pDependencies[d].dstSubpass);
-      break;
+      if(info.pDependencies[d].srcSubpass != ~0U)
+        RDCEraseEl(info.pDependencies[d].srcSubpass);
+      if(info.pDependencies[d].dstSubpass != ~0U)
+        RDCEraseEl(info.pDependencies[d].dstSubpass);
     }
   }
 
@@ -1304,6 +1307,9 @@ bool WrappedVulkan::Serialise_vkCreateRenderPass(SerialiserType &ser, VkDevice d
           {
             ResourceId loadRPid =
                 GetResourceManager()->WrapResource(ResourceId(), Unwrap(device), rpinfo.loadRPs[s]);
+
+            NameVulkanObject(rpinfo.loadRPs[s], StringFormat::Fmt("loadRP for %s subpass %u",
+                                                                  ToStr(RenderPass).c_str(), s));
           }
         }
 
