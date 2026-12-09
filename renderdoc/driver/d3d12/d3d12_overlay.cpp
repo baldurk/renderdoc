@@ -193,7 +193,6 @@ struct D3D12QuadOverdrawCallback : public D3D12ActionCallback
               &comSigDesc, cache.sig, __uuidof(ID3D12CommandSignature), (void **)&cache.comSig);
 
           RDCASSERT(cache.comSig);
-          comSig = cache.comSig;
         }
       }
 
@@ -203,6 +202,14 @@ struct D3D12QuadOverdrawCallback : public D3D12ActionCallback
     // modify state for first action call
     rs.pipe = GetResID(cache.pipe);
     rs.graphics.rootsig = GetResID(cache.sig);
+    if(comSig)
+    {
+      if(DoesCommandSignatureModifyRootArgs(comSig))
+      {
+        RDCASSERT(cache.comSig);
+        comSig = cache.comSig;
+      }
+    }
 
     rs.rts.clear();
     if(m_Depth)
