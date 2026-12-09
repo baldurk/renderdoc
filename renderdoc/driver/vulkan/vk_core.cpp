@@ -6354,37 +6354,39 @@ void WrappedVulkan::AddUsage(VulkanEventNode &eventNode)
   if(!(action.flags & DrawMask))
     return;
 
-  const VulkanRenderState &state = m_BakedCmdBufferInfo[m_LastCmdBufferID].state;
-
-  //////////////////////////////
-  // Vertex input
-
-  if(action.flags & ActionFlags::Drawcall)
-  {
-    if(action.flags & ActionFlags::Indexed && state.ibuffer.buf != ResourceId())
-      eventNode.AddResourceUsage(state.ibuffer.buf, ResourceUsage::IndexBuffer);
-
-    for(size_t i = 0; i < state.vbuffers.size(); i++)
-    {
-      if(state.vbuffers[i].buf != ResourceId())
-        eventNode.AddResourceUsage(state.vbuffers[i].buf, ResourceUsage::VertexBuffer);
-    }
-
-    for(uint32_t i = state.firstxfbcounter;
-        i < state.firstxfbcounter + state.xfbcounters.size() && i < state.xfbbuffers.size(); i++)
-    {
-      if(state.xfbbuffers[i].buf != ResourceId())
-        eventNode.AddResourceUsage(state.xfbbuffers[i].buf, ResourceUsage::StreamOut);
-    }
-  }
-
-  //////////////////////////////
-  // Framebuffer/renderpass
-
   bool compute = bool(action.flags & ActionFlags::Dispatch);
 
+  const VulkanRenderState &state = m_BakedCmdBufferInfo[m_LastCmdBufferID].state;
+
   if(!compute)
+  {
+    //////////////////////////////
+    // Vertex input
+
+    if(action.flags & ActionFlags::Drawcall)
+    {
+      if(action.flags & ActionFlags::Indexed && state.ibuffer.buf != ResourceId())
+        eventNode.AddResourceUsage(state.ibuffer.buf, ResourceUsage::IndexBuffer);
+
+      for(size_t i = 0; i < state.vbuffers.size(); i++)
+      {
+        if(state.vbuffers[i].buf != ResourceId())
+          eventNode.AddResourceUsage(state.vbuffers[i].buf, ResourceUsage::VertexBuffer);
+      }
+
+      for(uint32_t i = state.firstxfbcounter;
+          i < state.firstxfbcounter + state.xfbcounters.size() && i < state.xfbbuffers.size(); i++)
+      {
+        if(state.xfbbuffers[i].buf != ResourceId())
+          eventNode.AddResourceUsage(state.xfbbuffers[i].buf, ResourceUsage::StreamOut);
+      }
+    }
+
+    //////////////////////////////
+    // Framebuffer/renderpass
+
     AddFramebufferUsage(eventNode, state);
+  }
 
   const VulkanStatePipeline &pipeState = (compute ? state.compute : state.graphics);
 
