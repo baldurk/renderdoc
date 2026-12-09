@@ -6368,9 +6368,21 @@ void WrappedVulkan::AddUsage(VulkanEventNode &eventNode)
       if(action.flags & ActionFlags::Indexed && state.ibuffer.buf != ResourceId())
         eventNode.AddResourceUsage(state.ibuffer.buf, ResourceUsage::IndexBuffer);
 
+      rdcarray<bool> usedVBs;
+      usedVBs.resize(state.vbuffers.size());
+      for(size_t i = 0; i < state.vbuffers.size(); i++)
+        usedVBs[i] = false;
+
+      for(size_t i = 0; i < state.vertexBindings.size(); ++i)
+      {
+        size_t bind = state.vertexBindings[i].binding;
+        if(bind < usedVBs.size())
+          usedVBs[bind] = true;
+      }
+
       for(size_t i = 0; i < state.vbuffers.size(); i++)
       {
-        if(state.vbuffers[i].buf != ResourceId())
+        if(state.vbuffers[i].buf != ResourceId() && usedVBs[i])
           eventNode.AddResourceUsage(state.vbuffers[i].buf, ResourceUsage::VertexBuffer);
       }
 
