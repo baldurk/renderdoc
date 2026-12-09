@@ -1254,6 +1254,8 @@ RDResult WrappedID3D12CommandQueue::ReplayLog(CaptureState readType, uint32_t st
 
   for(;;)
   {
+    m_Cmd.m_LastCmdListID = ResourceId();
+
     if(IsActiveReplaying(m_State) && m_Cmd.m_RootEventID > endEventID)
     {
       // we can just break out if we've done all the events desired.
@@ -1269,8 +1271,6 @@ RDResult WrappedID3D12CommandQueue::ReplayLog(CaptureState readType, uint32_t st
       return RDResult(ResultCode::APIDataCorrupted, ser.GetError().message);
 
     m_Cmd.m_ChunkMetadata = ser.ChunkMetadata();
-
-    m_Cmd.m_LastCmdListID = ResourceId();
 
     bool success = ProcessChunk(ser, context);
 

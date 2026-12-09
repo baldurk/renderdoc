@@ -4133,6 +4133,8 @@ RDResult WrappedVulkan::ContextReplayLog(CaptureState readType, uint32_t startEv
 
   for(;;)
   {
+    m_LastCmdBufferID = ResourceId();
+
     if(IsActiveReplaying(m_State) && m_RootEventID > endEventID)
     {
       // we can just break out if we've done all the events desired.
@@ -4148,8 +4150,6 @@ RDResult WrappedVulkan::ContextReplayLog(CaptureState readType, uint32_t startEv
       return RDResult(ResultCode::APIDataCorrupted, ser.GetError().message);
 
     m_ChunkMetadata = ser.ChunkMetadata();
-
-    m_LastCmdBufferID = ResourceId();
 
     bool success = ContextProcessChunk(ser, chunktype);
 
