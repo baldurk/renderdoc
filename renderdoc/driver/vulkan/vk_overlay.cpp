@@ -157,6 +157,19 @@ struct VulkanQuadOverdrawCallback : public VulkanActionCallback
       m_pDriver->GetShaderCache()->MakeGraphicsPipelineInfo(pipeCreateInfo,
                                                             pipestate.graphics.pipeline);
 
+      // for either case of quad overdraw, we expect to only be considering events inside of a
+      // renderpass and we will start replay within it meaning loadRPs will be used for beginning on
+      // each draw. Patch up the pipeline create info so we use a compatible renderpass - this is
+      // equivalent to the subpass0pipe we create for pipelines in normal cases
+      if(pipeCreateInfo.renderPass != VK_NULL_HANDLE)
+      {
+        const VulkanCreationInfo::RenderPass &rpinfo =
+            m_pDriver->GetDebugManager()->GetRenderPassInfo(GetResID(pipeCreateInfo.renderPass));
+
+        pipeCreateInfo.renderPass = rpinfo.loadRPs[pipeCreateInfo.subpass];
+        pipeCreateInfo.subpass = 0;
+      }
+
       if(!pipestate.graphics.shaderObject)
       {
         // repoint pipeline layout
@@ -277,6 +290,9 @@ struct VulkanQuadOverdrawCallback : public VulkanActionCallback
         vkr = m_pDriver->vkCreateGraphicsPipelines(dev, VK_NULL_HANDLE, 1, &pipeCreateInfo, NULL,
                                                    &pipe.pipe);
         CHECK_VKR(m_pDriver, vkr);
+
+        NameVulkanObject(pipe.pipe, StringFormat::Fmt("QuadOverdraw version of %s",
+                                                      ToStr(pipestate.graphics.pipeline).c_str()));
 
         m_pDriver->vkDestroyShaderModule(dev, module, NULL);
 
@@ -414,7 +430,7 @@ struct VulkanQuadOverdrawCallback : public VulkanActionCallback
                                                        VulkanRenderState::BindGraphics);
     else
       m_pDriver->GetCmdRenderState().BindPipeline(m_pDriver, cmd, VulkanRenderState::BindGraphics,
-                                                  false);
+                                                  true);
 
     // Restore the attachment mappings, if any.
     if(m_PrevState.dynamicRendering.localRead.AreLocationsNonDefault())
