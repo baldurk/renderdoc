@@ -5367,16 +5367,33 @@ void WrappedVulkan::ReplayLog(uint32_t startEventID, uint32_t endEventID, Replay
           }
         }
 
-        // if we have an indirect action with one action, the subcommand will have an event which
-        // isn't a ActionDescription and selecting it will still replay that indirect action. We
-        // need to detect this case and ensure we prepare the RP. This doesn't happen for
-        // multi-action indirects because there each subcommand has an actual ActionDescription
         if(rpUnneeded)
         {
           APIEvent ev = GetEvent(endEventID);
-          if(m_StructuredFile->chunks[ev.chunkIndex]->metadata.chunkID ==
-             (uint32_t)VulkanChunk::vkCmdIndirectSubCommand)
+          VulkanChunk curChunk =
+              (VulkanChunk)m_StructuredFile->chunks[ev.chunkIndex]->metadata.chunkID;
+
+          // if we have an indirect action with one action, the subcommand will have an event which
+          // isn't a ActionDescription and selecting it will still replay that indirect action. We
+          // need to detect this case and ensure we prepare the RP. This doesn't happen for
+          // multi-action indirects because there each subcommand has an actual ActionDescription
+          if(curChunk == VulkanChunk::vkCmdIndirectSubCommand)
+          {
             rpUnneeded = false;
+          }
+          // We also need this set up for the PopMarker even if nothing ends up being replayed as we
+          // may still call an empty draw (or the draw itself may have a zero-count)
+          else if(action && (action->flags & ActionFlags::MultiAction) &&
+                  (action->flags & ActionFlags::PopMarker))
+          {
+            rpUnneeded = false;
+          }
+          // begin transform feedback also requires a valid pipeline, similar to a draw
+          else if(curChunk == VulkanChunk::vkCmdBeginTransformFeedbackEXT ||
+                  curChunk == VulkanChunk::vkCmdBeginTransformFeedback2EXT)
+          {
+            rpUnneeded = false;
+          }
         }
 
         // if a render pass was active, begin it and set up the partial replay state

@@ -798,7 +798,7 @@ bool WrappedVulkan::Serialise_vkCmdDrawIndirect(SerialiserType &ser, VkCommandBu
       {
         AddEvent();
         action.customName = name + " end";
-        action.flags = ActionFlags::PopMarker;
+        action.flags = ActionFlags::MultiAction | ActionFlags::PopMarker;
         AddAction(action);
       }
     }
@@ -1159,7 +1159,7 @@ bool WrappedVulkan::Serialise_vkCmdDrawIndexedIndirect(SerialiserType &ser,
       {
         AddEvent();
         action.customName = name + " end";
-        action.flags = ActionFlags::PopMarker;
+        action.flags = ActionFlags::MultiAction | ActionFlags::PopMarker;
         AddAction(action);
       }
     }
@@ -2958,7 +2958,7 @@ bool WrappedVulkan::Serialise_vkCmdDrawIndirectCount(SerialiserType &ser,
 
       AddEvent();
       action.customName = name + " end";
-      action.flags = ActionFlags::PopMarker;
+      action.flags = ActionFlags::MultiAction | ActionFlags::PopMarker;
       AddAction(action);
     }
   }
@@ -3266,7 +3266,7 @@ bool WrappedVulkan::Serialise_vkCmdDrawIndexedIndirectCount(
 
       AddEvent();
       action.customName = name + " end";
-      action.flags = ActionFlags::PopMarker;
+      action.flags = ActionFlags::MultiAction | ActionFlags::PopMarker;
       AddAction(action);
     }
   }
@@ -4553,7 +4553,7 @@ bool WrappedVulkan::Serialise_vkCmdDrawMeshTasksIndirectEXT(SerialiserType &ser,
       {
         AddEvent();
         action.customName = name + " end";
-        action.flags = ActionFlags::PopMarker;
+        action.flags = ActionFlags::MultiAction | ActionFlags::PopMarker;
         AddAction(action);
       }
     }
@@ -4856,7 +4856,7 @@ bool WrappedVulkan::Serialise_vkCmdDrawMeshTasksIndirectCountEXT(
 
       AddEvent();
       action.customName = name + " end";
-      action.flags = ActionFlags::PopMarker;
+      action.flags = ActionFlags::MultiAction | ActionFlags::PopMarker;
       AddAction(action);
     }
   }
@@ -6058,7 +6058,7 @@ bool WrappedVulkan::Serialise_vkCmdDrawIndexedIndirect2KHR(SerialiserType &ser,
       {
         AddEvent();
         action.customName = name + " end";
-        action.flags = ActionFlags::PopMarker;
+        action.flags = ActionFlags::MultiAction | ActionFlags::PopMarker;
         AddAction(action);
       }
     }
@@ -6406,7 +6406,7 @@ bool WrappedVulkan::Serialise_vkCmdDrawIndirect2KHR(SerialiserType &ser,
       {
         AddEvent();
         action.customName = name + " end";
-        action.flags = ActionFlags::PopMarker;
+        action.flags = ActionFlags::MultiAction | ActionFlags::PopMarker;
         AddAction(action);
       }
     }
@@ -6707,7 +6707,7 @@ bool WrappedVulkan::Serialise_vkCmdDrawMeshTasksIndirectCount2EXT(
 
       AddEvent();
       action.customName = name + " end";
-      action.flags = ActionFlags::PopMarker;
+      action.flags = ActionFlags::MultiAction | ActionFlags::PopMarker;
       AddAction(action);
     }
   }
@@ -7054,7 +7054,7 @@ bool WrappedVulkan::Serialise_vkCmdDrawMeshTasksIndirect2EXT(SerialiserType &ser
       {
         AddEvent();
         action.customName = name + " end";
-        action.flags = ActionFlags::PopMarker;
+        action.flags = ActionFlags::MultiAction | ActionFlags::PopMarker;
         AddAction(action);
       }
     }
@@ -7464,7 +7464,7 @@ bool WrappedVulkan::Serialise_vkCmdDrawIndexedIndirectCount2KHR(
 
       AddEvent();
       action.customName = name + " end";
-      action.flags = ActionFlags::PopMarker;
+      action.flags = ActionFlags::MultiAction | ActionFlags::PopMarker;
       AddAction(action);
     }
   }
@@ -7767,7 +7767,7 @@ bool WrappedVulkan::Serialise_vkCmdDrawIndirectCount2KHR(SerialiserType &ser,
 
       AddEvent();
       action.customName = name + " end";
-      action.flags = ActionFlags::PopMarker;
+      action.flags = ActionFlags::MultiAction | ActionFlags::PopMarker;
       AddAction(action);
     }
   }

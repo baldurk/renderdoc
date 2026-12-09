@@ -4438,7 +4438,7 @@ bool WrappedID3D12GraphicsCommandList::Serialise_ExecuteIndirect(
         m_Cmd->AddEvent();
         ActionDescription action;
         action.customName = "ExecuteIndirect()";
-        action.flags = ActionFlags::PopMarker;
+        action.flags = ActionFlags::MultiAction | ActionFlags::PopMarker;
         m_Cmd->AddAction(action);
       }
       // the spec says that any root arguments and VB/IBs set are reset to 0
