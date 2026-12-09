@@ -3320,9 +3320,9 @@ void D3D12Replay::InitPostVSBuffers(uint32_t eventId)
     // we're done with this after the copy, so we can discard it and reset
     // the counter for the next stream-out
     sobarr.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_SOURCE;
-    sobarr.Transition.StateAfter = D3D12_RESOURCE_STATE_COMMON;
-    list->DiscardResource(m_SOBuffer, NULL);
+    sobarr.Transition.StateAfter = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
     list->ResourceBarrier(1, &sobarr);
+    list->DiscardResource(m_SOBuffer, NULL);
 
     GetDebugManager()->SetDescriptorHeaps(list, true, false);
 
@@ -3857,8 +3857,8 @@ void D3D12Replay::InitPostVSBuffers(uint32_t eventId)
     // the counter for the next stream-out
     sobarr.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_SOURCE;
     sobarr.Transition.StateAfter = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
-    list->DiscardResource(m_SOBuffer, NULL);
     list->ResourceBarrier(1, &sobarr);
+    list->DiscardResource(m_SOBuffer, NULL);
 
     GetDebugManager()->SetDescriptorHeaps(list, true, false);
 

@@ -171,6 +171,19 @@ void BarrierSet::Configure(ID3D12Resource *res, const SubresourceStateVector &st
       resourceAccess = D3D12_BARRIER_ACCESS_RESOLVE_SOURCE;
       resourceSync = D3D12_BARRIER_SYNC_RESOLVE;
       break;
+    case RTAccess:
+      resourceState = D3D12_RESOURCE_STATE_RENDER_TARGET;
+      resourceLayout = D3D12_BARRIER_LAYOUT_RENDER_TARGET;
+      resourceAccess = D3D12_BARRIER_ACCESS_RENDER_TARGET;
+      resourceSync = D3D12_BARRIER_SYNC_RENDER_TARGET;
+      break;
+    case DSAccess:
+      resourceState = D3D12_RESOURCE_STATE_DEPTH_WRITE;
+      resourceLayout = D3D12_BARRIER_LAYOUT_DEPTH_STENCIL_WRITE;
+      resourceAccess =
+          D3D12_BARRIER_ACCESS_DEPTH_STENCIL_WRITE | D3D12_BARRIER_ACCESS_DEPTH_STENCIL_READ;
+      resourceSync = D3D12_BARRIER_SYNC_DEPTH_STENCIL;
+      break;
     default:
     // should not happen but is the neatest solution to uninitialised variable warnings
     case CopySourceAccess:

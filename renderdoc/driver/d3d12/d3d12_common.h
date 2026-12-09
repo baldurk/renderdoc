@@ -202,6 +202,8 @@ struct BarrierSet
     CopySourceAccess,
     CopyDestAccess,
     ResolveSourceAccess,
+    RTAccess,
+    DSAccess,
   };
 
   // set up the barriers to barrier this resource a given type of access

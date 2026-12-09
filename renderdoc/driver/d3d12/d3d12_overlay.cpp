@@ -1391,14 +1391,25 @@ ResourceId D3D12Replay::RenderOverlay(ResourceId texid, FloatVector clearCol, De
 
       Unwrap(list)->SetPredication(NULL, 0, D3D12_PREDICATION_OP_EQUAL_ZERO);
 
+      BarrierSet barriers;
+      rdcarray<D3D12Descriptor> clearDescs;
+
       for(size_t i = 0; i < rts.size(); i++)
       {
         const D3D12Descriptor &desc = rts[i];
 
         if(desc.GetResResourceId() != ResourceId())
-          Unwrap(list)->ClearRenderTargetView(Unwrap(GetDebugManager()->GetTempDescriptor(desc)),
-                                              &clearCol.x, 0, NULL);
+        {
+          clearDescs.push_back(desc);
+
+          ResourceId id = desc.GetResResourceId();
+          barriers.Configure(m_pDevice->GetResourceManager()->GetResAs<WrappedID3D12Resource>(id),
+                             m_pDevice->GetSubresourceStates(id), BarrierSet::RTAccess);
+        }
       }
+
+      float depthClear = 0.0f;
+      bool doDepthClear = false;
 
       // Try to clear depth as well, to help debug shadow rendering
       if(rs.dsv.GetResResourceId() != ResourceId() && IsDepthFormat(resourceDesc.Format))
@@ -1420,14 +1431,30 @@ ResourceId D3D12Replay::RenderOverlay(ResourceId texid, FloatVector clearCol, De
             // If the depth func is less or less equal, clear to 1 instead of 0
             bool depthFuncLess = depthFunc == D3D12_COMPARISON_FUNC_LESS ||
                                  depthFunc == D3D12_COMPARISON_FUNC_LESS_EQUAL;
-            float depthClear = depthFuncLess ? 1.0f : 0.0f;
+            depthClear = depthFuncLess ? 1.0f : 0.0f;
+            doDepthClear = true;
 
-            Unwrap(list)->ClearDepthStencilView(Unwrap(GetDebugManager()->GetTempDescriptor(rs.dsv)),
-                                                D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL,
-                                                depthClear, 0, 0, NULL);
+            ResourceId id = rs.dsv.GetResResourceId();
+            barriers.Configure(m_pDevice->GetResourceManager()->GetResAs<WrappedID3D12Resource>(id),
+                               m_pDevice->GetSubresourceStates(id), BarrierSet::DSAccess);
           }
         }
       }
+
+      barriers.Apply(list);
+
+      for(const D3D12Descriptor &desc : clearDescs)
+        Unwrap(list)->ClearRenderTargetView(Unwrap(GetDebugManager()->GetTempDescriptor(desc)),
+                                            &clearCol.x, 0, NULL);
+
+      if(doDepthClear)
+      {
+        Unwrap(list)->ClearDepthStencilView(Unwrap(GetDebugManager()->GetTempDescriptor(rs.dsv)),
+                                            D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL,
+                                            depthClear, 0, 0, NULL);
+      }
+
+      barriers.Unapply(list);
 
       list->Close();
       list = NULL;
