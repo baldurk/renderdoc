@@ -91,7 +91,9 @@ HRESULT WrappedID3D12Device::CreateCommandList1(UINT nodeMask, D3D12_COMMAND_LIS
      riid != __uuidof(ID3D12GraphicsCommandList3) && riid != __uuidof(ID3D12GraphicsCommandList4) &&
      riid != __uuidof(ID3D12GraphicsCommandList5) && riid != __uuidof(ID3D12GraphicsCommandList6) &&
      riid != __uuidof(ID3D12GraphicsCommandList7) && riid != __uuidof(ID3D12GraphicsCommandList8) &&
-     riid != __uuidof(ID3D12GraphicsCommandList9) && riid != __uuidof(ID3D12GraphicsCommandList10))
+     riid != __uuidof(ID3D12GraphicsCommandList9) && riid != __uuidof(ID3D12GraphicsCommandList10) &&
+     riid != __uuidof(ID3D12GraphicsCommandList11) &&
+     riid != __uuidof(ID3D12GraphicsCommandList12) && riid != __uuidof(ID3D12GraphicsCommandList13))
     return E_NOINTERFACE;
 
   void *realptr = NULL;
@@ -125,6 +127,12 @@ HRESULT WrappedID3D12Device::CreateCommandList1(UINT nodeMask, D3D12_COMMAND_LIS
     real = (ID3D12GraphicsCommandList9 *)realptr;
   else if(riid == __uuidof(ID3D12GraphicsCommandList10))
     real = (ID3D12GraphicsCommandList10 *)realptr;
+  else if(riid == __uuidof(ID3D12GraphicsCommandList11))
+    real = (ID3D12GraphicsCommandList11 *)realptr;
+  else if(riid == __uuidof(ID3D12GraphicsCommandList12))
+    real = (ID3D12GraphicsCommandList12 *)realptr;
+  else if(riid == __uuidof(ID3D12GraphicsCommandList13))
+    real = (ID3D12GraphicsCommandList13 *)realptr;
 
   if(SUCCEEDED(ret))
   {
@@ -182,6 +190,12 @@ HRESULT WrappedID3D12Device::CreateCommandList1(UINT nodeMask, D3D12_COMMAND_LIS
       *ppCommandList = (ID3D12GraphicsCommandList9 *)wrapped;
     else if(riid == __uuidof(ID3D12GraphicsCommandList10))
       *ppCommandList = (ID3D12GraphicsCommandList10 *)wrapped;
+    else if(riid == __uuidof(ID3D12GraphicsCommandList11))
+      *ppCommandList = (ID3D12GraphicsCommandList11 *)wrapped;
+    else if(riid == __uuidof(ID3D12GraphicsCommandList12))
+      *ppCommandList = (ID3D12GraphicsCommandList12 *)wrapped;
+    else if(riid == __uuidof(ID3D12GraphicsCommandList13))
+      *ppCommandList = (ID3D12GraphicsCommandList13 *)wrapped;
     else if(riid == __uuidof(ID3D12CommandList))
       *ppCommandList = (ID3D12CommandList *)wrapped;
     else

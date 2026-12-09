@@ -75,9 +75,9 @@ protected:
 
 extern const GUID RENDERDOC_ID3D12ShaderGUID_ShaderDebugMagicValue;
 
-template <typename NestedType, typename NestedType1 = NestedType, typename NestedType2 = NestedType1>
+template <typename NestedType, typename NestedTypeX = NestedType>
 class WrappedDeviceChild12 : public RefCounter12<NestedType>,
-                             public NestedType2,
+                             public NestedTypeX,
                              public TrackedResource12
 {
 protected:
@@ -140,13 +140,13 @@ public:
       AddRef();
       return S_OK;
     }
-    else if(riid == __uuidof(NestedType1))
+    else if(riid == __uuidof(NestedTypeX))
     {
       if(!m_pReal)
         return E_NOINTERFACE;
 
       // check that the real interface supports this
-      NestedType1 *dummy = NULL;
+      NestedTypeX *dummy = NULL;
       HRESULT check = m_pReal->QueryInterface(riid, (void **)&dummy);
 
       SAFE_RELEASE(dummy);
@@ -154,25 +154,7 @@ public:
       if(FAILED(check))
         return check;
 
-      *ppvObject = (NestedType1 *)this;
-      AddRef();
-      return S_OK;
-    }
-    else if(riid == __uuidof(NestedType2))
-    {
-      if(!m_pReal)
-        return E_NOINTERFACE;
-
-      // check that the real interface supports this
-      NestedType2 *dummy = NULL;
-      HRESULT check = m_pReal->QueryInterface(riid, (void **)&dummy);
-
-      SAFE_RELEASE(dummy);
-
-      if(FAILED(check))
-        return check;
-
-      *ppvObject = (NestedType2 *)this;
+      *ppvObject = (NestedTypeX *)this;
       AddRef();
       return S_OK;
     }
@@ -1475,9 +1457,8 @@ public:
 
 class D3D12AccelerationStructure;
 
-class WrappedID3D12Resource
-    : public WrappedDeviceChild12<ID3D12Resource, ID3D12Resource1, ID3D12Resource2>,
-      public ID3D12PageableTools
+class WrappedID3D12Resource : public WrappedDeviceChild12<ID3D12Resource, ID3D12Resource3>,
+                              public ID3D12PageableTools
 {
   ID3D12PageableTools *m_Pageable = NULL;
 
@@ -1637,6 +1618,44 @@ public:
     {
       return E_NOINTERFACE;
     }
+    // WrappedDeviceChild12 only supports a base type and a most-derived type, so for the middle
+    // ones we handle them here
+    if(riid == __uuidof(ID3D12Resource1))
+    {
+      if(!m_pReal)
+        return E_NOINTERFACE;
+
+      // check that the real interface supports this
+      ID3D12Resource1 *dummy = NULL;
+      HRESULT check = m_pReal->QueryInterface(riid, (void **)&dummy);
+
+      SAFE_RELEASE(dummy);
+
+      if(FAILED(check))
+        return check;
+
+      *ppvObject = (ID3D12Resource1 *)this;
+      AddRef();
+      return S_OK;
+    }
+    if(riid == __uuidof(ID3D12Resource2))
+    {
+      if(!m_pReal)
+        return E_NOINTERFACE;
+
+      // check that the real interface supports this
+      ID3D12Resource2 *dummy = NULL;
+      HRESULT check = m_pReal->QueryInterface(riid, (void **)&dummy);
+
+      SAFE_RELEASE(dummy);
+
+      if(FAILED(check))
+        return check;
+
+      *ppvObject = (ID3D12Resource2 *)this;
+      AddRef();
+      return S_OK;
+    }
     return WrappedDeviceChild12::QueryInterface(riid, ppvObject);
   }
 
@@ -1728,6 +1747,52 @@ public:
     SAFE_RELEASE(real2);
     return ret;
   }
+
+  //////////////////////////////
+  // implement ID3D12Resource3
+
+  virtual D3D12_RESOURCE_DESC2 STDMETHODCALLTYPE GetDesc2(void)
+  {
+    ID3D12Resource3 *real3 = NULL;
+    m_pReal->QueryInterface(__uuidof(ID3D12Resource3), (void **)&real3);
+
+    if(!real3)
+      return {};
+
+    D3D12_RESOURCE_DESC2 ret = real3->GetDesc2();
+
+    SAFE_RELEASE(real3);
+    return ret;
+  }
+
+  virtual UINT32 STDMETHODCALLTYPE GetCastableFormatsCount(void)
+  {
+    ID3D12Resource3 *real3 = NULL;
+    m_pReal->QueryInterface(__uuidof(ID3D12Resource3), (void **)&real3);
+
+    if(!real3)
+      return 0;
+
+    UINT32 ret = real3->GetCastableFormatsCount();
+
+    SAFE_RELEASE(real3);
+    return ret;
+  }
+
+  virtual HRESULT STDMETHODCALLTYPE GetCastableFormats(_Inout_ DXGI_FORMAT *pCastableFormats)
+  {
+    ID3D12Resource3 *real3 = NULL;
+    m_pReal->QueryInterface(__uuidof(ID3D12Resource3), (void **)&real3);
+
+    if(!real3)
+      return E_NOINTERFACE;
+
+    HRESULT ret = real3->GetCastableFormats(pCastableFormats);
+
+    SAFE_RELEASE(real3);
+    return ret;
+  }
+
   //////////////////////////////
   // implement ID3D12PageableTools
   virtual HRESULT STDMETHODCALLTYPE GetAllocation(_Inout_ D3D12_GPU_VIRTUAL_ADDRESS_RANGE *pAllocation)
@@ -1859,7 +1924,8 @@ public:
   }
 };
 
-class WrappedID3D12ShaderCacheSession : public WrappedDeviceChild12<ID3D12ShaderCacheSession>
+class WrappedID3D12ShaderCacheSession
+    : public WrappedDeviceChild12<ID3D12ShaderCacheSession, ID3D12ShaderCacheSession1>
 {
 public:
   ALLOCATE_WITH_WRAPPED_POOL(WrappedID3D12ShaderCacheSession);
@@ -1875,6 +1941,7 @@ public:
   {
   }
   virtual ~WrappedID3D12ShaderCacheSession() { Shutdown(); }
+
   //////////////////////////////
   // implement ID3D12ShaderCacheSession
   virtual HRESULT STDMETHODCALLTYPE FindValue(
@@ -1899,6 +1966,73 @@ public:
   virtual D3D12_SHADER_CACHE_SESSION_DESC STDMETHODCALLTYPE GetDesc(void)
   {
     return m_pReal->GetDesc();
+  }
+
+  //////////////////////////////
+  // implement ID3D12ShaderCacheSession1
+  virtual HRESULT STDMETHODCALLTYPE FindValue1(_In_ const D3D12_CACHE_VALUE_KEY *pValueKey,
+                                               _Inout_count_(NumTypedValues)
+                                                   D3D12_CACHE_TYPED_VALUE *pTypedValues,
+                                               UINT NumTypedValues,
+                                               _In_opt_ D3D12CacheSessionAllocationFunc pCallbackFunc,
+                                               _Inout_opt_ void *pContext)
+  {
+    ID3D12ShaderCacheSession1 *real1 = NULL;
+    m_pReal->QueryInterface(__uuidof(ID3D12ShaderCacheSession1), (void **)&real1);
+
+    if(!real1)
+      return E_NOINTERFACE;
+
+    HRESULT ret = real1->FindValue1(pValueKey, pTypedValues, NumTypedValues, pCallbackFunc, pContext);
+
+    SAFE_RELEASE(real1);
+    return ret;
+  }
+
+  virtual HRESULT STDMETHODCALLTYPE StoreValue1(_In_ const D3D12_CACHE_VALUE_KEY *pValueKey,
+                                                _In_reads_(NumTypedValues)
+                                                    const D3D12_CACHE_TYPED_CONST_VALUE *pTypedValues,
+                                                UINT NumTypedValues,
+                                                D3D12_SHADER_CACHE_STORE_FLAGS Flags)
+  {
+    ID3D12ShaderCacheSession1 *real1 = NULL;
+    m_pReal->QueryInterface(__uuidof(ID3D12ShaderCacheSession1), (void **)&real1);
+
+    if(!real1)
+      return E_NOINTERFACE;
+
+    HRESULT ret = real1->StoreValue1(pValueKey, pTypedValues, NumTypedValues, Flags);
+
+    SAFE_RELEASE(real1);
+    return ret;
+  }
+
+  virtual HRESULT STDMETHODCALLTYPE GetSessionInfo(_Out_ D3D12_SHADER_CACHE_SESSION_INFO *pInfo)
+  {
+    ID3D12ShaderCacheSession1 *real1 = NULL;
+    m_pReal->QueryInterface(__uuidof(ID3D12ShaderCacheSession1), (void **)&real1);
+
+    if(!real1)
+      return E_NOINTERFACE;
+
+    HRESULT ret = real1->GetSessionInfo(pInfo);
+
+    SAFE_RELEASE(real1);
+    return ret;
+  }
+
+  virtual HRESULT STDMETHODCALLTYPE TrimTo(UINT64 SizeBytes, D3D12_SHADER_CACHE_TRIM_FLAGS Flags)
+  {
+    ID3D12ShaderCacheSession1 *real1 = NULL;
+    m_pReal->QueryInterface(__uuidof(ID3D12ShaderCacheSession1), (void **)&real1);
+
+    if(!real1)
+      return E_NOINTERFACE;
+
+    HRESULT ret = real1->TrimTo(SizeBytes, Flags);
+
+    SAFE_RELEASE(real1);
+    return ret;
   }
 };
 
@@ -2019,10 +2153,14 @@ ALL_D3D12_TYPES;
 
 D3D12_UNWRAP_EXTENDED(ID3D12Fence, ID3D12Fence1);
 D3D12_UNWRAP_EXTENDED(ID3D12PipelineLibrary, ID3D12PipelineLibrary1);
+D3D12_UNWRAP_EXTENDED(ID3D12PipelineState, ID3D12PipelineState1);
+D3D12_UNWRAP_EXTENDED(ID3D12RootSignature, ID3D12RootSignature1);
 D3D12_UNWRAP_EXTENDED(ID3D12Heap, ID3D12Heap1);
 D3D12_UNWRAP_EXTENDED(ID3D12Resource, ID3D12Resource1);
 D3D12_UNWRAP_EXTENDED(ID3D12Resource, ID3D12Resource2);
+D3D12_UNWRAP_EXTENDED(ID3D12Resource, ID3D12Resource3);
 D3D12_UNWRAP_EXTENDED(ID3D12ProtectedResourceSession, ID3D12ProtectedResourceSession1);
+D3D12_UNWRAP_EXTENDED(ID3D12ShaderCacheSession, ID3D12ShaderCacheSession1);
 
 D3D12ResourceType TryIdentifyTypeByPtr(ID3D12Object *ptr);
 D3D12ResourceType IdentifyTypeByPtr(ID3D12Object *ptr);

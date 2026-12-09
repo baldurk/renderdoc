@@ -159,6 +159,9 @@ private:
   ID3D12GraphicsCommandList8 *m_pList8 = NULL;
   ID3D12GraphicsCommandList9 *m_pList9 = NULL;
   ID3D12GraphicsCommandList10 *m_pList10 = NULL;
+  ID3D12GraphicsCommandList11 *m_pList11 = NULL;
+  ID3D12GraphicsCommandList12 *m_pList12 = NULL;
+  ID3D12GraphicsCommandList13 *m_pList13 = NULL;
 
   RefCounter12<ID3D12GraphicsCommandList> m_RefCounter;
 
@@ -223,6 +226,9 @@ public:
   ID3D12GraphicsCommandList8 *GetReal8() { return m_pList8; }
   ID3D12GraphicsCommandList9 *GetReal9() { return m_pList9; }
   ID3D12GraphicsCommandList10 *GetReal10() { return m_pList10; }
+  ID3D12GraphicsCommandList11 *GetReal11() { return m_pList11; }
+  ID3D12GraphicsCommandList12 *GetReal12() { return m_pList12; }
+  ID3D12GraphicsCommandList13 *GetReal13() { return m_pList13; }
   WrappedID3D12Device *GetWrappedDevice() { return m_pDevice; }
   D3D12ResourceRecord *GetResourceRecord() { return m_ListRecord; }
   D3D12ResourceRecord *GetCreationRecord() { return m_CreationRecord; }
@@ -681,6 +687,83 @@ public:
 
   IMPLEMENT_FUNCTION_SERIALISED(virtual void STDMETHODCALLTYPE, DispatchGraph,
                                 _In_ const D3D12_DISPATCH_GRAPH_DESC *pDesc);
+
+  //////////////////////////////
+  // implement ID3D12GraphicsCommandList11
+  IMPLEMENT_FUNCTION_SERIALISED(virtual void STDMETHODCALLTYPE, WaitBarrier,
+                                _In_ UINT NumBarrierGroups,
+                                _In_reads_(NumBarrierGroups)
+                                    const D3D12_BARRIER_GROUP *pBarrierGroups,
+                                _In_ UINT NumFences,
+                                _In_reads_(NumFences) ID3D12Fence *const *ppFences,
+                                _In_reads_(NumFences) const UINT64 *pFenceValues);
+
+  IMPLEMENT_FUNCTION_SERIALISED(virtual void STDMETHODCALLTYPE, SignalBarrier,
+                                _In_ UINT NumBarrierGroups,
+                                _In_reads_(NumBarrierGroups)
+                                    const D3D12_BARRIER_GROUP *pBarrierGroups,
+                                _In_ ID3D12Fence *pFence, _In_ UINT64 FenceValue);
+
+  //////////////////////////////
+  // implement ID3D12GraphicsCommandList12
+  IMPLEMENT_FUNCTION_SERIALISED(virtual void STDMETHODCALLTYPE, CopyBufferRegions, UINT NumRegions,
+                                _In_reads_(NumRegions) ID3D12Resource *const *ppDestBuffers,
+                                _In_reads_(NumRegions) const UINT64 *pDestOffsets,
+                                _In_reads_(NumRegions) ID3D12Resource *const *ppSourceBuffers,
+                                _In_reads_(NumRegions) const UINT64 *pSourceOffsets,
+                                _In_reads_(NumRegions) const UINT64 *pSizes);
+
+  IMPLEMENT_FUNCTION_SERIALISED(virtual void STDMETHODCALLTYPE, CopyTextureRegions, UINT NumCopyDescs,
+                                _In_reads_(NumCopyDescs) const D3D12_TEXTURE_COPY_DESC *pCopyDescs);
+
+  IMPLEMENT_FUNCTION_SERIALISED(virtual void STDMETHODCALLTYPE, CopyResources,
+                                UINT NumSourceDestPairs,
+                                _In_reads_(NumSourceDestPairs) ID3D12Resource *const *ppDestResources,
+                                _In_reads_(NumSourceDestPairs)
+                                    ID3D12Resource *const *ppSourceResources);
+
+  IMPLEMENT_FUNCTION_SERIALISED(virtual void STDMETHODCALLTYPE, CopyTilesAsync,
+                                _In_ ID3D12Resource *pTiledResource,
+                                _In_ const D3D12_TILED_RESOURCE_COORDINATE *pTileRegionStartCoordinate,
+                                _In_ const D3D12_TILE_REGION_SIZE *pTileRegionSize,
+                                _In_ ID3D12Resource *pBuffer, UINT64 BufferOffset,
+                                D3D12_TILE_COPY_FLAGS Flags);
+
+  IMPLEMENT_FUNCTION_SERIALISED(virtual void STDMETHODCALLTYPE, ResolveSubresourceRegionAsync,
+                                _In_ ID3D12Resource *pDestResource, UINT DestSubresource,
+                                UINT DestX, UINT DestY, _In_ ID3D12Resource *pSourceResource,
+                                UINT SourceSubresource, const D3D12_RECT *pSourceRect,
+                                DXGI_FORMAT Format, D3D12_RESOLVE_MODE ResolveMode);
+
+  IMPLEMENT_FUNCTION_SERIALISED(virtual void STDMETHODCALLTYPE, ResolveQueryDataAsync,
+                                _In_ ID3D12QueryHeap *pQueryHeap, D3D12_QUERY_TYPE Type,
+                                UINT StartIndex, UINT NumQueries, _In_ ID3D12Resource *pDestBuffer,
+                                UINT64 DestOffset);
+
+  IMPLEMENT_FUNCTION_SERIALISED(virtual void STDMETHODCALLTYPE, ClearBoundDepthStencilView,
+                                D3D12_CLEAR_FLAGS ClearFlags, FLOAT Depth, UINT8 Stencil,
+                                UINT NumRegions,
+                                _In_reads_opt_(NumRegions) const D3D12_BOX *pRegions);
+
+  IMPLEMENT_FUNCTION_SERIALISED(virtual void STDMETHODCALLTYPE, ClearBoundRenderTargetViews,
+                                UINT RenderTargetMask,
+                                _In_reads_(8) const D3D12_CLEAR_DATA *pClearValues,
+                                _In_reads_opt_(8) const UINT *pNumRegions,
+                                _In_reads_opt_(8) const D3D12_BOX *const *ppRegions);
+
+  IMPLEMENT_FUNCTION_SERIALISED(virtual void STDMETHODCALLTYPE, ClearTextureSubresources,
+                                UINT NumClearDescs,
+                                _In_reads_(NumClearDescs)
+                                    const D3D12_CLEAR_TEXTURE_DESC *pClearDescs);
+
+  IMPLEMENT_FUNCTION_SERIALISED(virtual void STDMETHODCALLTYPE, FillBuffers, UINT NumFillDescs,
+                                _In_reads_(NumFillDescs) const D3D12_FILL_BUFFER_DESC *pFillDescs);
+
+  //////////////////////////////
+  // implement ID3D12GraphicsCommandList13
+  IMPLEMENT_FUNCTION_SERIALISED(virtual void STDMETHODCALLTYPE, ConvertLinearAlgebraMatrix,
+                                _In_ const D3D12_LINEAR_ALGEBRA_MATRIX_CONVERSION_INFO *pDesc,
+                                _In_ UINT DescCount);
 };
 
 template <>
@@ -718,6 +801,12 @@ template <>
 ResourceId GetResID(ID3D12GraphicsCommandList9 *obj);
 template <>
 ResourceId GetResID(ID3D12GraphicsCommandList10 *obj);
+template <>
+ResourceId GetResID(ID3D12GraphicsCommandList11 *obj);
+template <>
+ResourceId GetResID(ID3D12GraphicsCommandList12 *obj);
+template <>
+ResourceId GetResID(ID3D12GraphicsCommandList13 *obj);
 
 ID3D12GraphicsCommandList *Unwrap(ID3D12GraphicsCommandList1 *obj);
 ID3D12GraphicsCommandList *Unwrap(ID3D12GraphicsCommandList2 *obj);
@@ -729,6 +818,9 @@ ID3D12GraphicsCommandList *Unwrap(ID3D12GraphicsCommandList7 *obj);
 ID3D12GraphicsCommandList *Unwrap(ID3D12GraphicsCommandList8 *obj);
 ID3D12GraphicsCommandList *Unwrap(ID3D12GraphicsCommandList9 *obj);
 ID3D12GraphicsCommandList *Unwrap(ID3D12GraphicsCommandList10 *obj);
+ID3D12GraphicsCommandList *Unwrap(ID3D12GraphicsCommandList11 *obj);
+ID3D12GraphicsCommandList *Unwrap(ID3D12GraphicsCommandList12 *obj);
+ID3D12GraphicsCommandList *Unwrap(ID3D12GraphicsCommandList13 *obj);
 
 ID3D12GraphicsCommandList1 *Unwrap1(ID3D12GraphicsCommandList1 *obj);
 ID3D12GraphicsCommandList2 *Unwrap2(ID3D12GraphicsCommandList2 *obj);
@@ -740,6 +832,9 @@ ID3D12GraphicsCommandList7 *Unwrap7(ID3D12GraphicsCommandList7 *obj);
 ID3D12GraphicsCommandList8 *Unwrap8(ID3D12GraphicsCommandList8 *obj);
 ID3D12GraphicsCommandList9 *Unwrap9(ID3D12GraphicsCommandList9 *obj);
 ID3D12GraphicsCommandList10 *Unwrap10(ID3D12GraphicsCommandList10 *obj);
+ID3D12GraphicsCommandList11 *Unwrap11(ID3D12GraphicsCommandList11 *obj);
+ID3D12GraphicsCommandList12 *Unwrap12(ID3D12GraphicsCommandList12 *obj);
+ID3D12GraphicsCommandList13 *Unwrap13(ID3D12GraphicsCommandList13 *obj);
 
 WrappedID3D12GraphicsCommandList *GetWrapped(ID3D12GraphicsCommandList1 *obj);
 WrappedID3D12GraphicsCommandList *GetWrapped(ID3D12GraphicsCommandList2 *obj);
@@ -751,3 +846,6 @@ WrappedID3D12GraphicsCommandList *GetWrapped(ID3D12GraphicsCommandList7 *obj);
 WrappedID3D12GraphicsCommandList *GetWrapped(ID3D12GraphicsCommandList8 *obj);
 WrappedID3D12GraphicsCommandList *GetWrapped(ID3D12GraphicsCommandList9 *obj);
 WrappedID3D12GraphicsCommandList *GetWrapped(ID3D12GraphicsCommandList10 *obj);
+WrappedID3D12GraphicsCommandList *GetWrapped(ID3D12GraphicsCommandList11 *obj);
+WrappedID3D12GraphicsCommandList *GetWrapped(ID3D12GraphicsCommandList12 *obj);
+WrappedID3D12GraphicsCommandList *GetWrapped(ID3D12GraphicsCommandList13 *obj);

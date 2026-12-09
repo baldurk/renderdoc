@@ -336,7 +336,7 @@ struct WrappedDownlevelDevice : public ID3D12DeviceDownlevel
                        _Out_ DXGI_QUERY_VIDEO_MEMORY_INFO *pVideoMemoryInfo);
 };
 
-struct WrappedDeviceTools : public ID3D12DeviceTools
+struct WrappedDeviceTools : public ID3D12DeviceTools2
 {
   WrappedID3D12Device &m_pDevice;
 
@@ -355,6 +355,35 @@ struct WrappedDeviceTools : public ID3D12DeviceTools
 
   virtual D3D12_APPLICATION_SPECIFIC_DRIVER_BLOB_STATUS STDMETHODCALLTYPE
   GetApplicationSpecificDriverBlobStatus(void);
+  //////////////////////////////
+  // implement ID3D12DeviceTools2
+  virtual HRESULT STDMETHODCALLTYPE
+  SetUserDefinedAnnotationMode(_In_ D3D12_USER_DEFINED_ANNOTATION_MODE mode);
+
+  virtual D3D12_USER_DEFINED_ANNOTATION_MODE STDMETHODCALLTYPE GetUserDefinedAnnotationMode(void);
+};
+
+struct WrappedDeviceDumpFile : public ID3D12DeviceDumpFile
+{
+  WrappedID3D12Device &m_pDevice;
+
+  WrappedDeviceDumpFile(WrappedID3D12Device &dev) : m_pDevice(dev) {}
+
+  //////////////////////////////
+  // implement IUnknown
+  HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void **ppvObject);
+  ULONG STDMETHODCALLTYPE AddRef();
+  ULONG STDMETHODCALLTYPE Release();
+
+  //////////////////////////////
+  // implement ID3D12DeviceDumpFile
+  virtual HRESULT STDMETHODCALLTYPE ConfigureDumpFile(_In_ D3D12_DUMP_FILE_DRIVER_OPTIONS driverOptions);
+  virtual void STDMETHODCALLTYPE SetDumpFileCallbacks(_In_ D3D12_DUMPFILEBEGINCALLBACK pBeginCallback,
+                                                      _In_ D3D12_DUMPFILEENDCALLBACK pEndCallback);
+  virtual HRESULT STDMETHODCALLTYPE AddBlobToDumpFile(_In_reads_bytes_(sizeBytes) void *pBlob,
+                                                      _In_ UINT sizeBytes, _In_ UINT64 metadata);
+  virtual void STDMETHODCALLTYPE RetainDumpFile(_In_ BOOL retain);
+  virtual D3D12_DEVICE_ERROR_CODE STDMETHODCALLTYPE GetDeviceErrorCode(void);
 };
 
 struct WrappedDRED : public ID3D12DeviceRemovedExtendedData1
@@ -607,7 +636,7 @@ inline void GetDREDContexts(const D3D12_AUTO_BREADCRUMB_NODE1 *node,
   numContexts = node->BreadcrumbContextsCount;
 }
 
-class WrappedID3D12Device : public IFrameCapturer, public ID3DDevice, public ID3D12Device15
+class WrappedID3D12Device : public IFrameCapturer, public ID3DDevice, public ID3D12Device17
 {
 private:
   ID3D12Device *m_pDevice;
@@ -626,8 +655,12 @@ private:
   ID3D12Device13 *m_pDevice13;
   ID3D12Device14 *m_pDevice14;
   ID3D12Device15 *m_pDevice15;
+  ID3D12Device16 *m_pDevice16;
+  ID3D12Device17 *m_pDevice17;
   ID3D12DeviceTools *m_pDeviceTools = NULL;
   ID3D12DeviceTools1 *m_pDeviceTools1 = NULL;
+  ID3D12DeviceTools2 *m_pDeviceTools2 = NULL;
+  ID3D12DeviceDumpFile *m_pDeviceDumpFile = NULL;
   ID3D12DeviceDownlevel *m_pDownlevel;
 
   WrappedID3D12DeviceConfiguration m_DevConfig;
@@ -688,6 +721,7 @@ private:
 
   WrappedDownlevelDevice m_WrappedDownlevel;
   WrappedDeviceTools m_WrappedDeviceTools;
+  WrappedDeviceDumpFile m_WrappedDeviceDumpFile;
   WrappedDRED m_DRED;
   WrappedDREDSettings m_DREDSettings;
   WrappedCompatibilityDevice m_CompatDevice;
@@ -1207,7 +1241,8 @@ public:
        iid == __uuidof(ID3D12Device8) || iid == __uuidof(ID3D12Device9) ||
        iid == __uuidof(ID3D12Device10) || iid == __uuidof(ID3D12Device11) ||
        iid == __uuidof(ID3D12Device12) || iid == __uuidof(ID3D12Device13) ||
-       iid == __uuidof(ID3D12Device14) || iid == __uuidof(ID3D12Device15))
+       iid == __uuidof(ID3D12Device14) || iid == __uuidof(ID3D12Device15) ||
+       iid == __uuidof(ID3D12Device16) || iid == __uuidof(ID3D12Device17))
       return true;
 
     return false;
@@ -1246,6 +1281,10 @@ public:
       return (ID3D12Device14 *)this;
     else if(iid == __uuidof(ID3D12Device15))
       return (ID3D12Device15 *)this;
+    else if(iid == __uuidof(ID3D12Device16))
+      return (ID3D12Device16 *)this;
+    else if(iid == __uuidof(ID3D12Device17))
+      return (ID3D12Device17 *)this;
 
     RDCERR("Requested unknown device interface %s", ToStr(iid).c_str());
 
@@ -1370,6 +1409,18 @@ public:
     else if(riid == __uuidof(ID3D12Device15))
     {
       *ppvDevice = (ID3D12Device15 *)this;
+      this->AddRef();
+      return S_OK;
+    }
+    else if(riid == __uuidof(ID3D12Device16))
+    {
+      *ppvDevice = (ID3D12Device16 *)this;
+      this->AddRef();
+      return S_OK;
+    }
+    else if(riid == __uuidof(ID3D12Device17))
+    {
+      *ppvDevice = (ID3D12Device17 *)this;
       this->AddRef();
       return S_OK;
     }
@@ -2031,6 +2082,106 @@ public:
                                                      UINT NumQueries, void *pResolvedQueryData);
 
   //////////////////////////////
+  // implement ID3D12Device16
+
+  virtual HRESULT STDMETHODCALLTYPE
+  GetTextureLayoutCount(_In_ const D3D12_TEXTURE_LAYOUT_FILTER *pFilter, _Out_ UINT *pNumGuids)
+  {
+    return E_NOINTERFACE;
+  }
+
+  virtual HRESULT STDMETHODCALLTYPE GetTextureLayouts(_In_ const D3D12_TEXTURE_LAYOUT_FILTER *pFilter,
+                                                      _In_ UINT NumGuids,
+                                                      _Out_writes_(NumGuids) GUID *pGuids)
+  {
+    return E_NOINTERFACE;
+  }
+
+  virtual HRESULT STDMETHODCALLTYPE CreateCommittedResource4(
+      _In_ const D3D12_HEAP_PROPERTIES *pHeapProperties, D3D12_HEAP_FLAGS HeapFlags,
+      _In_ const D3D12_RESOURCE_DESC2 *pResourceDesc, D3D12_BARRIER_LAYOUT InitialLayout,
+      _In_opt_ const D3D12_CLEAR_VALUE *pOptimizedClearValue,
+      _In_opt_ ID3D12ProtectedResourceSession *pProtectedSession, UINT32 NumCastableFormats,
+      _In_opt_count_(NumCastableFormats) const DXGI_FORMAT *pCastableFormats, REFIID riidResource,
+      _COM_Outptr_opt_ void **ppvResource)
+  {
+    return E_NOINTERFACE;
+  }
+
+  virtual HRESULT STDMETHODCALLTYPE CreatePlacedResource3(
+      _In_ ID3D12Heap *pHeap, UINT64 HeapOffset, _In_ const D3D12_RESOURCE_DESC2 *pResourceDesc,
+      D3D12_BARRIER_LAYOUT InitialLayout, _In_opt_ const D3D12_CLEAR_VALUE *pOptimizedClearValue,
+      UINT32 NumCastableFormats,
+      _In_opt_count_(NumCastableFormats) const DXGI_FORMAT *pCastableFormats, REFIID riid,
+      _COM_Outptr_opt_ void **ppvResource)
+  {
+    return E_NOINTERFACE;
+  }
+
+  virtual D3D12_RESOURCE_ALLOCATION_INFO STDMETHODCALLTYPE GetResourceAllocationInfo4(
+      UINT visibleMask, UINT numResourceDescs,
+      _In_reads_(numResourceDescs) const D3D12_RESOURCE_DESC2 *pResourceDescs,
+      _In_opt_count_(numResourceDescs) const UINT32 *pNumCastableFormats,
+      _In_opt_count_(numResourceDescs) const DXGI_FORMAT *const *ppCastableFormats,
+      _Out_writes_opt_(numResourceDescs) D3D12_RESOURCE_ALLOCATION_INFO1 *pResourceAllocationInfo1)
+  {
+    return {};
+  }
+
+  virtual void STDMETHODCALLTYPE GetCopyableFootprints2(
+      _In_ const D3D12_RESOURCE_DESC2 *__MIDL__ID3D12Device160000,
+      _In_range_(0, D3D12_REQ_SUBRESOURCES) UINT FirstSubresource,
+      _In_range_(0, D3D12_REQ_SUBRESOURCES - FirstSubresource) UINT NumSubresources,
+      UINT64 BaseOffset,
+      _Out_writes_opt_(NumSubresources)
+          D3D12_PLACED_SUBRESOURCE_FOOTPRINT *__MIDL__ID3D12Device160001,
+      _Out_writes_opt_(NumSubresources) UINT *pNumRows,
+      _Out_writes_opt_(NumSubresources) UINT64 *pRowSizeInBytes, _Out_opt_ UINT64 *pTotalBytes)
+  {
+  }
+
+  virtual HRESULT STDMETHODCALLTYPE GetRowMajorTextureLayoutInfo(
+      _In_ const D3D12_RESOURCE_DESC2 *pResourceDesc,
+      _In_range_(0, D3D12_REQ_SUBRESOURCES) UINT FirstSubresource,
+      _In_range_(0, D3D12_REQ_SUBRESOURCES - FirstSubresource) UINT NumSubresources,
+      _Out_writes_opt_(NumSubresources) D3D12_ROW_MAJOR_TEXTURE_LAYOUT_INFO *pLayoutInfo)
+  {
+    return E_NOINTERFACE;
+  }
+
+  virtual HRESULT STDMETHODCALLTYPE
+  CreateShaderCacheSession1(_In_ const D3D12_SHADER_CACHE_SESSION_DESC1 *pDesc, REFIID riid,
+                            _COM_Outptr_opt_ void **ppvSession)
+  {
+    return E_NOINTERFACE;
+  }
+
+  virtual HRESULT STDMETHODCALLTYPE DeleteShaderCache(_In_ const D3D12_SHADER_CACHE_SESSION_DESC1 *pDesc)
+  {
+    return E_NOINTERFACE;
+  }
+
+  virtual HRESULT STDMETHODCALLTYPE CheckFeatureSupport1(D3D12_FEATURE Feature,
+                                                         void *pFeatureSupportData,
+                                                         UINT FeatureSupportDataSize,
+                                                         UINT SDKVersion);
+
+  //////////////////////////////
+  // implement ID3D12Device17
+
+  virtual void STDMETHODCALLTYPE GetLinearAlgebraMatrixConversionDestinationInfo(
+      _Inout_ D3D12_LINEAR_ALGEBRA_MATRIX_CONVERSION_DEST_INFO *pDesc)
+  {
+    return;
+  }
+
+  virtual HRESULT STDMETHODCALLTYPE SetDefaultPrecompiledShaderCacheSession(
+      _In_opt_ ID3D12ShaderCacheSession1 *pSession, D3D12_SHADER_CACHE_SESSION_SUBOBJECT_FLAGS Flags)
+  {
+    return E_NOINTERFACE;
+  }
+
+  //////////////////////////////
   // implement ID3D12DeviceTools
   virtual void STDMETHODCALLTYPE SetNextAllocationAddress(UINT64 pVirtualAddress)
   {
@@ -2053,5 +2204,59 @@ public:
     if(m_pDeviceTools1)
       return m_pDeviceTools1->GetApplicationSpecificDriverBlobStatus();
     return D3D12_APPLICATION_SPECIFIC_DRIVER_BLOB_UNKNOWN;
+  }
+
+  //////////////////////////////
+  // implement ID3D12DeviceTools2
+  virtual HRESULT STDMETHODCALLTYPE
+  SetUserDefinedAnnotationMode(_In_ D3D12_USER_DEFINED_ANNOTATION_MODE mode)
+  {
+    if(m_pDeviceTools2)
+      return m_pDeviceTools2->SetUserDefinedAnnotationMode(mode);
+    return E_NOINTERFACE;
+  }
+
+  virtual D3D12_USER_DEFINED_ANNOTATION_MODE STDMETHODCALLTYPE GetUserDefinedAnnotationMode(void)
+  {
+    if(m_pDeviceTools2)
+      return m_pDeviceTools2->GetUserDefinedAnnotationMode();
+    return D3D12_USER_DEFINED_ANNOTATION_MODE_RUNTIME_ONLY;
+  }
+
+  //////////////////////////////
+  // implement ID3D12DeviceDumpFile
+  virtual HRESULT STDMETHODCALLTYPE ConfigureDumpFile(_In_ D3D12_DUMP_FILE_DRIVER_OPTIONS driverOptions)
+  {
+    if(m_pDeviceDumpFile)
+      return m_pDeviceDumpFile->ConfigureDumpFile(driverOptions);
+    return E_NOINTERFACE;
+  }
+
+  virtual void STDMETHODCALLTYPE SetDumpFileCallbacks(_In_ D3D12_DUMPFILEBEGINCALLBACK pBeginCallback,
+                                                      _In_ D3D12_DUMPFILEENDCALLBACK pEndCallback)
+  {
+    if(m_pDeviceDumpFile)
+      return m_pDeviceDumpFile->SetDumpFileCallbacks(pBeginCallback, pEndCallback);
+  }
+
+  virtual HRESULT STDMETHODCALLTYPE AddBlobToDumpFile(_In_reads_bytes_(sizeBytes) void *pBlob,
+                                                      _In_ UINT sizeBytes, _In_ UINT64 metadata)
+  {
+    if(m_pDeviceDumpFile)
+      return m_pDeviceDumpFile->AddBlobToDumpFile(pBlob, sizeBytes, metadata);
+    return E_NOINTERFACE;
+  }
+
+  virtual void STDMETHODCALLTYPE RetainDumpFile(_In_ BOOL retain)
+  {
+    if(m_pDeviceDumpFile)
+      return m_pDeviceDumpFile->RetainDumpFile(retain);
+  }
+
+  virtual D3D12_DEVICE_ERROR_CODE STDMETHODCALLTYPE GetDeviceErrorCode(void)
+  {
+    if(m_pDeviceDumpFile)
+      return m_pDeviceDumpFile->GetDeviceErrorCode();
+    return D3D12_DEVICE_ERROR_NONE;
   }
 };

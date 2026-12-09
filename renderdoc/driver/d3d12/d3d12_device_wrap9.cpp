@@ -33,7 +33,7 @@ HRESULT WrappedID3D12Device::CreateShaderCacheSession(_In_ const D3D12_SHADER_CA
   if(ppvSession == NULL)
     return m_pDevice9->CreateShaderCacheSession(pDesc, riid, NULL);
 
-  if(riid != __uuidof(ID3D12ShaderCacheSession))
+  if(riid != __uuidof(ID3D12ShaderCacheSession) && riid != __uuidof(ID3D12ShaderCacheSession1))
     return E_NOINTERFACE;
 
   ID3D12ShaderCacheSession *real = NULL;
@@ -48,6 +48,8 @@ HRESULT WrappedID3D12Device::CreateShaderCacheSession(_In_ const D3D12_SHADER_CA
 
     if(riid == __uuidof(ID3D12ShaderCacheSession))
       *ppvSession = (ID3D12ShaderCacheSession *)wrapped;
+    else if(riid == __uuidof(ID3D12ShaderCacheSession1))
+      *ppvSession = (ID3D12ShaderCacheSession1 *)wrapped;
   }
 
   return ret;

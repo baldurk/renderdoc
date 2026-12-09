@@ -1952,6 +1952,12 @@ D3D12_EXPANDED_PIPELINE_STATE_STREAM_DESC::D3D12_EXPANDED_PIPELINE_STATE_STREAM_
         ITER_ADV(D3D12_VIEW_INSTANCING_DESC);
         break;
       }
+      case D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_PSDB:
+      {
+        // skip for now, this will strip it from the stream descriptor
+        ITER_ADV(D3D12_SHADER_CACHE_SESSION_SUBOBJECT_DESC);
+        break;
+      }
       default:
       {
         RDCERR("Unknown subobject type %d", obj->type);

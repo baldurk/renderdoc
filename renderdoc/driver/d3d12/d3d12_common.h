@@ -35,7 +35,7 @@
 
 // we need to use the most-derived native interface all over the place. To make things easier when
 // new versions come out we typedef it here when we don't need the specific interface
-using ID3D12GraphicsCommandListX = ID3D12GraphicsCommandList10;
+using ID3D12GraphicsCommandListX = ID3D12GraphicsCommandList13;
 
 // replay only class for handling marker regions
 struct D3D12MarkerRegion
@@ -651,6 +651,9 @@ struct D3D12CommandSignature
   SERIALISE_INTERFACE(ID3D12GraphicsCommandList8);  \
   SERIALISE_INTERFACE(ID3D12GraphicsCommandList9);  \
   SERIALISE_INTERFACE(ID3D12GraphicsCommandList10); \
+  SERIALISE_INTERFACE(ID3D12GraphicsCommandList11); \
+  SERIALISE_INTERFACE(ID3D12GraphicsCommandList12); \
+  SERIALISE_INTERFACE(ID3D12GraphicsCommandList13); \
   SERIALISE_INTERFACE(ID3D12RootSignature);         \
   SERIALISE_INTERFACE(ID3D12Resource);              \
   SERIALISE_INTERFACE(ID3D12QueryHeap);             \
@@ -1334,5 +1337,18 @@ enum class D3D12Chunk : uint32_t
   Device_TryCreateRenderTargetView,
   Device_TryCreateDepthStencilView,
   Device_CreateQueryHeap1,
+  List_WaitBarrier,
+  List_SignalBarrier,
+  List_CopyBufferRegions,
+  List_CopyTextureRegions,
+  List_CopyResources,
+  List_CopyTilesAsync,
+  List_ResolveSubresourceRegionAsync,
+  List_ResolveQueryDataAsync,
+  List_ClearBoundDepthStencilView,
+  List_ClearBoundRenderTargetViews,
+  List_ClearTextureSubresources,
+  List_FillBuffers,
+  List_ConvertLinearAlgebraMatrix,
   Max,
 };

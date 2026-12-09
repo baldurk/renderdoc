@@ -120,6 +120,30 @@ ID3D12GraphicsCommandList *Unwrap(ID3D12GraphicsCommandList10 *obj)
   return ((WrappedID3D12GraphicsCommandList *)obj)->GetReal();
 }
 
+ID3D12GraphicsCommandList *Unwrap(ID3D12GraphicsCommandList11 *obj)
+{
+  if(obj == NULL)
+    return NULL;
+
+  return ((WrappedID3D12GraphicsCommandList *)obj)->GetReal();
+}
+
+ID3D12GraphicsCommandList *Unwrap(ID3D12GraphicsCommandList12 *obj)
+{
+  if(obj == NULL)
+    return NULL;
+
+  return ((WrappedID3D12GraphicsCommandList *)obj)->GetReal();
+}
+
+ID3D12GraphicsCommandList *Unwrap(ID3D12GraphicsCommandList13 *obj)
+{
+  if(obj == NULL)
+    return NULL;
+
+  return ((WrappedID3D12GraphicsCommandList *)obj)->GetReal();
+}
+
 ID3D12GraphicsCommandList1 *Unwrap1(ID3D12GraphicsCommandList1 *obj)
 {
   if(obj == NULL)
@@ -198,6 +222,30 @@ ID3D12GraphicsCommandList10 *Unwrap10(ID3D12GraphicsCommandList10 *obj)
     return NULL;
 
   return ((WrappedID3D12GraphicsCommandList *)obj)->GetReal10();
+}
+
+ID3D12GraphicsCommandList11 *Unwrap11(ID3D12GraphicsCommandList11 *obj)
+{
+  if(obj == NULL)
+    return NULL;
+
+  return ((WrappedID3D12GraphicsCommandList *)obj)->GetReal11();
+}
+
+ID3D12GraphicsCommandList12 *Unwrap12(ID3D12GraphicsCommandList12 *obj)
+{
+  if(obj == NULL)
+    return NULL;
+
+  return ((WrappedID3D12GraphicsCommandList *)obj)->GetReal12();
+}
+
+ID3D12GraphicsCommandList13 *Unwrap13(ID3D12GraphicsCommandList13 *obj)
+{
+  if(obj == NULL)
+    return NULL;
+
+  return ((WrappedID3D12GraphicsCommandList *)obj)->GetReal13();
 }
 
 template <>
@@ -309,6 +357,33 @@ ResourceId GetResID(ID3D12GraphicsCommandList10 *obj)
 }
 
 template <>
+ResourceId GetResID(ID3D12GraphicsCommandList11 *obj)
+{
+  if(obj == NULL)
+    return ResourceId();
+
+  return ((WrappedID3D12GraphicsCommandList *)obj)->GetResourceID();
+}
+
+template <>
+ResourceId GetResID(ID3D12GraphicsCommandList12 *obj)
+{
+  if(obj == NULL)
+    return ResourceId();
+
+  return ((WrappedID3D12GraphicsCommandList *)obj)->GetResourceID();
+}
+
+template <>
+ResourceId GetResID(ID3D12GraphicsCommandList13 *obj)
+{
+  if(obj == NULL)
+    return ResourceId();
+
+  return ((WrappedID3D12GraphicsCommandList *)obj)->GetResourceID();
+}
+
+template <>
 ResourceId GetResID(ID3D12CommandList *obj)
 {
   if(obj == NULL)
@@ -408,6 +483,21 @@ WrappedID3D12GraphicsCommandList *GetWrapped(ID3D12GraphicsCommandList9 *obj)
 }
 
 WrappedID3D12GraphicsCommandList *GetWrapped(ID3D12GraphicsCommandList10 *obj)
+{
+  return ((WrappedID3D12GraphicsCommandList *)obj);
+}
+
+WrappedID3D12GraphicsCommandList *GetWrapped(ID3D12GraphicsCommandList11 *obj)
+{
+  return ((WrappedID3D12GraphicsCommandList *)obj);
+}
+
+WrappedID3D12GraphicsCommandList *GetWrapped(ID3D12GraphicsCommandList12 *obj)
+{
+  return ((WrappedID3D12GraphicsCommandList *)obj);
+}
+
+WrappedID3D12GraphicsCommandList *GetWrapped(ID3D12GraphicsCommandList13 *obj)
 {
   return ((WrappedID3D12GraphicsCommandList *)obj);
 }
@@ -1078,6 +1168,19 @@ bool WrappedID3D12CommandQueue::ProcessChunk(ReadSerialiser &ser, D3D12Chunk chu
     case D3D12Chunk::List_SetProgram:
     case D3D12Chunk::List_DispatchGraph:
     case D3D12Chunk::Device_CreateQueryHeap1:
+    case D3D12Chunk::List_WaitBarrier:
+    case D3D12Chunk::List_SignalBarrier:
+    case D3D12Chunk::List_CopyBufferRegions:
+    case D3D12Chunk::List_CopyTextureRegions:
+    case D3D12Chunk::List_CopyResources:
+    case D3D12Chunk::List_CopyTilesAsync:
+    case D3D12Chunk::List_ResolveSubresourceRegionAsync:
+    case D3D12Chunk::List_ResolveQueryDataAsync:
+    case D3D12Chunk::List_ClearBoundDepthStencilView:
+    case D3D12Chunk::List_ClearBoundRenderTargetViews:
+    case D3D12Chunk::List_ClearTextureSubresources:
+    case D3D12Chunk::List_FillBuffers:
+    case D3D12Chunk::List_ConvertLinearAlgebraMatrix:
       RDCERR("Unexpected chunk while processing frame: %s", ToStr(chunk).c_str());
       return false;
 
@@ -1405,6 +1508,9 @@ WrappedID3D12GraphicsCommandList::WrappedID3D12GraphicsCommandList(ResourceId id
     m_pList->QueryInterface(__uuidof(ID3D12GraphicsCommandList8), (void **)&m_pList8);
     m_pList->QueryInterface(__uuidof(ID3D12GraphicsCommandList9), (void **)&m_pList9);
     m_pList->QueryInterface(__uuidof(ID3D12GraphicsCommandList10), (void **)&m_pList10);
+    m_pList->QueryInterface(__uuidof(ID3D12GraphicsCommandList11), (void **)&m_pList11);
+    m_pList->QueryInterface(__uuidof(ID3D12GraphicsCommandList12), (void **)&m_pList12);
+    m_pList->QueryInterface(__uuidof(ID3D12GraphicsCommandList13), (void **)&m_pList13);
   }
 
   m_ResourceID = id;
@@ -1487,6 +1593,9 @@ WrappedID3D12GraphicsCommandList::~WrappedID3D12GraphicsCommandList()
   SAFE_RELEASE(m_WrappedDebug.m_pReal1);
   SAFE_RELEASE(m_WrappedDebug.m_pReal2);
   SAFE_RELEASE(m_WrappedDebug.m_pReal3);
+  SAFE_RELEASE(m_pList13);
+  SAFE_RELEASE(m_pList12);
+  SAFE_RELEASE(m_pList11);
   SAFE_RELEASE(m_pList10);
   SAFE_RELEASE(m_pList9);
   SAFE_RELEASE(m_pList8);
@@ -1726,6 +1835,45 @@ HRESULT STDMETHODCALLTYPE WrappedID3D12GraphicsCommandList::QueryInterface(REFII
     if(m_pList10)
     {
       *ppvObject = (ID3D12GraphicsCommandList10 *)this;
+      AddRef();
+      return S_OK;
+    }
+    else
+    {
+      return E_NOINTERFACE;
+    }
+  }
+  else if(riid == __uuidof(ID3D12GraphicsCommandList11))
+  {
+    if(m_pList11)
+    {
+      *ppvObject = (ID3D12GraphicsCommandList11 *)this;
+      AddRef();
+      return S_OK;
+    }
+    else
+    {
+      return E_NOINTERFACE;
+    }
+  }
+  else if(riid == __uuidof(ID3D12GraphicsCommandList12))
+  {
+    if(m_pList12)
+    {
+      *ppvObject = (ID3D12GraphicsCommandList12 *)this;
+      AddRef();
+      return S_OK;
+    }
+    else
+    {
+      return E_NOINTERFACE;
+    }
+  }
+  else if(riid == __uuidof(ID3D12GraphicsCommandList13))
+  {
+    if(m_pList13)
+    {
+      *ppvObject = (ID3D12GraphicsCommandList13 *)this;
       AddRef();
       return S_OK;
     }

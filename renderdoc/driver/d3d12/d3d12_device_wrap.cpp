@@ -381,7 +381,9 @@ HRESULT WrappedID3D12Device::CreateCommandList(UINT nodeMask, D3D12_COMMAND_LIST
      riid != __uuidof(ID3D12GraphicsCommandList3) && riid != __uuidof(ID3D12GraphicsCommandList4) &&
      riid != __uuidof(ID3D12GraphicsCommandList5) && riid != __uuidof(ID3D12GraphicsCommandList6) &&
      riid != __uuidof(ID3D12GraphicsCommandList7) && riid != __uuidof(ID3D12GraphicsCommandList8) &&
-     riid != __uuidof(ID3D12GraphicsCommandList9) && riid != __uuidof(ID3D12GraphicsCommandList10))
+     riid != __uuidof(ID3D12GraphicsCommandList9) && riid != __uuidof(ID3D12GraphicsCommandList10) &&
+     riid != __uuidof(ID3D12GraphicsCommandList11) &&
+     riid != __uuidof(ID3D12GraphicsCommandList12) && riid != __uuidof(ID3D12GraphicsCommandList13))
     return E_NOINTERFACE;
 
   void *realptr = NULL;
@@ -416,6 +418,12 @@ HRESULT WrappedID3D12Device::CreateCommandList(UINT nodeMask, D3D12_COMMAND_LIST
     real = (ID3D12GraphicsCommandList9 *)realptr;
   else if(riid == __uuidof(ID3D12GraphicsCommandList10))
     real = (ID3D12GraphicsCommandList10 *)realptr;
+  else if(riid == __uuidof(ID3D12GraphicsCommandList11))
+    real = (ID3D12GraphicsCommandList11 *)realptr;
+  else if(riid == __uuidof(ID3D12GraphicsCommandList12))
+    real = (ID3D12GraphicsCommandList12 *)realptr;
+  else if(riid == __uuidof(ID3D12GraphicsCommandList13))
+    real = (ID3D12GraphicsCommandList13 *)realptr;
 
   if(SUCCEEDED(ret))
   {
@@ -480,6 +488,12 @@ HRESULT WrappedID3D12Device::CreateCommandList(UINT nodeMask, D3D12_COMMAND_LIST
       *ppCommandList = (ID3D12GraphicsCommandList9 *)wrapped;
     else if(riid == __uuidof(ID3D12GraphicsCommandList10))
       *ppCommandList = (ID3D12GraphicsCommandList10 *)wrapped;
+    else if(riid == __uuidof(ID3D12GraphicsCommandList11))
+      *ppCommandList = (ID3D12GraphicsCommandList11 *)wrapped;
+    else if(riid == __uuidof(ID3D12GraphicsCommandList12))
+      *ppCommandList = (ID3D12GraphicsCommandList12 *)wrapped;
+    else if(riid == __uuidof(ID3D12GraphicsCommandList13))
+      *ppCommandList = (ID3D12GraphicsCommandList13 *)wrapped;
     else if(riid == __uuidof(ID3D12CommandList))
       *ppCommandList = (ID3D12CommandList *)wrapped;
     else
@@ -2516,6 +2530,16 @@ HRESULT WrappedID3D12Device::SetStablePowerState(BOOL Enable)
 HRESULT WrappedID3D12Device::CheckFeatureSupport(D3D12_FEATURE Feature, void *pFeatureSupportData,
                                                  UINT FeatureSupportDataSize)
 {
+  // this function should not be called by internal code, it should only be called by the
+  // application during capture. internal code should call CheckFeatureSupportAuto() which will call
+  // the best version available with the current setup - either during capture or replay
+  RDCASSERT(IsCaptureMode(m_State));
+  return CheckFeatureSupport1(Feature, pFeatureSupportData, FeatureSupportDataSize, 0);
+}
+
+HRESULT WrappedID3D12Device::CheckFeatureSupport1(D3D12_FEATURE Feature, void *pFeatureSupportData,
+                                                  UINT FeatureSupportDataSize, UINT SDKVersion)
+{
   static uint64_t logged[2] = {};
   bool dolog = true;
   if(uint32_t(Feature) < 64)
@@ -2533,7 +2557,16 @@ HRESULT WrappedID3D12Device::CheckFeatureSupport(D3D12_FEATURE Feature, void *pF
 
   if(dolog)
     RDCLOG("Checking feature support for %s", ToStr(Feature).c_str());
-  HRESULT hr = m_pDevice->CheckFeatureSupport(Feature, pFeatureSupportData, FeatureSupportDataSize);
+
+  HRESULT hr = S_OK;
+
+  // if we can't call CheckFeatureSupport1() because it's unavailable, or the application called
+  // CheckFeatureSupport directly, call the old version.
+  if(m_pDevice16 == NULL || SDKVersion == 0)
+    hr = m_pDevice->CheckFeatureSupport(Feature, pFeatureSupportData, FeatureSupportDataSize);
+  else
+    hr = m_pDevice16->CheckFeatureSupport1(Feature, pFeatureSupportData, FeatureSupportDataSize,
+                                           SDKVersion);
 
   if(FAILED(hr))
   {
@@ -2541,6 +2574,9 @@ HRESULT WrappedID3D12Device::CheckFeatureSupport(D3D12_FEATURE Feature, void *pF
       RDCLOG("CheckFeatureSupport returned %s", ToStr(hr).c_str());
     return hr;
   }
+
+  if(IsReplayMode(m_State))
+    return hr;
 
   if(Feature == D3D12_FEATURE_SHADER_MODEL)
   {
@@ -2643,6 +2679,185 @@ HRESULT WrappedID3D12Device::CheckFeatureSupport(D3D12_FEATURE Feature, void *pF
 
     return S_OK;
   }
+  else if(Feature == D3D12_FEATURE_GUID_TEXTURE_LAYOUT)
+  {
+    D3D12_FEATURE_DATA_GUID_TEXTURE_LAYOUT *opts =
+        (D3D12_FEATURE_DATA_GUID_TEXTURE_LAYOUT *)pFeatureSupportData;
+    if(FeatureSupportDataSize != sizeof(D3D12_FEATURE_DATA_GUID_TEXTURE_LAYOUT))
+      return E_INVALIDARG;
+
+    if(dolog)
+      RDCLOG("Forcing no GUID texture support");
+
+    opts->GuidSupported = false;
+    opts->GuidTextureLayoutTier = D3D12_GUID_TEXTURE_LAYOUT_TIER_NOT_SUPPORTED;
+
+    return S_OK;
+  }
+  else if(Feature == D3D12_FEATURE_FENCE_BARRIERS)
+  {
+    D3D12_FEATURE_DATA_FENCE_BARRIERS *opts =
+        (D3D12_FEATURE_DATA_FENCE_BARRIERS *)pFeatureSupportData;
+    if(FeatureSupportDataSize != sizeof(D3D12_FEATURE_DATA_FENCE_BARRIERS))
+      return E_INVALIDARG;
+
+    if(dolog)
+      RDCLOG("Forcing no fence barrier support");
+
+    opts->FenceBarriersTier = D3D12_FENCE_BARRIERS_TIER_NOT_SUPPORTED;
+    opts->SupportFlags = D3D12_FENCE_BARRIERS_SUPPORT_FLAG_NONE;
+
+    return S_OK;
+  }
+  else if(Feature == D3D12_FEATURE_ASYNC_COMMANDS)
+  {
+    D3D12_FEATURE_DATA_ASYNC_COMMANDS *opts =
+        (D3D12_FEATURE_DATA_ASYNC_COMMANDS *)pFeatureSupportData;
+    if(FeatureSupportDataSize != sizeof(D3D12_FEATURE_DATA_ASYNC_COMMANDS))
+      return E_INVALIDARG;
+
+    if(dolog)
+      RDCLOG("Forcing no async commands support");
+
+    opts->Impl = D3D12_ASYNC_COMMANDS_IMPL_NOT_SUPPORTED;
+
+    return S_OK;
+  }
+  else if(Feature == D3D12_FEATURE_PARTIAL_GRAPHICS_PROGRAMS)
+  {
+    D3D12_FEATURE_DATA_PARTIAL_GRAPHICS_PROGRAMS *opts =
+        (D3D12_FEATURE_DATA_PARTIAL_GRAPHICS_PROGRAMS *)pFeatureSupportData;
+    if(FeatureSupportDataSize != sizeof(D3D12_FEATURE_DATA_PARTIAL_GRAPHICS_PROGRAMS))
+      return E_INVALIDARG;
+
+    if(dolog)
+      RDCLOG("Forcing no partial programs support");
+
+    opts->PartialGraphicsProgramsTier = D3D12_PARTIAL_GRAPHICS_PROGRAMS_TIER_NOT_SUPPORTED;
+
+    return S_OK;
+  }
+  else if(Feature == D3D12_FEATURE_MLIR_COMPUTE_GRAPH_SUPPORT)
+  {
+    D3D12_FEATURE_DATA_MLIR_COMPUTE_GRAPH_SUPPORT *opts =
+        (D3D12_FEATURE_DATA_MLIR_COMPUTE_GRAPH_SUPPORT *)pFeatureSupportData;
+    if(FeatureSupportDataSize != sizeof(D3D12_FEATURE_DATA_MLIR_COMPUTE_GRAPH_SUPPORT))
+      return E_INVALIDARG;
+
+    if(dolog)
+      RDCLOG("Forcing no MLIR support");
+
+    opts->MultisubgraphPartitionsSupported = FALSE;
+    opts->CpuBindingSupported = FALSE;
+
+    return S_OK;
+  }
+  else if(Feature == D3D12_FEATURE_MLIR_EXCHANGE)
+  {
+    D3D12_FEATURE_DATA_MLIR_EXCHANGE *opts = (D3D12_FEATURE_DATA_MLIR_EXCHANGE *)pFeatureSupportData;
+    if(FeatureSupportDataSize != sizeof(D3D12_FEATURE_DATA_MLIR_EXCHANGE))
+      return E_INVALIDARG;
+
+    if(dolog)
+      RDCLOG("Forcing no MLIR support");
+
+    *opts = {};
+
+    return DXGI_ERROR_UNSUPPORTED;
+  }
+  else if(Feature == D3D12_FEATURE_MLIR_COMPUTE_GRAPH_VERSION)
+  {
+    D3D12_FEATURE_DATA_MLIR_COMPUTE_GRAPH_VERSION *opts =
+        (D3D12_FEATURE_DATA_MLIR_COMPUTE_GRAPH_VERSION *)pFeatureSupportData;
+    if(FeatureSupportDataSize != sizeof(D3D12_FEATURE_DATA_MLIR_COMPUTE_GRAPH_VERSION))
+      return E_INVALIDARG;
+
+    if(dolog)
+      RDCLOG("Forcing no MLIR support");
+
+    opts->HighestVersion.Version = 0;
+
+    return S_OK;
+  }
+  else if(Feature == D3D12_FEATURE_LINEAR_ALGEBRA_SUPPORT)
+  {
+    D3D12_FEATURE_DATA_LINEAR_ALGEBRA_SUPPORT *opts =
+        (D3D12_FEATURE_DATA_LINEAR_ALGEBRA_SUPPORT *)pFeatureSupportData;
+    if(FeatureSupportDataSize != sizeof(D3D12_FEATURE_DATA_LINEAR_ALGEBRA_SUPPORT))
+      return E_INVALIDARG;
+
+    if(dolog)
+      RDCLOG("Forcing no linear algebra support");
+
+    opts->LinearAlgebraTier = D3D12_LINEAR_ALGEBRA_TIER_NOT_SUPPORTED;
+
+    return S_OK;
+  }
+  else if(Feature == D3D12_FEATURE_LINEAR_ALGEBRA_MATRIX_OPERATION_SUPPORT)
+  {
+    D3D12_FEATURE_DATA_LINEAR_ALGEBRA_MATRIX_OPERATION_SUPPORT *opts =
+        (D3D12_FEATURE_DATA_LINEAR_ALGEBRA_MATRIX_OPERATION_SUPPORT *)pFeatureSupportData;
+    if(FeatureSupportDataSize != sizeof(D3D12_FEATURE_DATA_LINEAR_ALGEBRA_MATRIX_OPERATION_SUPPORT))
+      return E_INVALIDARG;
+
+    if(dolog)
+      RDCLOG("Forcing no linear algebra support");
+
+    switch(opts->OperationType)
+    {
+      case D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_MATRIX_CONSTRUCTION:
+        opts->MatrixConstruction.Supported = FALSE;
+        break;
+      case D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_WAVE_MATRIX_MULTIPLY:
+        opts->WaveMatrixMultiply.SupportFlags = D3D12_LINEAR_ALGEBRA_MULTIPLICATION_SUPPORT_FLAG_NONE;
+        break;
+      case D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_THREADGROUP_MATRIX_MULTIPLY:
+        opts->ThreadGroupMatrixMultiply.SupportFlags =
+            D3D12_LINEAR_ALGEBRA_MULTIPLICATION_SUPPORT_FLAG_NONE;
+        break;
+      case D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_THREAD_VECTOR_MATRIX_MULTIPLY:
+        opts->ThreadVectorMatrixMultiply.SupportFlags =
+            D3D12_LINEAR_ALGEBRA_MULTIPLICATION_SUPPORT_FLAG_NONE;
+        break;
+      case D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_THREAD_OUTER_PRODUCT:
+        opts->ThreadOuterProductSupport.Supported = FALSE;
+        break;
+      case D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_ATOMIC_ACCUMULATE_STORE:
+        opts->AccumulateStore.RWByteAddressBufferSupported = FALSE;
+        opts->AccumulateStore.GroupSharedSupported = FALSE;
+        break;
+    }
+
+    return S_OK;
+  }
+  else if(Feature == D3D12_FEATURE_LINEAR_ALGEBRA_OPERATION_ENUMERATION)
+  {
+    D3D12_FEATURE_DATA_LINEAR_ALGEBRA_OPERATION_ENUMERATION *opts =
+        (D3D12_FEATURE_DATA_LINEAR_ALGEBRA_OPERATION_ENUMERATION *)pFeatureSupportData;
+    if(FeatureSupportDataSize != sizeof(D3D12_FEATURE_DATA_LINEAR_ALGEBRA_OPERATION_ENUMERATION))
+      return E_INVALIDARG;
+
+    if(dolog)
+      RDCLOG("Forcing no linear algebra support");
+
+    opts->NumEntries = 0;
+
+    return S_OK;
+  }
+  else if(Feature == D3D12_FEATURE_EXPLICIT_PSDBS)
+  {
+    D3D12_FEATURE_DATA_EXPLICIT_PSDBS *opts =
+        (D3D12_FEATURE_DATA_EXPLICIT_PSDBS *)pFeatureSupportData;
+    if(FeatureSupportDataSize != sizeof(D3D12_FEATURE_DATA_EXPLICIT_PSDBS))
+      return E_INVALIDARG;
+
+    if(dolog)
+      RDCLOG("Forcing no explicit PSDB support");
+
+    opts->ExplicitPsdbsSupported = FALSE;
+
+    return S_OK;
+  }
 
   return hr;
 }
@@ -2732,10 +2947,12 @@ TEST_CASE("Check ID3D12Resource inheritance chain", "[d3d]")
   ID3D12Resource *a = (ID3D12Resource *)u;
   ID3D12Resource1 *b = (ID3D12Resource1 *)a;
   ID3D12Resource2 *c = (ID3D12Resource2 *)b;
+  ID3D12Resource3 *d = (ID3D12Resource3 *)c;
 
   CHECK((byte *)a == (byte *)u);
   CHECK((byte *)b == (byte *)a);
   CHECK((byte *)c == (byte *)b);
+  CHECK((byte *)d == (byte *)c);
 }
 
 #endif

@@ -99,6 +99,9 @@
   <ItemGroup>
     <ClCompile Include="d3d12_commands.cpp" />
     <ClCompile Include="d3d12_command_list10_wrap.cpp" />
+    <ClCompile Include="d3d12_command_list11_wrap.cpp" />
+    <ClCompile Include="d3d12_command_list12_wrap.cpp" />
+    <ClCompile Include="d3d12_command_list13_wrap.cpp" />
     <ClCompile Include="d3d12_command_list1_wrap.cpp" />
     <ClCompile Include="d3d12_command_list2_wrap.cpp" />
     <ClCompile Include="d3d12_command_list3_wrap.cpp" />
