@@ -5828,46 +5828,22 @@ VkBool32 WrappedVulkan::DebugCallback(MessageSeverity severity, MessageCategory 
     if(category == MessageCategory::Performance)
       return false;
 
-    // "fragment shader writes to output location X with no matching attachment"
-    // Not an error, this is defined as with all APIs to drop the output.
-    if(strstr(pMessageId, "UNASSIGNED-CoreValidation-Shader-OutputNotConsumed"))
-      return false;
-    // "Attachment X not written by fragment shader; undefined values will be written to attachment"
-    // Not strictly an error, though more of a problem than the above. However we occasionally do
-    // this on purpose in the pixel history when running history on depth targets, and it's safe to
-    // silence unless we see undefined values.
-    if(strstr(pMessageId, "UNASSIGNED-CoreValidation-Shader-InputNotProduced"))
-      return false;
-
-    // "Non-linear image is aliased with linear buffer"
-    // Not an error, the validation layers complain at our whole-mem bufs
-    if(strstr(pMessageId, "InvalidAliasing") || strstr(pMessage, "InvalidAliasing"))
+    // Validation warning us about features it enables for GPU based validation, but we don't mind
+    if(strstr(pMessageId, "WARNING-Setting-Limit-Adjusted"))
       return false;
 
     // "vkCreateSwapchainKHR() called with imageExtent, which is outside the bounds returned by
     // vkGetPhysicalDeviceSurfaceCapabilitiesKHR(): currentExtent"
     // This is quite racey, the currentExtent can change in between us checking it and the valiation
     // layers checking it. We handle out of date, so this is likely fine.
-    if(strstr(pMessageId, "VUID-VkSwapchainCreateInfoKHR-imageExtent"))
+    if(strstr(pMessageId, "VUID-VkSwapchainCreateInfoKHR-imageExtent") ||
+       strstr(pMessageId, "VUID-VkSwapchainCreateInfoKHR-pNext-07781"))
       return false;
 
-    // dedicated allocation size must match, but we have no choice but to ignore this one
-    if(strstr(pMessageId, "VUID-VkMemoryDedicatedAllocateInfo-image-02964"))
-      return false;
-
-    // this complains about access flags being set when not valid but we commonly hit this with our
-    // all-access barriers. We do not expect this to actually break so ignore the spam
-    if(strstr(pMessageId, "VUID-vkCmdPipelineBarrier-pImageMemoryBarriers-02820"))
-      return false;
-
-    // "Missing extension required by the device extension VK_KHR_driver_properties:
-    // VK_KHR_get_physical_device_properties2. The Vulkan spec states: All required extensions for
-    // each extension in the VkDeviceCreateInfo::ppEnabledExtensionNames list must also be present
-    // in that list."
-    // During capture we can't enable instance extensions so it's impossible for us to enable gpdp2,
-    // but we still want to use driver properties and in practice it's safe.
-    if(strstr(pMessage, "VK_KHR_get_physical_device_properties2") &&
-       strstr(pMessage, "VK_KHR_driver_properties"))
+    // pixel history will render fixed colour in some cases when doing a depth-only pass. We don't
+    // want to patch render passes even more to add a VK_ATTACHMENT_UNUSED so since this isn't an
+    // error we just ignore it
+    if(strstr(pMessageId, "Undefined-Value-ShaderOutputNotConsumed"))
       return false;
 
     if(m_SuppressDebugMessages)
@@ -7133,6 +7109,10 @@ void WrappedVulkan::ReplayDraw(VkCommandBuffer cmd, const ActionDescription &act
     // otherwise it's a bit more complex, we need to set up a multidraw with the first N draws
     // nop'd out and the parameters added into the last one
 
+    // this is invalid because we do all of this buffer modification within a renderpass. We are not
+    // going to attempt to suspend/resume it, so we just accept that we are invalid and ignore the messages
+    m_SuppressDebugMessages = true;
+
     VkMarkerRegion::Begin(StringFormat::Fmt("ReplayDraw(drawIndex=%u)", action.drawIndex), cmd);
 
     bytebuf params;
@@ -7213,6 +7193,12 @@ void WrappedVulkan::ReplayDraw(VkCommandBuffer cmd, const ActionDescription &act
 
     DoPipelineBarrier(cmd, 1, &bufBarrier);
 
+    m_SuppressDebugMessages = false;
+
+    // we want most debug messages from the draw itself, but we might have to ignore one final
+    // syncval error about the indirect
+    m_MutedDebugMessages.push_back("SYNC-HAZARD-READ-AFTER-WRITE");
+
     if(action.flags & ActionFlags::MeshDispatch)
       ObjDisp(cmd)->CmdDrawMeshTasksIndirectEXT(Unwrap(cmd), m_IndirectBuffer.UnwrappedBuffer(),
                                                 m_IndirectBufferSize, action.drawIndex + 1,
@@ -7225,6 +7211,8 @@ void WrappedVulkan::ReplayDraw(VkCommandBuffer cmd, const ActionDescription &act
       ObjDisp(cmd)->CmdDrawIndirect(Unwrap(cmd), m_IndirectBuffer.UnwrappedBuffer(),
                                     m_IndirectBufferSize, action.drawIndex + 1,
                                     (uint32_t)params.size());
+
+    m_MutedDebugMessages.pop_back();
 
     VkMarkerRegion::End(cmd);
   }

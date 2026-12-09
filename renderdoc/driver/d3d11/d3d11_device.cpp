@@ -237,6 +237,30 @@ WrappedID3D11Device::WrappedID3D11Device(ID3D11Device *realDevice, D3D11InitPara
         m_pInfoQueue->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_WARNING, TRUE);
       }
     }
+
+    {
+      D3D11_MESSAGE_ID mute[] = {
+          // this is a real warning but we can hit it due to our fixed col shader which outputs to all possible RTs.
+          // generally if this is hit for real we should notice it by misbehaviour (e.g. an RT not
+          // bound when it should be) and can live with the false negative from muting
+          D3D11_MESSAGE_ID_DEVICE_DRAW_RENDERTARGETVIEW_NOT_SET,
+
+          // similarly these happen with some of our multi-dispatch shaders that conditionally do
+          // different things
+          D3D11_MESSAGE_ID_DEVICE_DRAW_SAMPLER_MISMATCH,
+          D3D11_MESSAGE_ID_DEVICE_DRAW_VIEW_DIMENSION_MISMATCH,
+          D3D11_MESSAGE_ID_DEVICE_DRAW_RESOURCE_RETURN_TYPE_MISMATCH,
+          D3D11_MESSAGE_ID_DEVICE_DRAW_RESOURCE_FORMAT_SAMPLE_UNSUPPORTED,
+          D3D11_MESSAGE_ID_DEVICE_DRAW_RESOURCE_FORMAT_SAMPLE_C_UNSUPPORTED,
+          D3D11_MESSAGE_ID_DEVICE_DRAW_RESOURCE_FORMAT_GATHER_UNSUPPORTED,
+      };
+
+      D3D11_INFO_QUEUE_FILTER filter = {};
+      filter.DenyList.NumIDs = ARRAY_COUNT(mute);
+      filter.DenyList.pIDList = mute;
+
+      m_pInfoQueue->PushStorageFilter(&filter);
+    }
   }
   else if(m_pDevice)
   {

@@ -171,6 +171,10 @@ void WrappedVulkan::ReplayIndirectCB(VkCommandBuffer commandBuffer, VkBuffer buf
 
   // copy off the buffer segment to our indirect draw buffer
 
+  // this is invalid because we do all of this buffer modification within a renderpass. We are not
+  // going to attempt to suspend/resume it, so we just accept that we are invalid and ignore the messages
+  m_SuppressDebugMessages = true;
+
   VkMarkerRegion::Begin(StringFormat::Fmt("Drawcall callback replay (drawCount=%u)", countToReplay),
                         commandBuffer);
 
@@ -309,6 +313,8 @@ void WrappedVulkan::ReplayIndirectCB(VkCommandBuffer commandBuffer, VkBuffer buf
   }
 
   VkMarkerRegion::End(commandBuffer);
+
+  m_SuppressDebugMessages = false;
 }
 
 template <typename SerialiserType>

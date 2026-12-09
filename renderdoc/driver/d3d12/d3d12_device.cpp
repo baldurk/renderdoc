@@ -903,31 +903,28 @@ WrappedID3D12Device::WrappedID3D12Device(ID3D12Device *realDevice, D3D12InitPara
         m_pInfoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_ERROR, TRUE);
         m_pInfoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_WARNING, TRUE);
       }
-      D3D12_MESSAGE_ID mute[] = {
-          // the runtime cries foul when you use normal APIs in expected ways (for simple markers)
-          D3D12_MESSAGE_ID_CORRUPTED_PARAMETER2,
 
+      D3D12_MESSAGE_ID mute[] = {
           // super spammy, mostly just perf warning, and impossible to fix for our cases
           D3D12_MESSAGE_ID_CLEARRENDERTARGETVIEW_MISMATCHINGCLEARVALUE,
           D3D12_MESSAGE_ID_CLEARDEPTHSTENCILVIEW_MISMATCHINGCLEARVALUE,
 
-          // caused often by an over-declaration in the root signature to match between
-          // different shaders, and in some descriptors are entirely skipped. We rely on
-          // the user to get this right - if the error is non-fatal, any real problems
-          // will be potentially highlighted in the pipeline view
-          D3D12_MESSAGE_ID_INVALID_DESCRIPTOR_HANDLE,
-          D3D12_MESSAGE_ID_COMMAND_LIST_DESCRIPTOR_TABLE_NOT_SET,
+          // runtime understandably saying it can't do anything with aliasing - which we introduce
+          // due to whole-mem buffers
+          D3D12_MESSAGE_ID_HEAP_ADDRESS_RANGE_INTERSECTS_MULTIPLE_BUFFERS,
 
-          // message about a NULL range to map for reading/writing the whole resource
-          // which is "inefficient" but for our use cases it's almost always what we mean.
-          D3D12_MESSAGE_ID_MAP_INVALID_NULLRANGE,
+          // should not be an error, this is complaining about normal and correct usage??
+          D3D12_MESSAGE_ID_GETPRIVATEDATA_MOREDATA,
 
-          // D3D12_MESSAGE_ID_COMMAND_LIST_STATIC_DESCRIPTOR_RESOURCE_DIMENSION_MISMATCH
-          // message about mismatched SRV dimensions, which it seems to get wrong with the
-          // dummy NULL descriptors on the texture sampling code
-          D3D12_MESSAGE_ID_COMMAND_LIST_STATIC_DESCRIPTOR_RESOURCE_DIMENSION_MISMATCH,
+          // this is a real warning but we can hit it sometimes with a fixed colour shader
+          // outputting to depth-only passes in the pixel history
+          D3D12_MESSAGE_ID_CREATEGRAPHICSPIPELINESTATE_RENDERTARGETVIEW_NOT_SET,
 
-          // This error has a bug, it doesn't properly count events
+          // in pixel history if the viewport/scissor don't intersect the pixel, we end up with an
+          // empty scissor on purpose
+          D3D12_MESSAGE_ID_DRAW_EMPTY_SCISSOR_RECTANGLE,
+
+          // this can happen with piecewise replay so we don't want to worry about it
           D3D12_MESSAGE_ID_PIX_EVENT_UNDERFLOW,
       };
 
@@ -935,7 +932,21 @@ WrappedID3D12Device::WrappedID3D12Device(ID3D12Device *realDevice, D3D12InitPara
       filter.DenyList.NumIDs = ARRAY_COUNT(mute);
       filter.DenyList.pIDList = mute;
 
-      m_pInfoQueue->AddStorageFilterEntries(&filter);
+      m_pInfoQueue->PushStorageFilter(&filter);
+    }
+    else
+    {
+      D3D12_MESSAGE_ID mute[] = {
+          // runtime understandably saying it can't do anything with aliasing - which we introduce
+          // due to whole-mem buffers
+          D3D12_MESSAGE_ID_HEAP_ADDRESS_RANGE_INTERSECTS_MULTIPLE_BUFFERS,
+      };
+
+      D3D12_INFO_QUEUE_FILTER filter = {};
+      filter.DenyList.NumIDs = ARRAY_COUNT(mute);
+      filter.DenyList.pIDList = mute;
+
+      m_pInfoQueue->PushStorageFilter(&filter);
     }
   }
   else
