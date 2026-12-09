@@ -3039,7 +3039,8 @@ rdcarray<DescriptorAccess> VulkanReplay::GetDescriptorAccess(uint32_t eventId)
 
         if(setIdx >= descSets.count())
         {
-          RDCERR("Unbound descriptor set referenced in static usage");
+          RDCWARN("Unbound descriptor set referenced in static usage");
+          access.descriptorStore = ResourceId();
         }
         else
         {
