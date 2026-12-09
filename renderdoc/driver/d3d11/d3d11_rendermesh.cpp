@@ -75,6 +75,19 @@ void D3D11Replay::RenderMesh(uint32_t eventId, const rdcarray<MeshFormat> &secon
 
   Matrix4f guessProjInv;
 
+  D3D11_PRIMITIVE_TOPOLOGY topo = MakeD3DPrimitiveTopology(cfg.position.topology);
+
+  Visualisation visualisationMode = cfg.visualisationMode;
+
+  if(topo != D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST && topo != D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP &&
+     topo != D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST_ADJ &&
+     topo != D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP_ADJ)
+  {
+    // can't do lit/explode visualisation with non-triangle meshes as we need the GS to get normals
+    if(visualisationMode == Visualisation::Lit || visualisationMode == Visualisation::Explode)
+      visualisationMode = Visualisation::Solid;
+  }
+
   vertexData.ModelViewProj = projMat.Mul(camMat.Mul(axisMapMat));
   vertexData.SpriteSize = Vec2f();
   vertexData.homogenousInput = cfg.position.unproject;
@@ -82,8 +95,7 @@ void D3D11Replay::RenderMesh(uint32_t eventId, const rdcarray<MeshFormat> &secon
   vertexData.exploderCentre =
       Vec3f((cfg.minBounds.x + cfg.maxBounds.x) * 0.5f, (cfg.minBounds.y + cfg.maxBounds.y) * 0.5f,
             (cfg.minBounds.z + cfg.maxBounds.z) * 0.5f);
-  vertexData.exploderScale =
-      (cfg.visualisationMode == Visualisation::Explode) ? cfg.exploderScale : 0.0f;
+  vertexData.exploderScale = (visualisationMode == Visualisation::Explode) ? cfg.exploderScale : 0.0f;
 
   Vec4f col(0.0f, 0.0f, 0.0f, 1.0f);
   ID3D11Buffer *psCBuf = GetDebugManager()->MakeCBuffer(&col, sizeof(col));
@@ -150,8 +162,6 @@ void D3D11Replay::RenderMesh(uint32_t eventId, const rdcarray<MeshFormat> &secon
   ID3D11Buffer *ibuf = NULL;
   DXGI_FORMAT ifmt = DXGI_FORMAT_R16_UINT;
   UINT ioffs = (UINT)cfg.position.indexByteOffset;
-
-  D3D11_PRIMITIVE_TOPOLOGY topo = MakeD3DPrimitiveTopology(cfg.position.topology);
 
   ID3D11Buffer *vsCBuf = NULL;
 
@@ -286,8 +296,7 @@ void D3D11Replay::RenderMesh(uint32_t eventId, const rdcarray<MeshFormat> &secon
       m_pImmediateContext->IASetIndexBuffer(NULL, DXGI_FORMAT_UNKNOWN, NULL);
 
     // draw solid shaded mode
-    if(cfg.visualisationMode != Visualisation::NoSolid &&
-       cfg.position.topology < Topology::PatchList_1CPs)
+    if(visualisationMode != Visualisation::NoSolid && cfg.position.topology < Topology::PatchList_1CPs)
     {
       m_pImmediateContext->RSSetState(m_General.RasterClipState);
 
@@ -299,8 +308,7 @@ void D3D11Replay::RenderMesh(uint32_t eventId, const rdcarray<MeshFormat> &secon
       GetDebugManager()->FillCBuffer(psCBuf, &pixelData, sizeof(pixelData));
       m_pImmediateContext->PSSetConstantBuffers(0, 1, &psCBuf);
 
-      if(cfg.visualisationMode == Visualisation::Lit ||
-         cfg.visualisationMode == Visualisation::Explode)
+      if(visualisationMode == Visualisation::Lit || visualisationMode == Visualisation::Explode)
       {
         MeshGeometryCBuffer geomData;
 
@@ -318,13 +326,12 @@ void D3D11Replay::RenderMesh(uint32_t eventId, const rdcarray<MeshFormat> &secon
       else
         m_pImmediateContext->Draw(cfg.position.numIndices, 0);
 
-      if(cfg.visualisationMode == Visualisation::Lit ||
-         cfg.visualisationMode == Visualisation::Explode)
+      if(visualisationMode == Visualisation::Lit || visualisationMode == Visualisation::Explode)
         m_pImmediateContext->GSSetShader(NULL, NULL, 0);
     }
 
     // draw wireframe mode
-    if(cfg.visualisationMode == Visualisation::NoSolid || cfg.wireframeDraw ||
+    if(visualisationMode == Visualisation::NoSolid || cfg.wireframeDraw ||
        cfg.position.topology >= Topology::PatchList_1CPs)
     {
       m_pImmediateContext->RSSetState(m_MeshRender.WireframeRasterState);

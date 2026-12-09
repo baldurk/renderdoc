@@ -550,11 +550,21 @@ void VulkanReplay::RenderMesh(uint32_t eventId, const rdcarray<MeshFormat> &seco
     ModelViewProj = projMat.Mul(camMat.Mul(guessProjInv));
   }
 
+  Visualisation visualisationMode = cfg.visualisationMode;
+
+  if(cfg.position.topology != Topology::TriangleList &&
+     cfg.position.topology != Topology::TriangleStrip &&
+     cfg.position.topology != Topology::TriangleList_Adj &&
+     cfg.position.topology != Topology::TriangleStrip_Adj)
+  {
+    // can't do lit/explode visualisation with non-triangle meshes as we need the GS to get normals
+    if(visualisationMode == Visualisation::Lit || visualisationMode == Visualisation::Explode)
+      visualisationMode = Visualisation::Solid;
+  }
+
   // can't support secondary shading without a buffer - no pipeline will have been created
-  const Visualisation finalVisualisation = (cfg.visualisationMode == Visualisation::Secondary &&
-                                            cfg.second.vertexResourceId == ResourceId())
-                                               ? Visualisation::NoSolid
-                                               : cfg.visualisationMode;
+  if(visualisationMode == Visualisation::Secondary && cfg.second.vertexResourceId == ResourceId())
+    visualisationMode = Visualisation::NoSolid;
 
   MeshUBOData meshUniforms = {};
   meshUniforms.mvp = ModelViewProj;
@@ -564,7 +574,7 @@ void VulkanReplay::RenderMesh(uint32_t eventId, const rdcarray<MeshFormat> &seco
   meshUniforms.rawoutput = 0;
   meshUniforms.vtxExploderSNorm = cfg.vtxExploderSliderSNorm;
   meshUniforms.exploderScale =
-      (finalVisualisation == Visualisation::Explode) ? cfg.exploderScale : 0.0f;
+      (visualisationMode == Visualisation::Explode) ? cfg.exploderScale : 0.0f;
   meshUniforms.exploderCentre =
       Vec3f((cfg.minBounds.x + cfg.maxBounds.x) * 0.5f, (cfg.minBounds.y + cfg.maxBounds.y) * 0.5f,
             (cfg.minBounds.z + cfg.maxBounds.z) * 0.5f);
@@ -704,7 +714,7 @@ void VulkanReplay::RenderMesh(uint32_t eventId, const rdcarray<MeshFormat> &seco
     vt->CmdBindVertexBuffers(Unwrap(cmd), 0, 1, UnwrapPtr(vb), &offs);
   }
 
-  if(finalVisualisation == Visualisation::Secondary)
+  if(visualisationMode == Visualisation::Secondary)
   {
     VkBuffer vb = m_pDriver->GetResourceManager()->GetHandle<VkBuffer>(cfg.second.vertexResourceId);
 
@@ -721,10 +731,10 @@ void VulkanReplay::RenderMesh(uint32_t eventId, const rdcarray<MeshFormat> &seco
   }
 
   // solid render
-  if(finalVisualisation != Visualisation::NoSolid && cfg.position.topology < Topology::PatchList)
+  if(visualisationMode != Visualisation::NoSolid && cfg.position.topology < Topology::PatchList)
   {
     VkPipeline pipe = VK_NULL_HANDLE;
-    switch(finalVisualisation)
+    switch(visualisationMode)
     {
       default:
       case Visualisation::Solid:
@@ -750,14 +760,14 @@ void VulkanReplay::RenderMesh(uint32_t eventId, const rdcarray<MeshFormat> &seco
     if(!data)
       return;
 
-    if(finalVisualisation == Visualisation::Lit || finalVisualisation == Visualisation::Explode)
+    if(visualisationMode == Visualisation::Lit || visualisationMode == Visualisation::Explode)
       meshUniforms.invProj = projMat.Inverse();
 
     meshUniforms.color = Vec4f(0.8f, 0.8f, 0.0f, 1.0f);
-    meshUniforms.displayFormat = VisModeToMeshDisplayFormat(finalVisualisation, cfg.second.showAlpha);
+    meshUniforms.displayFormat = VisModeToMeshDisplayFormat(visualisationMode, cfg.second.showAlpha);
     meshUniforms.flipY = 0;
 
-    if(finalVisualisation == Visualisation::Meshlet)
+    if(visualisationMode == Visualisation::Meshlet)
     {
       size_t numMeshlets = RDCMIN(cfg.position.meshletSizes.size(), (size_t)MAX_NUM_MESHLETS);
 
@@ -827,7 +837,7 @@ void VulkanReplay::RenderMesh(uint32_t eventId, const rdcarray<MeshFormat> &seco
   meshUniforms.displayFormat = MESHDISPLAY_SOLID;
 
   // wireframe render
-  if(finalVisualisation == Visualisation::NoSolid || cfg.wireframeDraw ||
+  if(visualisationMode == Visualisation::NoSolid || cfg.wireframeDraw ||
      cfg.position.topology >= Topology::PatchList)
   {
     Vec4f wireCol =

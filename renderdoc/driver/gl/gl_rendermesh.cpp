@@ -127,12 +127,21 @@ void GLReplay::RenderMesh(uint32_t eventId, const rdcarray<MeshFormat> &secondar
     ModelViewProj = projMat.Mul(camMat.Mul(guessProjInv));
   }
 
+  Visualisation visualisationMode = cfg.visualisationMode;
+
+  if(topo != eGL_TRIANGLE_STRIP && topo != eGL_TRIANGLE_FAN && topo != eGL_TRIANGLES &&
+     topo != eGL_TRIANGLE_STRIP_ADJACENCY && topo != eGL_TRIANGLES_ADJACENCY)
+  {
+    // can't do lit/explode visualisation with non-triangle meshes as we need the GS to get normals
+    if(visualisationMode == Visualisation::Lit || visualisationMode == Visualisation::Explode)
+      visualisationMode = Visualisation::Solid;
+  }
+
   uboParams.mvp = ModelViewProj;
   uboParams.homogenousInput = cfg.position.unproject;
   uboParams.pointSpriteSize = Vec2f(0.0f, 0.0f);
   uboParams.vtxExploderSNorm = cfg.vtxExploderSliderSNorm;
-  uboParams.exploderScale =
-      (cfg.visualisationMode == Visualisation::Explode) ? cfg.exploderScale : 0.0f;
+  uboParams.exploderScale = (visualisationMode == Visualisation::Explode) ? cfg.exploderScale : 0.0f;
   uboParams.exploderCentre =
       Vec3f((cfg.minBounds.x + cfg.maxBounds.x) * 0.5f, (cfg.minBounds.y + cfg.maxBounds.y) * 0.5f,
             (cfg.minBounds.z + cfg.maxBounds.z) * 0.5f);
@@ -355,7 +364,7 @@ void GLReplay::RenderMesh(uint32_t eventId, const rdcarray<MeshFormat> &secondar
   drv.glEnable(eGL_DEPTH_TEST);
 
   // solid render
-  if(cfg.visualisationMode != Visualisation::NoSolid && topo != eGL_PATCHES)
+  if(visualisationMode != Visualisation::NoSolid && topo != eGL_PATCHES)
   {
     drv.glDepthFunc(eGL_LESS);
     if(HasExt[ARB_depth_clamp])
@@ -363,8 +372,7 @@ void GLReplay::RenderMesh(uint32_t eventId, const rdcarray<MeshFormat> &secondar
 
     GLuint solidProg = prog;
 
-    if((cfg.visualisationMode == Visualisation::Lit ||
-        cfg.visualisationMode == Visualisation::Explode) &&
+    if((visualisationMode == Visualisation::Lit || visualisationMode == Visualisation::Explode) &&
        DebugData.meshgsProg[0])
     {
       // pick program with GS for per-face lighting
@@ -393,7 +401,7 @@ void GLReplay::RenderMesh(uint32_t eventId, const rdcarray<MeshFormat> &secondar
     uboParams.displayFormat = VisModeToMeshDisplayFormat(cfg);
     *soliddata = uboParams;
 
-    if(cfg.visualisationMode == Visualisation::Lit || cfg.visualisationMode == Visualisation::Explode)
+    if(visualisationMode == Visualisation::Lit || visualisationMode == Visualisation::Explode)
       soliddata->invProj = projMat.Inverse();
 
     drv.glUnmapBuffer(eGL_UNIFORM_BUFFER);
@@ -441,7 +449,7 @@ void GLReplay::RenderMesh(uint32_t eventId, const rdcarray<MeshFormat> &secondar
   uboParams.displayFormat = MESHDISPLAY_SOLID;
 
   // wireframe render
-  if(cfg.visualisationMode == Visualisation::NoSolid || cfg.wireframeDraw || topo == eGL_PATCHES)
+  if(visualisationMode == Visualisation::NoSolid || cfg.wireframeDraw || topo == eGL_PATCHES)
   {
     uboParams.color = Vec4f(cfg.position.meshColor.x, cfg.position.meshColor.y,
                             cfg.position.meshColor.z, cfg.position.meshColor.w);

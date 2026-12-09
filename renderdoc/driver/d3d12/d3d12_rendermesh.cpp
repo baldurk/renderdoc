@@ -290,6 +290,18 @@ void D3D12Replay::RenderMesh(uint32_t eventId, const rdcarray<MeshFormat> &secon
 
   Matrix4f guessProjInv;
 
+  Visualisation visualisationMode = cfg.visualisationMode;
+
+  if(cfg.position.topology != Topology::TriangleList &&
+     cfg.position.topology != Topology::TriangleStrip &&
+     cfg.position.topology != Topology::TriangleList_Adj &&
+     cfg.position.topology != Topology::TriangleStrip_Adj)
+  {
+    // can't do lit/explode visualisation with non-triangle meshes as we need the GS to get normals
+    if(visualisationMode == Visualisation::Lit || visualisationMode == Visualisation::Explode)
+      visualisationMode = Visualisation::Solid;
+  }
+
   vertexData.ModelViewProj = projMat.Mul(camMat.Mul(axisMapMat));
   vertexData.SpriteSize = Vec2f();
   vertexData.homogenousInput = cfg.position.unproject;
@@ -297,8 +309,7 @@ void D3D12Replay::RenderMesh(uint32_t eventId, const rdcarray<MeshFormat> &secon
   vertexData.exploderCentre =
       Vec3f((cfg.minBounds.x + cfg.maxBounds.x) * 0.5f, (cfg.minBounds.y + cfg.maxBounds.y) * 0.5f,
             (cfg.minBounds.z + cfg.maxBounds.z) * 0.5f);
-  vertexData.exploderScale =
-      (cfg.visualisationMode == Visualisation::Explode) ? cfg.exploderScale : 0.0f;
+  vertexData.exploderScale = (visualisationMode == Visualisation::Explode) ? cfg.exploderScale : 0.0f;
   vertexData.vertMeshDisplayFormat = MESHDISPLAY_SOLID;
 
   MeshPixelCBuffer pixelData;
@@ -450,10 +461,10 @@ void D3D12Replay::RenderMesh(uint32_t eventId, const rdcarray<MeshFormat> &secon
   }
 
   // can't support secondary shading without a buffer - no pipeline will have been created
-  const Visualisation finalVisualisation = (cfg.visualisationMode == Visualisation::Secondary &&
-                                            cfg.second.vertexResourceId == ResourceId())
-                                               ? Visualisation::NoSolid
-                                               : cfg.visualisationMode;
+  const Visualisation finalVisualisation =
+      (visualisationMode == Visualisation::Secondary && cfg.second.vertexResourceId == ResourceId())
+          ? Visualisation::NoSolid
+          : visualisationMode;
 
   if(finalVisualisation == Visualisation::Secondary)
   {
