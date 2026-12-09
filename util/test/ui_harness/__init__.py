@@ -243,14 +243,15 @@ def run_test(pyrenderdoc: qrd.CaptureContext, widget: qrd.QWidget, data: str):
     watcher.test = rdtest.get_current_test()()
 
     name = watcher.test.demos_test_name
+    max_frames = 50 + watcher.test.demos_frame_cap + watcher.test.demos_frame_count
 
     pyrenderdoc.ShowCaptureDialog()
     dialog = pyrenderdoc.GetCaptureDialog()
     s = dialog.Settings()
     s.executable = rdtest.get_demos_binary()
-    s.commandLine = f"{name} --frames 10"
-    s.numQueuedFrames = 1
-    s.queuedFrameCap = 5
+    s.commandLine = f"{name} --frames {max_frames}"
+    s.numQueuedFrames = watcher.test.demos_frame_count
+    s.queuedFrameCap = watcher.test.demos_frame_cap
     dialog.SetSettings(s)
     dialog.Launch()
 
