@@ -37,8 +37,6 @@ void D3D11Replay::OutputWindow::MakeRTV()
   {
     hr = swap->GetBuffer(0, __uuidof(ID3D11Texture2D), (void **)&texture);
 
-    SetDebugName(texture, "Output window backbuffer 0");
-
     dev->CheckHRESULT(hr);
 
     if(FAILED(hr))
