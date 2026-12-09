@@ -24,6 +24,7 @@
 
 #include "../vk_core.h"
 #include "../vk_replay.h"
+#include "../vk_shader_cache.h"
 #include "core/settings.h"
 #include "driver/ihv/nv/nv_aftermath.h"
 #include "driver/shaders/spirv/spirv_reflect.h"
@@ -769,15 +770,24 @@ bool WrappedVulkan::Serialise_vkCreateGraphicsPipelines(
     VkGraphicsPipelineCreateInfo OrigCreateInfo = CreateInfo;
     CreateInfo = {};
 
-    rdcarray<rdcpair<VkGraphicsPipelineCreateInfo, VkPipeline>> pipelinesToCompile;
+    struct PipelineCompileInfo
+    {
+      VkGraphicsPipelineCreateInfo info;
+      VkPipeline result;
+
+      // subpass 0 pipe that needs to lock and create the pipeline info
+      ResourceId subpass0pipeId;
+    };
+
+    rdcarray<PipelineCompileInfo> pipelinesToCompile;
 
     pipe = GetResourceManager()->CreateDeferredHandle<VkPipeline>();
 
     AddResource(Pipeline, ResourceType::PipelineState, "Graphics Pipeline");
 
-    ResourceId live = GetResourceManager()->WrapResource(Pipeline, Unwrap(device), pipe);
+    GetResourceManager()->WrapResource(Pipeline, Unwrap(device), pipe);
 
-    pipelinesToCompile.push_back({OrigCreateInfo, pipe});
+    pipelinesToCompile.push_back({OrigCreateInfo, pipe, ResourceId()});
 
     VkGraphicsPipelineCreateInfo shadInstantiatedInfo = OrigCreateInfo;
     VkPipelineShaderStageCreateInfo shadInstantiations[NumShaderStages];
@@ -846,9 +856,9 @@ bool WrappedVulkan::Serialise_vkCreateGraphicsPipelines(
 
     shadInstantiatedInfo.pStages = shadInstantiations;
 
-    VulkanCreationInfo::Pipeline &pipeInfo = m_CreationInfo.m_Pipeline[live];
+    VulkanCreationInfo::Pipeline &pipeInfo = m_CreationInfo.m_Pipeline[Pipeline];
 
-    pipeInfo.Init(GetResourceManager(), m_CreationInfo, live, &shadInstantiatedInfo);
+    pipeInfo.Init(GetResourceManager(), m_CreationInfo, Pipeline, &shadInstantiatedInfo);
 
     ResourceId renderPassID = GetResID(origRP);
 
@@ -863,7 +873,24 @@ bool WrappedVulkan::Serialise_vkCreateGraphicsPipelines(
       ResourceId subpass0id =
           GetResourceManager()->WrapResource(ResourceId(), Unwrap(device), pipeInfo.subpass0pipe);
 
-      pipelinesToCompile.push_back({OrigCreateInfo, pipeInfo.subpass0pipe});
+      m_CreationInfo.m_Names[GetResID(pipeInfo.subpass0pipe)] =
+          StringFormat::Fmt("subpass0pipe for %s", ToStr(Pipeline).c_str());
+
+      pipelinesToCompile.push_back({OrigCreateInfo, pipeInfo.subpass0pipe, ResourceId()});
+    }
+    else if(pipeInfo.renderpass != ResourceId())
+    {
+      pipeInfo.subpass0pipe = GetResourceManager()->CreateDeferredHandle<VkPipeline>();
+
+      ResourceId subpass0id =
+          GetResourceManager()->WrapResource(ResourceId(), Unwrap(device), pipeInfo.subpass0pipe);
+
+      m_CreationInfo.m_Names[GetResID(pipeInfo.subpass0pipe)] =
+          StringFormat::Fmt("subpass0pipe for %s", ToStr(Pipeline).c_str());
+
+      // annoying case, graphics pipeline library creation info that needs the renderpass patched.
+      // We can't patch the component libraries so we need to recreate
+      pipelinesToCompile.push_back({{}, pipeInfo.subpass0pipe, Pipeline});
     }
 
     DerivedResource(device, Pipeline);
@@ -900,10 +927,21 @@ bool WrappedVulkan::Serialise_vkCreateGraphicsPipelines(
 
     if(Replay_Debug_SingleThreadedCompilation())
     {
-      for(rdcpair<VkGraphicsPipelineCreateInfo, VkPipeline> &deferredPipe : pipelinesToCompile)
+      for(PipelineCompileInfo &deferredPipe : pipelinesToCompile)
       {
-        RDResult res = DeferredPipelineCompile(device, pipelineCache, deferredPipe.first,
-                                               GetWrapped(deferredPipe.second));
+        // if this is a GPL subpass0 pipe, we can init the info in-place here since it's single-threaded
+        if(deferredPipe.subpass0pipeId != ResourceId())
+        {
+          GetShaderCache()->MakeGraphicsPipelineInfo(deferredPipe.info, deferredPipe.subpass0pipeId);
+
+          OrigCreateInfo.renderPass =
+              m_CreationInfo.m_RenderPass[GetResID(deferredPipe.info.renderPass)]
+                  .loadRPs[deferredPipe.info.subpass];
+          OrigCreateInfo.subpass = 0;
+        }
+
+        RDResult res = DeferredPipelineCompile(device, pipelineCache, deferredPipe.info,
+                                               GetWrapped(deferredPipe.result));
 
         if(res != ResultCode::Succeeded)
         {
@@ -919,16 +957,34 @@ bool WrappedVulkan::Serialise_vkCreateGraphicsPipelines(
     {
       rdcarray<Threading::JobSystem::Job *> compiles;
 
-      for(rdcpair<VkGraphicsPipelineCreateInfo, VkPipeline> &deferredPipe : pipelinesToCompile)
+      for(PipelineCompileInfo &deferredPipe : pipelinesToCompile)
       {
-        WrappedVkPipeline *wrappedPipe = GetWrapped(deferredPipe.second);
+        WrappedVkPipeline *wrappedPipe = GetWrapped(deferredPipe.result);
         wrappedPipe->deferredJob = Threading::JobSystem::AddJob(
-            [wrappedVulkan = this, device, pipelineCache, createInfo = deferredPipe.first,
-             wrappedPipe]() {
+            [wrappedVulkan = this, device, pipelineCache, createInfo = deferredPipe.info,
+             subpass0pipeId = deferredPipe.subpass0pipeId, wrappedPipe]() mutable {
               PerformanceTimer timer;
+
+              // we need to lock around this because MakeGraphicsPipelineInfo uses static members.
+              // this does linearise these creates but we hope they aren't too regular (most GPL
+              // users will probably also use dynamic rendering)
+              if(subpass0pipeId != ResourceId())
+              {
+                wrappedVulkan->GetShaderCache()->TempPipelineInfoLock().Lock();
+                wrappedVulkan->GetShaderCache()->MakeGraphicsPipelineInfo(createInfo, subpass0pipeId);
+
+                createInfo.renderPass =
+                    wrappedVulkan->m_CreationInfo.m_RenderPass[GetResID(createInfo.renderPass)]
+                        .loadRPs[createInfo.subpass];
+                createInfo.subpass = 0;
+              }
+
               wrappedVulkan->CheckDeferredResult(
                   DeferredPipelineCompile(device, pipelineCache, createInfo, wrappedPipe));
               wrappedVulkan->AddDeferredTime(timer.GetMilliseconds());
+
+              if(subpass0pipeId != ResourceId())
+                wrappedVulkan->GetShaderCache()->TempPipelineInfoLock().Unlock();
             },
             parents);
         compiles.push_back(wrappedPipe->deferredJob);
@@ -1059,8 +1115,32 @@ VkResult WrappedVulkan::vkCreateGraphicsPipelines(VkDevice device, VkPipelineCac
       }
       else
       {
-        m_CreationInfo.m_Pipeline[id].Init(GetResourceManager(), m_CreationInfo, id,
-                                           &pCreateInfos[i]);
+        VkGraphicsPipelineCreateInfo &info = (VkGraphicsPipelineCreateInfo &)unwrapped[i];
+        VulkanCreationInfo::Pipeline &pipeInfo = m_CreationInfo.m_Pipeline[id];
+        pipeInfo.Init(GetResourceManager(), m_CreationInfo, id, &pCreateInfos[i]);
+
+        // an empty/NULL ResourceId is also considered ReplayOnly, so this will only apply to
+        // capture-time real renderpasses.
+        if(!ResourceIDGen::IsReplayOnlyID(pipeInfo.renderpass))
+        {
+          info.renderPass =
+              Unwrap(m_CreationInfo.m_RenderPass[pipeInfo.renderpass].loadRPs[info.subpass]);
+          info.subpass = 0;
+
+          // we should not be creating with GPL, if we do we need to flatten the info using
+          // MakeGraphicsPipelineCreateInfo()
+          RDCASSERT(FindNextStruct(&info, VK_STRUCTURE_TYPE_PIPELINE_LIBRARY_CREATE_INFO_KHR) == NULL);
+
+          ret = ObjDisp(device)->CreateGraphicsPipelines(Unwrap(device), Unwrap(pipelineCache), 1,
+                                                         &info, NULL, &pipeInfo.subpass0pipe);
+          CHECK_VKR(this, ret);
+
+          ResourceId subpass0id = GetResourceManager()->WrapResource(ResourceId(), Unwrap(device),
+                                                                     pipeInfo.subpass0pipe);
+
+          m_CreationInfo.m_Names[subpass0id] =
+              StringFormat::Fmt("subpass0pipe for dynamic pipeline %s", ToStr(id).c_str());
+        }
       }
     }
   }

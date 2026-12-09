@@ -200,6 +200,11 @@ VkObjectType objType<VkRenderPass>()
 {
   return VK_OBJECT_TYPE_RENDER_PASS;
 }
+template <>
+VkObjectType objType<VkPipeline>()
+{
+  return VK_OBJECT_TYPE_PIPELINE;
+}
 
 void GPUBuffer::Create(WrappedVulkan *driver, VkDevice dev, VkDeviceSize size, uint32_t ringSize,
                        uint32_t flags)
