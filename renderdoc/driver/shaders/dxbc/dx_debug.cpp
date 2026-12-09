@@ -80,7 +80,7 @@ void GatherInputDataForInitialValues(const DXBC::DXBCContainer *dxbc, InputFetch
 
     fetcher.inputs.push_back(InputElement(-1, 0, 4, ShaderBuiltin::Undefined, true));
 
-    fetcher.laneDataBufferStride += 4;
+    fetcher.laneDataBufferStride += 16;
   }
 
   // name, pair<start semantic index, end semantic index>
