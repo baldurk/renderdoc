@@ -2420,6 +2420,8 @@ struct D3D12PixelHistoryPerFragmentCallback : D3D12PixelHistoryCallback
           barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
           barrier.Transition.Subresource = ~0U;
 
+          m_pDevice->GetDebugManager()->SetDescriptorHeaps(cmd, true, false);
+
           cmd->ResourceBarrier(1, &barrier);
           cmd->ClearUnorderedAccessViewUint(
               m_pDevice->GetDebugManager()->GetGPUHandle(PIXEL_HISTORY_CLEAR_UAV),
@@ -2427,6 +2429,8 @@ struct D3D12PixelHistoryPerFragmentCallback : D3D12PixelHistoryCallback
               m_CallbackInfo.colorImage, premod.col.uintValue.data(), 1, &pixelScissor);
           std::swap(barrier.Transition.StateBefore, barrier.Transition.StateAfter);
           cmd->ResourceBarrier(1, &barrier);
+
+          state.ApplyDescriptorHeaps(cmd);
         }
       }
 
