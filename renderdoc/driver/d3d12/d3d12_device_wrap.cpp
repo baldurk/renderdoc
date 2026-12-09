@@ -1076,8 +1076,15 @@ bool WrappedID3D12Device::Serialise_CreateDescriptorHeap(
     // to set multiple descriptor heaps at once of the same type
     if(PatchedDesc.Type == D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV)
     {
-      if(m_D3D12Opts.ResourceBindingTier == D3D12_RESOURCE_BINDING_TIER_3 ||
-         PatchedDesc.NumDescriptors + 16 <= 1000000)
+      UINT limit = 1000000;
+
+      if(m_D3D12Opts.ResourceBindingTier == D3D12_RESOURCE_BINDING_TIER_3)
+      {
+        // if this query fails, limit will be 0 which is considered "unknown"
+        limit = m_D3D12Opts19.MaxViewDescriptorHeapSize;
+      }
+
+      if(limit == 0 || PatchedDesc.NumDescriptors + 16 <= limit)
       {
         PatchedDesc.NumDescriptors += 16;
         patched = true;
@@ -1086,7 +1093,8 @@ bool WrappedID3D12Device::Serialise_CreateDescriptorHeap(
       {
         RDCERR(
             "RenderDoc needs extra descriptors for patching during analysis,"
-            "but heap is already at binding tier limit");
+            "but heap is already at binding tier limit (%s / %u)",
+            ToStr(m_D3D12Opts.ResourceBindingTier).c_str(), m_D3D12Opts19.MaxViewDescriptorHeapSize);
       }
     }
 

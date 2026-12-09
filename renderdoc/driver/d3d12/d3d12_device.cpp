@@ -732,6 +732,9 @@ WrappedID3D12Device::WrappedID3D12Device(ID3D12Device *realDevice, D3D12InitPara
                                         sizeof(m_D3D12Opts16));
     if(hr != S_OK)
       RDCEraseEl(m_D3D12Opts16);
+    hr = CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS19, &m_D3D12Opts19, sizeof(m_D3D12Opts19));
+    if(hr != S_OK)
+      RDCEraseEl(m_D3D12Opts19);
   }
 
   // refcounters implicitly construct with one reference, but we don't start with any soft
