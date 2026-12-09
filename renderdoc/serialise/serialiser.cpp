@@ -629,6 +629,7 @@ void Serialiser<SerialiserMode::Writing>::WriteStructuredFile(const SDFile &file
     {
       ser = &scratchWriter;
       scratchWriter.m_ChunkMetadata = m_ChunkMetadata;
+      scratchWriter.m_ChunkMetadata.chunkID = 0;
       scratchWriter.m_ChunkFlags = m_ChunkFlags;
     }
 
