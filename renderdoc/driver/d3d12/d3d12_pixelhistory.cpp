@@ -1997,6 +1997,9 @@ private:
       pipeDesc.PS.BytecodeLength = FixedColorPS->GetBufferSize();
     }
 
+    if(!pipeDesc.DepthStencilState.DepthEnable && !pipeDesc.DepthStencilState.StencilEnable)
+      pipeDesc.DSVFormat = DXGI_FORMAT_UNKNOWN;
+
     ID3D12PipelineState *pso = NULL;
     HRESULT hr = m_pDevice->CreatePipeState(pipeDesc, &pso);
     if(FAILED(hr))
@@ -2855,6 +2858,9 @@ private:
 
     ModifyPSOForStencilIncrement(eid, pipeDesc, true);
     pipeDesc.DepthStencilState.StencilEnable = FALSE;
+
+    if(!pipeDesc.DepthStencilState.DepthEnable && !pipeDesc.DepthStencilState.StencilEnable)
+      pipeDesc.DSVFormat = DXGI_FORMAT_UNKNOWN;
 
     ID3D12PipelineState *pso = NULL;
     HRESULT hr = m_pDevice->CreatePipeState(pipeDesc, &pso);

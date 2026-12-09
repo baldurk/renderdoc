@@ -2276,6 +2276,9 @@ ResourceId D3D12Replay::RenderOverlay(ResourceId texid, FloatVector clearCol, De
         }
       }
 
+      if(!psoDesc.DepthStencilState.DepthEnable && !psoDesc.DepthStencilState.StencilEnable)
+        psoDesc.DSVFormat = DXGI_FORMAT_UNKNOWN;
+
       if(dsViewDesc.Flags & D3D12_DSV_FLAG_READ_ONLY_DEPTH)
         psoDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
       if(dsViewDesc.Flags & D3D12_DSV_FLAG_READ_ONLY_STENCIL)
@@ -2360,6 +2363,8 @@ ResourceId D3D12Replay::RenderOverlay(ResourceId texid, FloatVector clearCol, De
 
       psoDesc.PS.pShaderBytecode = red->GetBufferPointer();
       psoDesc.PS.BytecodeLength = red->GetBufferSize();
+
+      psoDesc.DSVFormat = DXGI_FORMAT_UNKNOWN;
 
       ID3D12PipelineState *redPSO = NULL;
       hr = m_pDevice->CreatePipeState(psoDesc, &redPSO);

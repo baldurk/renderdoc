@@ -176,6 +176,7 @@ MeshDisplayPipelines D3D12DebugManager::CacheMeshDisplayPipelines(const MeshForm
   pipeDesc.RasterizerState.FillMode = D3D12_FILL_MODE_WIREFRAME;
   pipeDesc.DepthStencilState.DepthEnable = FALSE;
   pipeDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+  pipeDesc.DSVFormat = DXGI_FORMAT_UNKNOWN;
 
   HRESULT hr = S_OK;
 
@@ -187,6 +188,7 @@ MeshDisplayPipelines D3D12DebugManager::CacheMeshDisplayPipelines(const MeshForm
   pipeDesc.DepthStencilState.DepthEnable = TRUE;
   pipeDesc.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
   pipeDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
+  pipeDesc.DSVFormat = DXGI_FORMAT_D32_FLOAT;
 
   hr = m_pDevice->CreateGraphicsPipelineState(
       &pipeDesc, __uuidof(ID3D12PipelineState),
@@ -197,6 +199,7 @@ MeshDisplayPipelines D3D12DebugManager::CacheMeshDisplayPipelines(const MeshForm
   pipeDesc.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
   pipeDesc.DepthStencilState.DepthEnable = FALSE;
   pipeDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+  pipeDesc.DSVFormat = DXGI_FORMAT_UNKNOWN;
 
   hr = m_pDevice->CreateGraphicsPipelineState(
       &pipeDesc, __uuidof(ID3D12PipelineState),
@@ -207,6 +210,7 @@ MeshDisplayPipelines D3D12DebugManager::CacheMeshDisplayPipelines(const MeshForm
   pipeDesc.RasterizerState.DepthClipEnable = TRUE;
   pipeDesc.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
   pipeDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
+  pipeDesc.DSVFormat = DXGI_FORMAT_D32_FLOAT;
 
   hr = m_pDevice->CreateGraphicsPipelineState(
       &pipeDesc, __uuidof(ID3D12PipelineState),
