@@ -4455,6 +4455,8 @@ void WrappedVulkan::ApplyInitialContents()
     FlushQ();
   }
 
+  m_BegunQueries.clear();
+
   FreeAllMemory(MemoryScope::InitialContentsFirstApplyOnly);
 }
 

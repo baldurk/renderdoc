@@ -1561,6 +1561,8 @@ bool WrappedVulkan::Serialise_vkBeginCommandBuffer(SerialiserType &ser, VkComman
     m_BakedCmdBufferInfo[BakedCommandBuffer].imageStates.clear();
     m_BakedCmdBufferInfo[CommandBuffer].renderPassOpen =
         m_BakedCmdBufferInfo[BakedCommandBuffer].renderPassOpen = false;
+    m_BakedCmdBufferInfo[CommandBuffer].transformFeedbackOpen =
+        m_BakedCmdBufferInfo[BakedCommandBuffer].transformFeedbackOpen = false;
     m_BakedCmdBufferInfo[CommandBuffer].activeSubpass =
         m_BakedCmdBufferInfo[BakedCommandBuffer].activeSubpass = 0;
     m_BakedCmdBufferInfo[CommandBuffer].endBarriers.clear();
@@ -1927,9 +1929,6 @@ bool WrappedVulkan::Serialise_vkEndCommandBuffer(SerialiserType &ser, VkCommandB
 
         if(IsCommandBufferPartialPrimary(BakedCommandBuffer))
         {
-          if(!renderstate.xfbcounters.empty())
-            renderstate.EndTransformFeedback(this, commandBuffer);
-
           if(renderstate.IsConditionalRenderingEnabled())
             renderstate.EndConditionalRendering(commandBuffer);
         }
@@ -4965,10 +4964,23 @@ bool WrappedVulkan::Serialise_vkCmdBeginQuery(SerialiserType &ser, VkCommandBuff
         commandBuffer = RerecordCmdBuf(m_LastCmdBufferID);
       else
         commandBuffer = VK_NULL_HANDLE;
+
+      // don't replay querys as part of an onlydraw replay
+      if(m_FirstEventID == m_LastEventID)
+        commandBuffer = VK_NULL_HANDLE;
     }
 
     if(commandBuffer != VK_NULL_HANDLE)
+    {
+      // we leave queries (that we don't know their state of) with valid results so we don't try to
+      // copy from uninitialised queries from previous frames. This means before begin, we must reset the query
+      ObjDisp(commandBuffer)->CmdResetQueryPool(Unwrap(commandBuffer), Unwrap(queryPool), query, 1);
+
+      m_ResetQueries.push_back({queryPool, query, 1});
+      m_BegunQueries.push_back({queryPool, query, 1});
+
       ObjDisp(commandBuffer)->CmdBeginQuery(Unwrap(commandBuffer), Unwrap(queryPool), query, flags);
+    }
   }
 
   return true;
@@ -5014,9 +5026,20 @@ bool WrappedVulkan::Serialise_vkCmdEndQuery(SerialiserType &ser, VkCommandBuffer
 
     if(IsActiveReplaying(m_State))
     {
-      if(InRerecordRange(m_LastCmdBufferID))
+      // even outside of the re-record range, end queries at the 'correct' time if we did their
+      // begin. This is similar to how we still replay renderpass ends but with queries we don't
+      // want to defer this to end of command buffer time
+      if(InRerecordRange(m_LastCmdBufferID) || m_BegunQueries.contains({queryPool, query, 1}))
+      {
         commandBuffer = RerecordCmdBuf(m_LastCmdBufferID);
+      }
       else
+      {
+        commandBuffer = VK_NULL_HANDLE;
+      }
+
+      // don't replay querys as part of an onlydraw replay
+      if(m_FirstEventID == m_LastEventID)
         commandBuffer = VK_NULL_HANDLE;
     }
 
@@ -6750,6 +6773,8 @@ bool WrappedVulkan::Serialise_vkCmdBeginTransformFeedbackEXT(
         }
       }
 
+      m_BakedCmdBufferInfo[m_LastCmdBufferID].transformFeedbackOpen = true;
+
       ObjDisp(commandBuffer)
           ->CmdBeginTransformFeedbackEXT(Unwrap(commandBuffer), firstBuffer, bufferCount,
                                          UnwrapArray(pCounterBuffers, bufferCount),
@@ -6826,6 +6851,20 @@ bool WrappedVulkan::Serialise_vkCmdEndTransformFeedbackEXT(
         renderstate.xfbcounters.clear();
       }
 
+      // we don't resume XFB for an only draw so don't try to end it
+      if(m_FirstEventID == m_LastEventID)
+        return true;
+
+      ObjDisp(commandBuffer)
+          ->CmdEndTransformFeedbackEXT(Unwrap(commandBuffer), firstBuffer, bufferCount,
+                                       UnwrapArray(pCounterBuffers, bufferCount),
+                                       pCounterBufferOffsets);
+    }
+    else if(m_BakedCmdBufferInfo[m_LastCmdBufferID].transformFeedbackOpen)
+    {
+      m_BakedCmdBufferInfo[m_LastCmdBufferID].transformFeedbackOpen = false;
+
+      commandBuffer = RerecordCmdBuf(m_LastCmdBufferID);
       ObjDisp(commandBuffer)
           ->CmdEndTransformFeedbackEXT(Unwrap(commandBuffer), firstBuffer, bufferCount,
                                        UnwrapArray(pCounterBuffers, bufferCount),
@@ -6897,11 +6936,24 @@ bool WrappedVulkan::Serialise_vkCmdBeginQueryIndexedEXT(SerialiserType &ser,
         commandBuffer = RerecordCmdBuf(m_LastCmdBufferID);
       else
         commandBuffer = VK_NULL_HANDLE;
+
+      // don't replay querys as part of an onlydraw replay
+      if(m_FirstEventID == m_LastEventID)
+        commandBuffer = VK_NULL_HANDLE;
     }
 
     if(commandBuffer != VK_NULL_HANDLE)
+    {
+      // we leave queries (that we don't know their state of) with valid results so we don't try to
+      // copy from uninitialised queries from previous frames. This means before begin, we must reset the query
+      ObjDisp(commandBuffer)->CmdResetQueryPool(Unwrap(commandBuffer), Unwrap(queryPool), query, 1);
+
+      m_ResetQueries.push_back({queryPool, query, 1});
+      m_BegunQueries.push_back({queryPool, query, 1});
+
       ObjDisp(commandBuffer)
           ->CmdBeginQueryIndexedEXT(Unwrap(commandBuffer), Unwrap(queryPool), query, flags, index);
+    }
   }
 
   return true;
@@ -6952,9 +7004,20 @@ bool WrappedVulkan::Serialise_vkCmdEndQueryIndexedEXT(SerialiserType &ser,
 
     if(IsActiveReplaying(m_State))
     {
-      if(InRerecordRange(m_LastCmdBufferID))
+      // even outside of the re-record range, end queries at the 'correct' time if we did their
+      // begin. This is similar to how we still replay renderpass ends but with queries we don't
+      // want to defer this to end of command buffer time
+      if(InRerecordRange(m_LastCmdBufferID) || m_BegunQueries.contains({queryPool, query, 1}))
+      {
         commandBuffer = RerecordCmdBuf(m_LastCmdBufferID);
+      }
       else
+      {
+        commandBuffer = VK_NULL_HANDLE;
+      }
+
+      // don't replay querys as part of an onlydraw replay
+      if(m_FirstEventID == m_LastEventID)
         commandBuffer = VK_NULL_HANDLE;
     }
 
@@ -10202,6 +10265,8 @@ bool WrappedVulkan::Serialise_vkCmdBeginTransformFeedback2EXT(
                            renderstate.xfbcounters[i].offs);
       }
 
+      m_BakedCmdBufferInfo[m_LastCmdBufferID].transformFeedbackOpen = true;
+
       ObjDisp(commandBuffer)
           ->CmdBeginTransformFeedback2EXT(Unwrap(commandBuffer), firstCounterRange,
                                           counterRangeCount, pCounterInfos);
@@ -10340,6 +10405,19 @@ bool WrappedVulkan::Serialise_vkCmdEndTransformFeedback2EXT(
         renderstate.xfbcounters.clear();
       }
 
+      // we don't resume XFB for an only draw so don't try to end it
+      if(m_FirstEventID == m_LastEventID)
+        return true;
+
+      ObjDisp(commandBuffer)
+          ->CmdEndTransformFeedback2EXT(Unwrap(commandBuffer), firstCounterRange, counterRangeCount,
+                                        pCounterInfos);
+    }
+    else if(m_BakedCmdBufferInfo[m_LastCmdBufferID].transformFeedbackOpen)
+    {
+      m_BakedCmdBufferInfo[m_LastCmdBufferID].transformFeedbackOpen = false;
+
+      commandBuffer = RerecordCmdBuf(m_LastCmdBufferID);
       ObjDisp(commandBuffer)
           ->CmdEndTransformFeedback2EXT(Unwrap(commandBuffer), firstCounterRange, counterRangeCount,
                                         pCounterInfos);

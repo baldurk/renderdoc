@@ -738,8 +738,13 @@ private:
     VkQueryPool pool;
     uint32_t firstQuery;
     uint32_t queryCount;
+
+    bool operator==(const ResetQuery &o) const
+    {
+      return pool == o.pool && firstQuery == o.firstQuery && queryCount == o.queryCount;
+    }
   };
-  rdcarray<ResetQuery> m_ResetQueries;
+  rdcarray<ResetQuery> m_ResetQueries, m_BegunQueries;
 
   const VkFormatProperties &GetFormatProperties(VkFormat f);
 
@@ -809,6 +814,8 @@ private:
     // whether the renderdoc commandbuffer execution has a renderpass currently open and replaying
     // and expects nextSubpass/endRPass/endRendering commands to be executed even if partial
     bool renderPassOpen = false;
+    // same thing, for tracking XFB
+    bool transformFeedbackOpen = false;
 
     // barriers executed by nextSubpass/endRP executions after the last active subpass, to revert
     // after executing said commands and keep the target-EID layout
