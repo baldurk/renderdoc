@@ -412,6 +412,8 @@ void D3D12DebugManager::PixelHistoryCopyPixel(ID3D12GraphicsCommandListX *cmd,
   UINT srvIndex = 0;
   UINT uavIndex = 0;
 
+  DXGI_FORMAT uavFormat;
+
   // SRV indices by type:
   //  0 - depth
   //  1 - stencil
@@ -456,15 +458,30 @@ void D3D12DebugManager::PixelHistoryCopyPixel(ID3D12GraphicsCommandListX *cmd,
 
   // Determine which UAV we will write to in the shader
   if(p.depthcopy && p.planeSlice == 0)
+  {
     uavIndex = 0;
+    uavFormat = DXGI_FORMAT_R32_FLOAT;
+  }
   else if(p.depthcopy && p.planeSlice == 1)
+  {
     uavIndex = 1;
+    uavFormat = DXGI_FORMAT_R32_UINT;
+  }
   else if(floatTex)
+  {
     uavIndex = 2;
+    uavFormat = DXGI_FORMAT_R32_FLOAT;
+  }
   else if(uintTex)
+  {
     uavIndex = 3;
+    uavFormat = DXGI_FORMAT_R32_UINT;
+  }
   else
+  {
     uavIndex = 4;
+    uavFormat = DXGI_FORMAT_R32_SINT;
+  }
 
   struct CopyPixelShaderInput
   {
@@ -541,10 +558,10 @@ void D3D12DebugManager::PixelHistoryCopyPixel(ID3D12GraphicsCommandListX *cmd,
 
   D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc = {};
   uavDesc.ViewDimension = D3D12_UAV_DIMENSION_BUFFER;
-  uavDesc.Format = DXGI_FORMAT_UNKNOWN;
+  uavDesc.Format = uavFormat;
   uavDesc.Buffer.NumElements = (UINT)(dstBuffer->GetDesc().Width / sizeof(float));
   uavDesc.Buffer.FirstElement = 0;
-  uavDesc.Buffer.StructureByteStride = sizeof(float);
+  uavDesc.Buffer.StructureByteStride = 0;
   m_pDevice->CreateUnorderedAccessView(dstBuffer, NULL, &uavDesc, uav);
 
   state.ApplyState(m_pDevice, cmd);
