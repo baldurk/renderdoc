@@ -2107,6 +2107,13 @@ void WrappedVulkan::Apply_InitialState(WrappedVkRes *res, VkInitialContents &ini
         ObjDisp(cmd)->CmdCopyBuffer(Unwrap(cmd), Unwrap(srcBuf), Unwrap(initial.buf), 1, &bufCopy);
       }
 
+      ImageBarrierSequence setupBarriers;
+      state->Transition(m_QueueFamilyIdx, VK_IMAGE_LAYOUT_GENERAL, VK_ACCESS_TRANSFER_WRITE_BIT,
+                        VK_ACCESS_ALL_WRITE_BITS | VK_ACCESS_ALL_READ_BITS, setupBarriers,
+                        GetImageTransitionInfo());
+      InlineSetupImageBarriers(cmd, setupBarriers);
+      m_setupImageBarriers.Merge(setupBarriers);
+
       VkMarkerRegion::End(cmd);
 
       if(Vulkan_Debug_SingleSubmitFlushing())

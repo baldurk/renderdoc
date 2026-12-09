@@ -1322,6 +1322,11 @@ void ImageState::Transition(const ImageState &dstState, VkAccessFlags srcAccessM
         RDCASSERT(dstQueueFamilyIndex != VK_QUEUE_FAMILY_IGNORED);
       }
 
+      // the first transition from PREINIT is handled by initial contents application specially, any
+      // other time we might _think_ we're in PREINIT but we're actually in general
+      if(IsActiveReplaying(info.capState) && oldLayout == VK_IMAGE_LAYOUT_PREINITIALIZED)
+        oldLayout = VK_IMAGE_LAYOUT_GENERAL;
+
       if(IsReplayMode(info.capState))
       {
         // Get rid of PRESENT layouts
