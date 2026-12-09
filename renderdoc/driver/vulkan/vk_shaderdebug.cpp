@@ -3025,6 +3025,8 @@ private:
           continue;
         else if(i == (size_t)ShaderDebugBind::TexCube && !m_pDriver->GetReplay()->DepthCubeSupported())
           continue;
+        else if(i == (size_t)ShaderDebugBind::Buffer)
+          continue;
       }
 
       if(i == (size_t)ShaderDebugBind::Constants)
@@ -3047,7 +3049,8 @@ private:
     editor.SetName(bindVars[(size_t)ShaderDebugBind::Tex2DMS], "Tex2DMS");
     if(bindVars[(size_t)ShaderDebugBind::TexCube] != rdcspv::Id())
       editor.SetName(bindVars[(size_t)ShaderDebugBind::TexCube], "TexCube");
-    editor.SetName(bindVars[(size_t)ShaderDebugBind::Buffer], "Buffer");
+    if(bindVars[(size_t)ShaderDebugBind::Buffer] != rdcspv::Id())
+      editor.SetName(bindVars[(size_t)ShaderDebugBind::Buffer], "Buffer");
     editor.SetName(bindVars[(size_t)ShaderDebugBind::Sampler], "Sampler");
     editor.SetName(bindVars[(size_t)ShaderDebugBind::Constants], "CBuffer");
 
