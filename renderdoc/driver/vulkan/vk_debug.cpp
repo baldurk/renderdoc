@@ -2187,7 +2187,8 @@ void VulkanDebugManager::FillWithDiscardPattern(VkCommandBuffer cmd, DiscardType
   const VkImageAspectFlags imAspects = FormatImageAspects(imInfo.format);
 
   VkImageSubresourceRange barrierDiscardRange = discardRange;
-  barrierDiscardRange.aspectMask = imAspects;
+  if(!m_pDriver->SeparateDepthStencil())
+    barrierDiscardRange.aspectMask = imAspects;
 
   if(imInfo.samples > 1)
   {
