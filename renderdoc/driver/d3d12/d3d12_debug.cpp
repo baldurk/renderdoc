@@ -2635,6 +2635,13 @@ void D3D12Replay::TextureRendering::Init(WrappedID3D12Device *device, D3D12Debug
         hr = device->CreateGraphicsPipelineState(&pipeDesc, __uuidof(ID3D12PipelineState),
                                                  (void **)&m_TexRemapPipe[f][i]);
 
+        if(i == 0 && f == 0)
+        {
+          pipeDesc.RTVFormats[0] = GetSRGBFormat(pipeDesc.RTVFormats[0]);
+          hr = device->CreateGraphicsPipelineState(&pipeDesc, __uuidof(ID3D12PipelineState),
+                                                   (void **)&m_TexRemapPipeSRGB);
+        }
+
         if(FAILED(hr))
         {
           RDCERR("Couldn't create m_TexRemapPipe for %s! HRESULT: %s",
@@ -2666,6 +2673,7 @@ void D3D12Replay::TextureRendering::Release()
       SAFE_RELEASE(m_TexRemapPipe[f][i]);
     }
   }
+  SAFE_RELEASE(m_TexRemapPipeSRGB);
 }
 
 void D3D12Replay::OverlayRendering::Init(WrappedID3D12Device *device, D3D12DebugManager *debug)

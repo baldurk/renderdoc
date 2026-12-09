@@ -494,6 +494,7 @@ private:
     ID3D12PipelineState *BlendPipe = NULL;
     // for each of 8-bit, 16-bit, 32-bit and float, uint, sint
     ID3D12PipelineState *m_TexRemapPipe[3][3] = {};
+    ID3D12PipelineState *m_TexRemapPipeSRGB = NULL;
   } m_TexRender;
 
   struct OverlayRendering

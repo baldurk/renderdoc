@@ -732,7 +732,10 @@ bool D3D12Replay::RenderTextureInternal(D3D12_CPU_DESCRIPTOR_HANDLE rtv, Texture
       else
         f = 0;
 
-      list->SetPipelineState(m_TexRender.m_TexRemapPipe[f][i]);
+      if(f == 0 && i == 0 && !(flags & eTexDisplay_LinearRender))
+        list->SetPipelineState(m_TexRender.m_TexRemapPipeSRGB);
+      else
+        list->SetPipelineState(m_TexRender.m_TexRemapPipe[f][i]);
     }
     else if(cfg.rawOutput || !blendAlpha || cfg.customShaderId != ResourceId())
     {
