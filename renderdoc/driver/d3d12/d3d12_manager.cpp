@@ -144,37 +144,65 @@ void D3D12Descriptor::Init(ID3D12Resource *pResource, const D3D12_DEPTH_STENCIL_
 }
 
 // these are used to create NULL descriptors where necessary
-static D3D12_SHADER_RESOURCE_VIEW_DESC *defaultSRV()
+static D3D12_SHADER_RESOURCE_VIEW_DESC *defaultSRV(D3D12_SHADER_RESOURCE_VIEW_DESC *desc)
 {
   static D3D12_SHADER_RESOURCE_VIEW_DESC ret = {};
-  ret.Format = DXGI_FORMAT_R8_UNORM;
-  ret.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
-  ret.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-  ret.Texture2D.MipLevels = 1;
+  RDCEraseEl(ret);
+  if(desc)
+    ret = *desc;
+  if(ret.ViewDimension == D3D12_SRV_DIMENSION_UNKNOWN)
+  {
+    ret.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
+    ret.Format = DXGI_FORMAT_R8_UNORM;
+    ret.Texture2D = {};
+    ret.Texture2D.MipLevels = 1;
+    ret.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+  }
   return &ret;
 }
 
-static D3D12_RENDER_TARGET_VIEW_DESC *defaultRTV()
+static D3D12_RENDER_TARGET_VIEW_DESC *defaultRTV(D3D12_RENDER_TARGET_VIEW_DESC *desc)
 {
   static D3D12_RENDER_TARGET_VIEW_DESC ret = {};
-  ret.Format = DXGI_FORMAT_R8_UNORM;
-  ret.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D;
+  RDCEraseEl(ret);
+  if(desc)
+    ret = *desc;
+  if(ret.ViewDimension == D3D12_RTV_DIMENSION_UNKNOWN)
+  {
+    ret.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D;
+    ret.Format = DXGI_FORMAT_R8_UNORM;
+    ret.Texture2D = {};
+  }
   return &ret;
 }
 
-static D3D12_DEPTH_STENCIL_VIEW_DESC *defaultDSV()
+static D3D12_DEPTH_STENCIL_VIEW_DESC *defaultDSV(D3D12_DEPTH_STENCIL_VIEW_DESC *desc)
 {
   static D3D12_DEPTH_STENCIL_VIEW_DESC ret = {};
-  ret.Format = DXGI_FORMAT_D16_UNORM;
-  ret.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;
+  RDCEraseEl(ret);
+  if(desc)
+    ret = *desc;
+  if(ret.ViewDimension == D3D12_DSV_DIMENSION_UNKNOWN)
+  {
+    ret.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;
+    ret.Format = DXGI_FORMAT_D16_UNORM;
+    ret.Texture2D = {};
+  }
   return &ret;
 }
 
-static D3D12_UNORDERED_ACCESS_VIEW_DESC *defaultUAV()
+static D3D12_UNORDERED_ACCESS_VIEW_DESC *defaultUAV(D3D12_UNORDERED_ACCESS_VIEW_DESC *desc)
 {
   static D3D12_UNORDERED_ACCESS_VIEW_DESC ret = {};
-  ret.Format = DXGI_FORMAT_R8_UNORM;
-  ret.ViewDimension = D3D12_UAV_DIMENSION_TEXTURE2D;
+  RDCEraseEl(ret);
+  if(desc)
+    ret = *desc;
+  if(ret.ViewDimension == D3D12_UAV_DIMENSION_UNKNOWN)
+  {
+    ret.ViewDimension = D3D12_UAV_DIMENSION_TEXTURE2D;
+    ret.Format = DXGI_FORMAT_R8_UNORM;
+    ret.Texture2D = {};
+  }
   return &ret;
 }
 
@@ -218,7 +246,7 @@ void D3D12Descriptor::Create(D3D12_DESCRIPTOR_HEAP_TYPE heapType, WrappedID3D12D
       if(data.nonsamp.cbv.BufferLocation != 0)
         dev->CreateConstantBufferView(&data.nonsamp.cbv, handle);
       else
-        dev->CreateShaderResourceView(NULL, defaultSRV(), handle);
+        dev->CreateConstantBufferView(NULL, handle);
       break;
     }
     case D3D12DescriptorType::SRV:
@@ -228,7 +256,7 @@ void D3D12Descriptor::Create(D3D12_DESCRIPTOR_HEAP_TYPE heapType, WrappedID3D12D
       D3D12_SHADER_RESOURCE_VIEW_DESC *desc = &srvdesc;
       if(desc->ViewDimension == D3D12_SRV_DIMENSION_UNKNOWN)
       {
-        desc = res ? NULL : defaultSRV();
+        desc = res ? NULL : defaultSRV(desc);
 
         const std::map<ResourceId, DXGI_FORMAT> &bbs = dev->GetBackbufferFormats();
 
@@ -250,7 +278,7 @@ void D3D12Descriptor::Create(D3D12_DESCRIPTOR_HEAP_TYPE heapType, WrappedID3D12D
       {
         // if we don't have a resource (which is possible if the descriptor is unused or invalidated
         // by referring to a resource that was deleted), use a default descriptor
-        desc = defaultSRV();
+        desc = defaultSRV(desc);
       }
       else if(desc->Format == DXGI_FORMAT_UNKNOWN)
       {
@@ -320,7 +348,7 @@ void D3D12Descriptor::Create(D3D12_DESCRIPTOR_HEAP_TYPE heapType, WrappedID3D12D
       D3D12_RENDER_TARGET_VIEW_DESC *desc = &data.nonsamp.rtv;
       if(desc->ViewDimension == D3D12_RTV_DIMENSION_UNKNOWN)
       {
-        desc = res ? NULL : defaultRTV();
+        desc = res ? NULL : defaultRTV(desc);
 
         const std::map<ResourceId, DXGI_FORMAT> &bbs = dev->GetBackbufferFormats();
 
@@ -340,7 +368,7 @@ void D3D12Descriptor::Create(D3D12_DESCRIPTOR_HEAP_TYPE heapType, WrappedID3D12D
       {
         // if we don't have a resource (which is possible if the descriptor is unused or invalidated
         // by referring to a resource that was deleted), use a default descriptor
-        desc = defaultRTV();
+        desc = defaultRTV(desc);
       }
       else if(desc->Format == DXGI_FORMAT_UNKNOWN)
       {
@@ -410,13 +438,13 @@ void D3D12Descriptor::Create(D3D12_DESCRIPTOR_HEAP_TYPE heapType, WrappedID3D12D
       D3D12_DEPTH_STENCIL_VIEW_DESC *desc = &data.nonsamp.dsv;
       if(desc->ViewDimension == D3D12_DSV_DIMENSION_UNKNOWN)
       {
-        desc = res ? NULL : defaultDSV();
+        desc = res ? NULL : defaultDSV(desc);
       }
       else if(!res)
       {
         // if we don't have a resource (which is possible if the descriptor is unused or invalidated
         // by referring to a resource that was deleted), use a default descriptor
-        desc = defaultDSV();
+        desc = defaultDSV(desc);
       }
 
       dev->CreateDepthStencilView(res, desc, handle);
@@ -429,7 +457,7 @@ void D3D12Descriptor::Create(D3D12_DESCRIPTOR_HEAP_TYPE heapType, WrappedID3D12D
       D3D12_UNORDERED_ACCESS_VIEW_DESC *desc = &uavdesc;
       if(uavdesc.ViewDimension == D3D12_UAV_DIMENSION_UNKNOWN)
       {
-        desc = res ? NULL : defaultUAV();
+        desc = res ? NULL : defaultUAV(desc);
 
         const std::map<ResourceId, DXGI_FORMAT> &bbs = dev->GetBackbufferFormats();
 
@@ -449,7 +477,7 @@ void D3D12Descriptor::Create(D3D12_DESCRIPTOR_HEAP_TYPE heapType, WrappedID3D12D
       {
         // if we don't have a resource (which is possible if the descriptor is unused), use a
         // default descriptor
-        desc = defaultUAV();
+        desc = defaultUAV(desc);
       }
       else if(desc->Format == DXGI_FORMAT_UNKNOWN)
       {
@@ -529,11 +557,11 @@ void D3D12Descriptor::Create(D3D12_DESCRIPTOR_HEAP_TYPE heapType, WrappedID3D12D
       // less undefined for the application to use
 
       if(heapType == D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV)
-        dev->CreateShaderResourceView(NULL, defaultSRV(), handle);
+        dev->CreateShaderResourceView(NULL, defaultSRV(NULL), handle);
       else if(heapType == D3D12_DESCRIPTOR_HEAP_TYPE_DSV)
-        dev->CreateDepthStencilView(NULL, defaultDSV(), handle);
+        dev->CreateDepthStencilView(NULL, defaultDSV(NULL), handle);
       else if(heapType == D3D12_DESCRIPTOR_HEAP_TYPE_RTV)
-        dev->CreateRenderTargetView(NULL, defaultRTV(), handle);
+        dev->CreateRenderTargetView(NULL, defaultRTV(NULL), handle);
 
       break;
     }
