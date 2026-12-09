@@ -3922,7 +3922,7 @@ static void CreateInputFetcher(rdcarray<uint32_t> &spv, const rdcarray<SpecConst
   alignedAccess.setAligned(sizeof(uint32_t));
 
   rdcspv::MemoryAccessAndParamDatas aligned8Access;
-  alignedAccess.setAligned(sizeof(uint64_t));
+  aligned8Access.setAligned(sizeof(uint64_t));
 
   rdcspv::Id uint32Type = editor.DeclareType(rdcspv::scalar<uint32_t>());
   rdcspv::Id sint32Type = editor.DeclareType(rdcspv::scalar<int32_t>());
