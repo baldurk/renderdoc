@@ -304,7 +304,7 @@ void D3D12Descriptor::Create(D3D12_DESCRIPTOR_HEAP_TYPE heapType, WrappedID3D12D
       {
         D3D12_FEATURE_DATA_FORMAT_INFO formatInfo = {};
         formatInfo.Format = desc->Format;
-        dev->CheckFeatureSupport(D3D12_FEATURE_FORMAT_INFO, &formatInfo, sizeof(formatInfo));
+        dev->CheckFeatureSupportAuto(D3D12_FEATURE_FORMAT_INFO, &formatInfo, sizeof(formatInfo));
 
         // if this format is multi-plane
         if(formatInfo.PlaneCount > 1)
@@ -394,7 +394,7 @@ void D3D12Descriptor::Create(D3D12_DESCRIPTOR_HEAP_TYPE heapType, WrappedID3D12D
       {
         D3D12_FEATURE_DATA_FORMAT_INFO formatInfo = {};
         formatInfo.Format = desc->Format;
-        dev->CheckFeatureSupport(D3D12_FEATURE_FORMAT_INFO, &formatInfo, sizeof(formatInfo));
+        dev->CheckFeatureSupportAuto(D3D12_FEATURE_FORMAT_INFO, &formatInfo, sizeof(formatInfo));
 
         // if this format is multi-plane
         if(formatInfo.PlaneCount > 1)
@@ -511,7 +511,7 @@ void D3D12Descriptor::Create(D3D12_DESCRIPTOR_HEAP_TYPE heapType, WrappedID3D12D
       {
         D3D12_FEATURE_DATA_FORMAT_INFO formatInfo = {};
         formatInfo.Format = desc->Format;
-        dev->CheckFeatureSupport(D3D12_FEATURE_FORMAT_INFO, &formatInfo, sizeof(formatInfo));
+        dev->CheckFeatureSupportAuto(D3D12_FEATURE_FORMAT_INFO, &formatInfo, sizeof(formatInfo));
 
         // if this format is multi-plane
         if(formatInfo.PlaneCount > 1)

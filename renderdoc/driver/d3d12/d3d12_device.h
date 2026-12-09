@@ -2166,6 +2166,10 @@ public:
                                                          UINT FeatureSupportDataSize,
                                                          UINT SDKVersion);
 
+  virtual HRESULT STDMETHODCALLTYPE CheckFeatureSupportAuto(D3D12_FEATURE Feature,
+                                                            void *pFeatureSupportData,
+                                                            UINT FeatureSupportDataSize);
+
   //////////////////////////////
   // implement ID3D12Device17
 

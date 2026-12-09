@@ -436,7 +436,7 @@ void D3D12DebugManager::CopyArrayToTex2DMS(ID3D12Resource *destMS, ID3D12Resourc
     {
       D3D12_FEATURE_DATA_FORMAT_INFO formatInfo = {};
       formatInfo.Format = srvDesc.Format;
-      m_pDevice->CheckFeatureSupport(D3D12_FEATURE_FORMAT_INFO, &formatInfo, sizeof(formatInfo));
+      m_pDevice->CheckFeatureSupportAuto(D3D12_FEATURE_FORMAT_INFO, &formatInfo, sizeof(formatInfo));
 
       UINT planes = RDCMAX((UINT8)1, formatInfo.PlaneCount);
 

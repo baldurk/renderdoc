@@ -256,9 +256,11 @@ D3D12_DEPTH_STENCIL_DESC2 Upconvert(const D3D12_DEPTH_STENCIL_DESC1 &desc);
 D3D12_RASTERIZER_DESC2 Upconvert(const D3D12_RASTERIZER_DESC &desc);
 D3D12_SAMPLER_DESC2 ConvertStaticSampler(const D3D12_STATIC_SAMPLER_DESC1 &samp);
 
+class WrappedID3D12Device;
+
 ShaderStageMask ConvertVisibility(D3D12_SHADER_VISIBILITY ShaderVisibility);
-UINT GetNumSubresources(ID3D12Device *dev, const D3D12_RESOURCE_DESC *desc);
-inline UINT GetNumSubresources(ID3D12Device *dev, const D3D12_RESOURCE_DESC1 *desc)
+UINT GetNumSubresources(WrappedID3D12Device *dev, const D3D12_RESOURCE_DESC *desc);
+inline UINT GetNumSubresources(WrappedID3D12Device *dev, const D3D12_RESOURCE_DESC1 *desc)
 {
   // D3D12_RESOURCE_DESC is the same as the start of D3D12_RESOURCE_DESC1
   D3D12_RESOURCE_DESC desc0;

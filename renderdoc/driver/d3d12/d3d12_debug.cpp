@@ -930,8 +930,8 @@ bool D3D12DebugManager::CreateShaderDebugResources()
 
       D3D_SHADER_MODEL smModel = (D3D_SHADER_MODEL)(smMajor << 4 | smMinor);
       D3D12_FEATURE_DATA_SHADER_MODEL smMaxSupport = {smModel};
-      if(m_pDevice->CheckFeatureSupport(D3D12_FEATURE_SHADER_MODEL, &smMaxSupport,
-                                        sizeof(smMaxSupport)) == S_OK)
+      if(m_pDevice->CheckFeatureSupportAuto(D3D12_FEATURE_SHADER_MODEL, &smMaxSupport,
+                                            sizeof(smMaxSupport)) == S_OK)
       {
         smMajor = smMaxSupport.HighestShaderModel >> 4;
         smMinor = smMaxSupport.HighestShaderModel & 0xF;
@@ -2492,7 +2492,8 @@ void D3D12Replay::GeneralMisc::Init(WrappedID3D12Device *device, D3D12DebugManag
       D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS check = {};
       check.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
       check.SampleCount = pipeDesc.SampleDesc.Count;
-      device->CheckFeatureSupport(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &check, sizeof(check));
+      device->CheckFeatureSupportAuto(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &check,
+                                      sizeof(check));
 
       if(check.NumQualityLevels == 0)
         continue;
@@ -2826,7 +2827,8 @@ void D3D12Replay::OverlayRendering::Init(WrappedID3D12Device *device, D3D12Debug
       D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS check = {};
       check.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
       check.SampleCount = pipeDesc.SampleDesc.Count;
-      device->CheckFeatureSupport(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &check, sizeof(check));
+      device->CheckFeatureSupportAuto(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &check,
+                                      sizeof(check));
 
       if(check.NumQualityLevels == 0)
         continue;
@@ -2904,14 +2906,16 @@ void D3D12Replay::OverlayRendering::Init(WrappedID3D12Device *device, D3D12Debug
         D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS check = {};
         check.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
         check.SampleCount = pipeDesc.SampleDesc.Count;
-        device->CheckFeatureSupport(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &check, sizeof(check));
+        device->CheckFeatureSupportAuto(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &check,
+                                        sizeof(check));
 
         if(check.NumQualityLevels == 0)
           continue;
 
         check.Format = fmt;
         check.SampleCount = pipeDesc.SampleDesc.Count;
-        device->CheckFeatureSupport(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &check, sizeof(check));
+        device->CheckFeatureSupportAuto(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &check,
+                                        sizeof(check));
 
         if(check.NumQualityLevels == 0)
           continue;
@@ -2985,7 +2989,8 @@ void D3D12Replay::OverlayRendering::Init(WrappedID3D12Device *device, D3D12Debug
         D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS check = {};
         check.Format = fmt;
         check.SampleCount = pipeDesc.SampleDesc.Count;
-        device->CheckFeatureSupport(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &check, sizeof(check));
+        device->CheckFeatureSupportAuto(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &check,
+                                        sizeof(check));
 
         if(check.NumQualityLevels == 0)
           continue;

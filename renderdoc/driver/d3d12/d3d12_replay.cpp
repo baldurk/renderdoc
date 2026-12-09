@@ -4216,7 +4216,7 @@ void D3D12Replay::GetTextureData(ResourceId tex, const Subresource &sub,
 
   D3D12_FEATURE_DATA_FORMAT_INFO formatInfo = {};
   formatInfo.Format = copyDesc.Format;
-  m_pDevice->CheckFeatureSupport(D3D12_FEATURE_FORMAT_INFO, &formatInfo, sizeof(formatInfo));
+  m_pDevice->CheckFeatureSupportAuto(D3D12_FEATURE_FORMAT_INFO, &formatInfo, sizeof(formatInfo));
 
   UINT planes = RDCMAX((UINT8)1, formatInfo.PlaneCount);
 

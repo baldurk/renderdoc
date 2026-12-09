@@ -268,7 +268,7 @@ bool WrappedID3D12Device::Serialise_CreateResource(
     m_ModResources.insert(GetResID(ret));
 
   SubresourceStateVector &states = m_ResourceStates[GetResID(ret)];
-  states.fill(GetNumSubresources(m_pDevice, &desc), InitialLayout);
+  states.fill(GetNumSubresources(this, &desc), InitialLayout);
 
   ResourceType type = ResourceType::Texture;
   const char *prefix = "Texture";
@@ -447,7 +447,7 @@ HRESULT WrappedID3D12Device::CreateResource(
   if(ppvResource == NULL)
     return ret;
 
-  UINT NumSubresources = GetNumSubresources(m_pDevice, &desc);
+  UINT NumSubresources = GetNumSubresources(this, &desc);
 
   WrappedID3D12Resource *wrapped =
       new WrappedID3D12Resource(ResourceId(), realRes, pHeap, HeapOffset, this);

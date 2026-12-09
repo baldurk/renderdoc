@@ -2527,6 +2527,15 @@ HRESULT WrappedID3D12Device::SetStablePowerState(BOOL Enable)
   return m_pDevice->SetStablePowerState(Enable);
 }
 
+HRESULT WrappedID3D12Device::CheckFeatureSupportAuto(D3D12_FEATURE Feature, void *pFeatureSupportData,
+                                                     UINT FeatureSupportDataSize)
+{
+  // this is for internal use to just use the best possible. Either during capture or replay this will
+  // call CheckFeatureSupport1() if available with the in-use D3D12 version, or fall back to CheckFeatureSupport()
+  return CheckFeatureSupport1(Feature, pFeatureSupportData, FeatureSupportDataSize,
+                              m_InitParams.SDKVersion);
+}
+
 HRESULT WrappedID3D12Device::CheckFeatureSupport(D3D12_FEATURE Feature, void *pFeatureSupportData,
                                                  UINT FeatureSupportDataSize)
 {

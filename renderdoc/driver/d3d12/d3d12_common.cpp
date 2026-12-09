@@ -1025,11 +1025,11 @@ UINT GetResourceNumMipLevels(const D3D12_RESOURCE_DESC *desc)
   return 1;
 }
 
-UINT GetNumSubresources(ID3D12Device *dev, const D3D12_RESOURCE_DESC *desc)
+UINT GetNumSubresources(WrappedID3D12Device *dev, const D3D12_RESOURCE_DESC *desc)
 {
   D3D12_FEATURE_DATA_FORMAT_INFO formatInfo = {};
   formatInfo.Format = desc->Format;
-  dev->CheckFeatureSupport(D3D12_FEATURE_FORMAT_INFO, &formatInfo, sizeof(formatInfo));
+  dev->CheckFeatureSupportAuto(D3D12_FEATURE_FORMAT_INFO, &formatInfo, sizeof(formatInfo));
 
   UINT planes = RDCMAX((UINT8)1, formatInfo.PlaneCount);
 

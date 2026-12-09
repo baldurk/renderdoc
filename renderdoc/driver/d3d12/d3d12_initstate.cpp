@@ -427,7 +427,7 @@ bool D3D12ResourceManager::Prepare_InitialState(ID3D12DeviceChild *res)
       {
         D3D12_FEATURE_DATA_FORMAT_INFO formatInfo = {};
         formatInfo.Format = desc.Format;
-        m_Device->CheckFeatureSupport(D3D12_FEATURE_FORMAT_INFO, &formatInfo, sizeof(formatInfo));
+        m_Device->CheckFeatureSupportAuto(D3D12_FEATURE_FORMAT_INFO, &formatInfo, sizeof(formatInfo));
 
         UINT planes = RDCMAX((UINT8)1, formatInfo.PlaneCount);
 
@@ -1283,8 +1283,8 @@ bool D3D12ResourceManager::Serialise_InitialState(SerialiserType &ser, ResourceI
             {
               D3D12_FEATURE_DATA_FORMAT_INFO formatInfo = {};
               formatInfo.Format = arrayDesc.Format;
-              m_Device->CheckFeatureSupport(D3D12_FEATURE_FORMAT_INFO, &formatInfo,
-                                            sizeof(formatInfo));
+              m_Device->CheckFeatureSupportAuto(D3D12_FEATURE_FORMAT_INFO, &formatInfo,
+                                                sizeof(formatInfo));
 
               UINT planes = RDCMAX((UINT8)1, formatInfo.PlaneCount);
 
@@ -2159,7 +2159,8 @@ void D3D12ResourceManager::Apply_InitialState(ID3D12DeviceChild *res, D3D12Initi
           {
             D3D12_FEATURE_DATA_FORMAT_INFO formatInfo = {};
             formatInfo.Format = desc.Format;
-            m_Device->CheckFeatureSupport(D3D12_FEATURE_FORMAT_INFO, &formatInfo, sizeof(formatInfo));
+            m_Device->CheckFeatureSupportAuto(D3D12_FEATURE_FORMAT_INFO, &formatInfo,
+                                              sizeof(formatInfo));
 
             UINT planes = RDCMAX((UINT8)1, formatInfo.PlaneCount);
 
