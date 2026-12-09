@@ -1762,6 +1762,25 @@ HRESULT STDMETHODCALLTYPE WrappedID3D12GraphicsCommandList::QueryInterface(REFII
   return m_RefCounter.QueryInterface("ID3D12GraphicsCommandList", riid, ppvObject);
 }
 
+void BakedCmdListInfo::ImplicitPromotion(WrappedID3D12Device *device, ID3D12Resource *res,
+                                         D3D12_RESOURCE_STATES newState)
+{
+  if(res == NULL)
+    return;
+
+  SubresourceStateVector states = GetState(device, GetResID(res));
+
+  D3D12_RESOURCE_BARRIER barrier = {};
+  barrier.Transition.pResource = res;
+  barrier.Transition.Subresource = 0;
+  barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COMMON;
+  barrier.Transition.StateAfter = newState;
+
+  // simplest possible promotion tracking, from COMMON to a single new state
+  if(states.size() == 1 && states[0].IsStates() && states[0].ToStates() == D3D12_RESOURCE_STATE_COMMON)
+    barriers.barriers.push_back(barrier);
+}
+
 SubresourceStateVector BakedCmdListInfo::GetState(WrappedID3D12Device *device, ResourceId id)
 {
   std::map<ResourceId, SubresourceStateVector> data;

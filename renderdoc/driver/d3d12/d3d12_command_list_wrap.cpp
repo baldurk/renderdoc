@@ -4306,6 +4306,9 @@ bool WrappedID3D12GraphicsCommandList::Serialise_ExecuteIndirect(
             Unwrap(list)->ExecuteIndirect(Unwrap(pCommandSignature), countToReplay, argBuffer,
                                           argOffset, NULL, 0);
         }
+
+        cmdInfo.ImplicitPromotion(m_pDevice, pArgumentBuffer, D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
+        cmdInfo.ImplicitPromotion(m_pDevice, pCountBuffer, D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
       }
 
       // executes skip the event ID past the whole thing
@@ -4442,6 +4445,9 @@ bool WrappedID3D12GraphicsCommandList::Serialise_ExecuteIndirect(
       }
       // the spec says that any root arguments and VB/IBs set are reset to 0
       ResetExecuteIndirectStates(pCommandSignature);
+
+      cmdInfo.ImplicitPromotion(m_pDevice, pArgumentBuffer, D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
+      cmdInfo.ImplicitPromotion(m_pDevice, pCountBuffer, D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
     }
   }
 
@@ -5153,6 +5159,20 @@ bool WrappedID3D12GraphicsCommandList::Serialise_CopyTextureRegion(
           eventNode.AddResourceUsage(liveSrc, ResourceUsage::CopySrc);
           eventNode.AddResourceUsage(liveDst, ResourceUsage::CopyDst);
         }
+      }
+
+      {
+        BakedCmdListInfo &cmdInfo = m_Cmd->m_BakedCmdListInfo[m_Cmd->m_LastCmdListID];
+
+        cmdInfo.ImplicitPromotion(m_pDevice, dst.pResource, D3D12_RESOURCE_STATE_COPY_DEST);
+        cmdInfo.ImplicitPromotion(m_pDevice, src.pResource, D3D12_RESOURCE_STATE_COPY_SOURCE);
+      }
+
+      {
+        BakedCmdListInfo &cmdInfo = m_Cmd->m_BakedCmdListInfo[GetResID(list)];
+
+        cmdInfo.ImplicitPromotion(m_pDevice, dst.pResource, D3D12_RESOURCE_STATE_COPY_DEST);
+        cmdInfo.ImplicitPromotion(m_pDevice, src.pResource, D3D12_RESOURCE_STATE_COPY_SOURCE);
       }
     }
   }

@@ -433,7 +433,8 @@ void D3D12Replay::GetOutputWindowData(uint64_t id, bytebuf &retData)
     barrier.Transition.pResource = outw.col;
     barrier.Transition.Subresource = 0;
     barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
-    barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_COMMON;
+    barrier.Transition.StateAfter =
+        outw.colResolve ? D3D12_RESOURCE_STATE_RESOLVE_SOURCE : D3D12_RESOURCE_STATE_COMMON;
 
     list->ResourceBarrier(1, &barrier);
 
@@ -474,7 +475,8 @@ void D3D12Replay::GetOutputWindowData(uint64_t id, bytebuf &retData)
 
     // transition back
     std::swap(barrier.Transition.StateBefore, barrier.Transition.StateAfter);
-    barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_SOURCE;
+    barrier.Transition.StateBefore =
+        outw.colResolve ? D3D12_RESOURCE_STATE_RESOLVE_SOURCE : D3D12_RESOURCE_STATE_COPY_SOURCE;
     list->ResourceBarrier(1, &barrier);
 
     list->Close();

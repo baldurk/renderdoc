@@ -189,6 +189,8 @@ struct BakedCmdListInfo
 {
   ~BakedCmdListInfo() {}
 
+  void ImplicitPromotion(WrappedID3D12Device *device, ID3D12Resource *res,
+                         D3D12_RESOURCE_STATES newState);
   SubresourceStateVector GetState(WrappedID3D12Device *device, ResourceId id);
 
   rdcarray<D3D12EventNode> eventNodes;
