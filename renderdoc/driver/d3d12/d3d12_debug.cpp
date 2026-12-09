@@ -1801,6 +1801,26 @@ void D3D12DebugManager::FillWithDiscardPattern(ID3D12GraphicsCommandListX *cmd,
 
     if(m_pDevice->GetOpts12().EnhancedBarriersSupported)
     {
+      ID3D12InfoQueue *info = m_pDevice->GetInfoQueue();
+
+      if(info)
+      {
+        info->PushCopyOfStorageFilter();
+
+        D3D12_MESSAGE_ID ids[] = {
+            // it might be true from the spec that we need to transition for interop, but for a
+            // discard barrier we really don't expect this to be the case and we don't want to have
+            // to guess states - ignore this message
+            D3D12_MESSAGE_ID_BARRIER_INTEROP_INVALID_STATE,
+        };
+
+        D3D12_INFO_QUEUE_FILTER filter = {};
+        filter.DenyList.NumIDs = ARRAY_COUNT(ids);
+        filter.DenyList.pIDList = ids;
+
+        info->AddStorageFilterEntries(&filter);
+      }
+
       // with new barriers we can explicitly discard here instead of guessing StateBefore, though we
       // still need to guess a LayoutAfter once we're done for DiscardResource() calls
 
@@ -1824,6 +1844,9 @@ void D3D12DebugManager::FillWithDiscardPattern(ID3D12GraphicsCommandListX *cmd,
       group.pTextureBarriers = &tex;
 
       cmd->Barrier(1, &group);
+
+      if(info)
+        info->PopStorageFilter();
     }
     else
     {
