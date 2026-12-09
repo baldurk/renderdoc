@@ -319,7 +319,7 @@ void D3D12RenderState::ApplyState(WrappedID3D12Device *dev, ID3D12GraphicsComman
 
     for(size_t i = 0; i < vbuffers.size(); i++)
     {
-      D3D12_VERTEX_BUFFER_VIEW vb;
+      D3D12_VERTEX_BUFFER_VIEW vb = {};
       vb.BufferLocation = 0;
 
       if(vbuffers[i].buf != ResourceId())
