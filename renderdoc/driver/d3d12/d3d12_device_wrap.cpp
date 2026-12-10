@@ -2666,7 +2666,8 @@ HRESULT WrappedID3D12Device::CheckFeatureSupport1(D3D12_FEATURE Feature, void *p
     if(FeatureSupportDataSize != sizeof(D3D12_FEATURE_DATA_D3D12_OPTIONS20))
       return E_INVALIDARG;
 
-    // unknown what this does, disable it
+    // disable this, it should not be used by applications and we do not replay it - it's unclear
+    // what that would look like
     opts->RecreateAtTier = D3D12_RECREATE_AT_TIER_NOT_SUPPORTED;
 
     return S_OK;
