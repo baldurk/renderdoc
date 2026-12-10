@@ -329,9 +329,9 @@ void ResourceInspector::Inspect(ResourceId id)
           QString text;
 
           if(startEID == endEID)
-            text = QFormatStr("EID %1").arg(startEID);
+            text = QFormatStr("%1").arg(startEID);
           else
-            text = QFormatStr("EID %1-%2").arg(startEID).arg(endEID);
+            text = QFormatStr("%1-%2").arg(startEID).arg(endEID);
           uint32_t eid = m_SplitByMarker ? startEID : endEID;
 
           QString markerName(GetParentMarkerName(m_Ctx, eid));
