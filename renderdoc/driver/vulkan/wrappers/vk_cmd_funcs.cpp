@@ -30,6 +30,8 @@
 RDOC_DEBUG_CONFIG(
     bool, Vulkan_Debug_VerboseCommandRecording, false,
     "Add verbose logging around recording and submission of command buffers in vulkan.");
+RDOC_DEBUG_CONFIG(bool, Vulkan_Debug_VerboseCommandReplay, false,
+                  "Add verbose logging around replay submission of command buffers in vulkan.");
 RDOC_EXTERN_CONFIG(bool, Vulkan_Hack_DisableRPNormalisation);
 
 struct DescriptorTemplateRefs
@@ -1639,11 +1641,9 @@ bool WrappedVulkan::Serialise_vkBeginCommandBuffer(SerialiserType &ser, VkComman
         }
         else if(submit->beginEvent <= m_LastEventID)
         {
-#if ENABLED(VERBOSE_PARTIAL_REPLAY)
-          RDCDEBUG("vkBegin - full re-record detected %u < %u <= %u, %s -> %s", it->baseEvent,
-                   it->baseEvent + length, m_LastEventID, ToStr(CommandBuffer).c_str(),
-                   ToStr(BakedCommandBuffer).c_str());
-#endif
+          if(Vulkan_Debug_VerboseCommandReplay())
+            RDCDEBUG("vkBegin - full re-record detected %u  <= %u, %s -> %s", submit->beginEvent,
+                     m_LastEventID, ToStr(CommandBuffer).c_str(), ToStr(BakedCommandBuffer).c_str());
 
           // this submission is completely within the range, so it should still be re-recorded
           rerecord = true;
@@ -1668,10 +1668,9 @@ bool WrappedVulkan::Serialise_vkBeginCommandBuffer(SerialiserType &ser, VkComman
           GetResourceManager()->WrapResource(BakedCommandBuffer, Unwrap(device), cmd);
         }
 
-#if ENABLED(VERBOSE_PARTIAL_REPLAY)
-        RDCDEBUG("vkBegin - re-recording %s -> %s into %s", ToStr(CommandBuffer).c_str(),
-                 ToStr(BakedCommandBuffer).c_str(), ToStr(GetResID(cmd)).c_str());
-#endif
+        if(Vulkan_Debug_VerboseCommandReplay())
+          RDCDEBUG("vkBegin - re-recording %s -> %s into %s", ToStr(CommandBuffer).c_str(),
+                   ToStr(BakedCommandBuffer).c_str(), ToStr(GetResID(cmd)).c_str());
 
         InsertCommandQueueFamily(GetResID(cmd), queueFamily);
 
@@ -1919,11 +1918,10 @@ bool WrappedVulkan::Serialise_vkEndCommandBuffer(SerialiserType &ser, VkCommandB
       {
         commandBuffer = RerecordCmdBuf(BakedCommandBuffer);
 
-#if ENABLED(VERBOSE_PARTIAL_REPLAY)
-        RDCDEBUG("Ending re-recorded command buffer for %s baked to %s as %s",
-                 ToStr(CommandBuffer).c_str(), ToStr(BakedCommandBuffer).c_str(),
-                 ToStr(GetResID(commandBuffer)).c_str());
-#endif
+        if(Vulkan_Debug_VerboseCommandReplay())
+          RDCDEBUG("Ending re-recorded command buffer for %s baked to %s as %s",
+                   ToStr(CommandBuffer).c_str(), ToStr(BakedCommandBuffer).c_str(),
+                   ToStr(GetResID(commandBuffer)).c_str());
 
         VulkanRenderState &renderstate = GetCmdRenderState();
 
@@ -5320,10 +5318,9 @@ bool WrappedVulkan::Serialise_vkCmdExecuteCommands(SerialiserType &ser, VkComman
         // command buffer
         if(!IsCommandBufferPartial(m_LastCmdBufferID))
         {
-#if ENABLED(VERBOSE_PARTIAL_REPLAY)
-          RDCDEBUG("Fully re-recording non-partial execute in command buffer %s for %s",
-                   ToStr(GetResID(commandBuffer)).c_str(), ToStr(m_LastCmdBufferID).c_str());
-#endif
+          if(Vulkan_Debug_VerboseCommandReplay())
+            RDCDEBUG("Fully re-recording non-partial execute in command buffer %s for %s",
+                     ToStr(GetResID(commandBuffer)).c_str(), ToStr(m_LastCmdBufferID).c_str());
           fullRecord = true;
         }
 
@@ -5351,21 +5348,18 @@ bool WrappedVulkan::Serialise_vkCmdExecuteCommands(SerialiserType &ser, VkComman
         }
         else if(m_FirstEventID == m_LastEventID)
         {
-#if ENABLED(VERBOSE_PARTIAL_REPLAY)
-          RDCDEBUG("ExecuteCommands no OnlyDraw %u", m_FirstEventID);
-#endif
+          if(Vulkan_Debug_VerboseCommandReplay())
+            RDCDEBUG("ExecuteCommands no OnlyDraw %u", m_FirstEventID);
         }
         else if(m_LastEventID <= startEID && !fullRecord)
         {
-#if ENABLED(VERBOSE_PARTIAL_REPLAY)
-          RDCDEBUG("ExecuteCommands no replay %u == %u", m_LastEventID, startEID);
-#endif
+          if(Vulkan_Debug_VerboseCommandReplay())
+            RDCDEBUG("ExecuteCommands no replay %u == %u", m_LastEventID, startEID);
         }
         else
         {
-#if ENABLED(VERBOSE_PARTIAL_REPLAY)
-          RDCDEBUG("ExecuteCommands re-recording from %u", startEID);
-#endif
+          if(Vulkan_Debug_VerboseCommandReplay())
+            RDCDEBUG("ExecuteCommands re-recording from %u", startEID);
 
           uint32_t eid = startEID;
 
@@ -5379,18 +5373,18 @@ bool WrappedVulkan::Serialise_vkCmdExecuteCommands(SerialiserType &ser, VkComman
             // so it matches up to baseEvent
             eid++;
 
-#if ENABLED(VERBOSE_PARTIAL_REPLAY)
             uint32_t end = eid + m_BakedCmdBufferInfo[cmdid].eventCount;
-#endif
 
             if(eid <= m_LastEventID || fullRecord)
             {
               VkCommandBuffer cmd = RerecordCmdBuf(cmdid);
-#if ENABLED(VERBOSE_PARTIAL_REPLAY)
-              ResourceId rerecord = GetResID(cmd);
-              RDCDEBUG("ExecuteCommands re-recorded replay of %s, using %s (%u -> %u <= %u)",
-                       ToStr(cmdid).c_str(), ToStr(rerecord).c_str(), eid, end, m_LastEventID);
-#endif
+              if(Vulkan_Debug_VerboseCommandReplay())
+              {
+                ResourceId rerecord = GetResID(cmd);
+                RDCDEBUG("ExecuteCommands re-recorded replay of %s, using %s (%u -> %u <= %u)",
+                         ToStr(cmdid).c_str(), ToStr(rerecord).c_str(), eid, end, m_LastEventID);
+              }
+
               rerecordedCmds.push_back(Unwrap(cmd));
 
               ImageState::Merge(m_BakedCmdBufferInfo[m_LastCmdBufferID].imageStates,
@@ -5398,9 +5392,8 @@ bool WrappedVulkan::Serialise_vkCmdExecuteCommands(SerialiserType &ser, VkComman
             }
             else
             {
-#if ENABLED(VERBOSE_PARTIAL_REPLAY)
-              RDCDEBUG("not executing %s", ToStr(cmdid).c_str());
-#endif
+              if(Vulkan_Debug_VerboseCommandReplay())
+                RDCDEBUG("not executing %s", ToStr(cmdid).c_str());
             }
 
             // 1 extra to account for the virtual end command buffer label (begin is accounted for
@@ -5408,10 +5401,9 @@ bool WrappedVulkan::Serialise_vkCmdExecuteCommands(SerialiserType &ser, VkComman
             eid += 1 + m_BakedCmdBufferInfo[cmdid].eventCount;
           }
 
-#if ENABLED(VERBOSE_PARTIAL_REPLAY)
-          RDCDEBUG("executing %zu commands in %s", rerecordedCmds.size(),
-                   ToStr(GetResID(commandBuffer)).c_str());
-#endif
+          if(Vulkan_Debug_VerboseCommandReplay())
+            RDCDEBUG("executing %zu commands in %s", rerecordedCmds.size(),
+                     ToStr(GetResID(commandBuffer)).c_str());
 
           if(!rerecordedCmds.empty())
           {
