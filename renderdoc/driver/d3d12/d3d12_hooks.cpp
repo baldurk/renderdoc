@@ -728,6 +728,9 @@ private:
        riid != __uuidof(ID3D12Device14) && riid != __uuidof(ID3D12Device15))
     {
       RDCERR("Unsupported UUID %s for D3D12CreateDevice", ToStr(riid).c_str());
+
+      EndRecurse();
+
       return E_NOINTERFACE;
     }
 
