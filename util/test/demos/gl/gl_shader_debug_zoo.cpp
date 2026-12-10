@@ -251,6 +251,8 @@ layout(binding = 1) uniform samplerBuffer texBuf_test;
 layout(binding = 2) uniform sampler2D bias_test;
 layout(binding = 3) uniform sampler2D resArray_test[5];
 
+layout(rgba16f, binding  = 0) uniform image2D imageTest;
+
 layout(location = 1) in vec4 v2fColor;
 layout(location = 2) in vec2 v2fUV;
 
@@ -274,6 +276,8 @@ void main()
   col += texture(bias_test, v2fUV, -0.8f);
   col += texture(resArray_test[1], v2fUV);
   col += texture(resArray_test[3], v2fUV);
+  col += vec4(textureSize(tex2d_test, 0).xyxy);
+  col += vec4(imageSize(imageTest).xyxy);
   col += ubos[1].data1;
   col += ubos[2].data2;
   col += ssbos[3].data1;
@@ -542,7 +546,6 @@ void main()
     });
 
     GLuint bindingZooProgram = MakeProgram(bindingZooVertex, bindingZooPixel);
-    (void)bindingZooProgram;
 
     glUseProgram(bindingZooProgram);
 
@@ -590,6 +593,13 @@ void main()
                       16 * sizeof(Vec4f));
     glBindBufferRange(GL_SHADER_STORAGE_BUFFER, 5, ssbo, 6 * bindOffset * sizeof(Vec4f),
                       16 * sizeof(Vec4f));
+
+    GLuint store_tex = MakeTexture();
+    glBindTexture(GL_TEXTURE_2D, store_tex);
+    glTexStorage2D(GL_TEXTURE_2D, 5, GL_RGBA16F, 1024, 1024);
+    // BASE_LEVEL does not affect the level of image textures
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 2);
+    glBindImageTexture(0, store_tex, 2, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA16F);
 
     GLuint tbuf_store = MakeBuffer();
     glBindBuffer(GL_TEXTURE_BUFFER, tbuf_store);

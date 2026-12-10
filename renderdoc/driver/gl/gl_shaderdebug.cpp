@@ -778,14 +778,7 @@ public:
       }
     }
 
-    GLint firstMip = 0, numMips = 1;
-    if(texture.name)
-    {
-      GL.glGetTextureParameterivEXT(texture.name, texDetails.curType, eGL_TEXTURE_BASE_LEVEL,
-                                    &firstMip);
-      GL.glGetTextureParameterivEXT(texture.name, texDetails.curType, eGL_TEXTURE_MAX_LEVEL,
-                                    &numMips);
-    }
+    GLint firstMip = imageDescriptor.firstMip, numMips = imageDescriptor.numMips;
 
     // handle query opcodes now
     switch(opcode)
