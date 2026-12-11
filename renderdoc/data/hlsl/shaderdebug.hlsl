@@ -71,16 +71,11 @@ void RENDERDOC_DebugSampleVS(uint id
                              : SV_Position, out float4 uv
                              : UVS)
 {
-  if(id == 0)
-    uv = debugSampleUV + debugSampleDDY * 2.0f;
-  else if(id == 1)
-    uv = debugSampleUV;
-  else if(id == 2)
-    uv = debugSampleUV + debugSampleDDX * 2.0f;
-  else
-    uv = 0.0f.xxxx;
-
+  // -1, -3 : UV = uv - 0.5 * ddx * 1 - 0.5 * ddy * 3
+  // -1,  1 : UV = uv - 0.5 * ddx * 1 + 0.5 * ddy * 1
+  //  3,  1 : UV = uv + 0.5 * ddx * 3 + 0.5 * ddy * 1
   pos = float4((id == 2) ? 3.0f : -1.0f, (id == 0) ? -3.0f : 1.0f, 0.5, 1.0);
+  uv = debugSampleUV + debugSampleDDX * pos.x * 0.5 - debugSampleDDY * pos.y * 0.5;
 }
 
 SamplerState s : register(s0);
