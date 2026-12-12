@@ -63,8 +63,5 @@ void main(void)
 
   gl_Position = verts[VERTEX_ID];
   v2f_uvwa = in_uvwa;
-  if(VERTEX_ID == 1)
-    v2f_uvwa.xyz += in_ddx.xyz;
-  else if(VERTEX_ID == 2)
-    v2f_uvwa.xyz += in_ddy.xyz;
+  v2f_uvwa.xyz += in_ddx.xyz * gl_Position.x * 0.5 + in_ddy.xyz * gl_Position.y * 0.5;
 }
