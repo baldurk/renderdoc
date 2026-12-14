@@ -1259,7 +1259,9 @@ public:
         }
 
         if(opcode == rdcspv::Op::ImageSampleImplicitLod ||
-           opcode == rdcspv::Op::ImageSampleProjImplicitLod || opcode == rdcspv::Op::ImageQueryLod)
+           opcode == rdcspv::Op::ImageSampleProjImplicitLod ||
+           opcode == rdcspv::Op::ImageSampleProjDrefImplicitLod ||
+           opcode == rdcspv::Op::ImageQueryLod)
         {
           // use grad to sub in for the implicit lod
           constParams.useGradOrGatherOffsets = VK_TRUE;
