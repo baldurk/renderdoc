@@ -676,8 +676,6 @@ bool WrappedID3D11Device::Serialise_InitialState(SerialiserType &ser, ResourceId
         uint32_t ContentsLength = 0;
         uint32_t RowPitch = 0;
 
-        const uint32_t totalSize = GetByteSize(desc.Width, desc.Height, 1, desc.Format, mip);
-
         if(ser.IsWriting())
         {
           D3D11_MAPPED_SUBRESOURCE mapped = {};
