@@ -5383,6 +5383,7 @@ bool WrappedVulkan::Serialise_vkCmdExecuteCommands(SerialiserType &ser, VkComman
                 ResourceId rerecord = GetResID(cmd);
                 RDCDEBUG("ExecuteCommands re-recorded replay of %s, using %s (%u -> %u <= %u)",
                          ToStr(cmdid).c_str(), ToStr(rerecord).c_str(), eid, end, m_LastEventID);
+                (void)end;
               }
 
               rerecordedCmds.push_back(Unwrap(cmd));

@@ -440,6 +440,7 @@ void WrappedVulkan::ReplayQueueSubmit(VkQueue queue, VkSubmitInfo2 submitInfo, r
             ResourceId rerecord = GetResID(cmd);
             RDCDEBUG("Queue Submit re-recorded replay of %s, using %s (%u -> %u <= %u)",
                      ToStr(cmdId).c_str(), ToStr(rerecord).c_str(), eid, end, m_LastEventID);
+            (void)end;
           }
           info.commandBuffer = cmd;
           rerecordedCmds.push_back(info);
