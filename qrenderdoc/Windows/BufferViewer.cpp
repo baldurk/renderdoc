@@ -6419,8 +6419,6 @@ void BufferViewer::processFormat(const QString &format)
   {
     qulonglong stride = qMax(1U, parsed.repeating.type.arrayByteStride);
 
-    m_PagingByteOffset = 0;
-
     // normally these would call into processFormat() again if the user updated them, we don't want to do that
     {
       QSignalBlocker block1(byteRangeStart);
