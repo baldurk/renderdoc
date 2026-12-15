@@ -145,7 +145,7 @@ class VK_Resource_Usage(rdtest.TestCase):
                     indirectCountEIDs.append(action.eventId)
             if flags & rd.ActionFlags.MeshDispatch:
                 meshDispatchEIDs.append(action.eventId)
-            if flags & rd.ActionFlags.MultiAction:
+            if flags & rd.ActionFlags.MultiAction and flags & rd.ActionFlags.PushMarker:
                 multiEIDs.append(action.eventId)
                 if "Count" in action.customName:
                     if not action.eventId in indirectCountEIDs:
