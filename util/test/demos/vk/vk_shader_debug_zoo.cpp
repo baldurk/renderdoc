@@ -2018,7 +2018,7 @@ void main()
   std::string computeShaderDerivs = R"EOSHADER(
 
 #version 460 core
-#extension GL_NV_compute_shader_derivatives : require
+#extension GL_KHR_compute_shader_derivatives : require
 
 #if SUBGROUP_SUPPORT
 #extension GL_KHR_shader_subgroup_basic : require
@@ -4491,8 +4491,8 @@ OpMemberDecorate %cbuffer_struct 17 Offset 216    ; double doublePackSource
   VkPhysicalDeviceBufferDeviceAddressFeaturesEXT bdaFeatures = {
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_BUFFER_DEVICE_ADDRESS_FEATURES_KHR,
   };
-  VkPhysicalDeviceComputeShaderDerivativesFeaturesNV csDerivFeatures = {
-      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COMPUTE_SHADER_DERIVATIVES_FEATURES_NV,
+  VkPhysicalDeviceComputeShaderDerivativesFeaturesKHR csDerivFeatures = {
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COMPUTE_SHADER_DERIVATIVES_FEATURES_KHR,
   };
 
   VkPhysicalDeviceShaderIntegerDotProductFeaturesKHR intDotProdFeatures = {
@@ -4519,7 +4519,7 @@ OpMemberDecorate %cbuffer_struct 17 Offset 216    ; double doublePackSource
     optDevExts.push_back(VK_KHR_BUFFER_DEVICE_ADDRESS_EXTENSION_NAME);
 
     // compute shader derivatives
-    optDevExts.push_back(VK_NV_COMPUTE_SHADER_DERIVATIVES_EXTENSION_NAME);
+    optDevExts.push_back(VK_KHR_COMPUTE_SHADER_DERIVATIVES_EXTENSION_NAME);
 
     // integer dot product
     optDevExts.push_back(VK_KHR_SHADER_INTEGER_DOT_PRODUCT_EXTENSION_NAME);
@@ -4546,8 +4546,8 @@ OpMemberDecorate %cbuffer_struct 17 Offset 216    ; double doublePackSource
     const bool bda = std::find(devExts.begin(), devExts.end(),
                                VK_KHR_BUFFER_DEVICE_ADDRESS_EXTENSION_NAME) != devExts.end();
     const bool csDerivatives =
-        std::find(devExts.begin(), devExts.end(), VK_NV_COMPUTE_SHADER_DERIVATIVES_EXTENSION_NAME) !=
-        devExts.end();
+        std::find(devExts.begin(), devExts.end(),
+                  VK_KHR_COMPUTE_SHADER_DERIVATIVES_EXTENSION_NAME) != devExts.end();
     const bool intDotProduct =
         std::find(devExts.begin(), devExts.end(),
                   VK_KHR_SHADER_INTEGER_DOT_PRODUCT_EXTENSION_NAME) != devExts.end();
@@ -4725,8 +4725,8 @@ OpMemberDecorate %cbuffer_struct 17 Offset 216    ; double doublePackSource
     const bool bda = std::find(devExts.begin(), devExts.end(),
                                VK_KHR_BUFFER_DEVICE_ADDRESS_EXTENSION_NAME) != devExts.end();
     const bool csDerivatives =
-        std::find(devExts.begin(), devExts.end(), VK_NV_COMPUTE_SHADER_DERIVATIVES_EXTENSION_NAME) !=
-        devExts.end();
+        std::find(devExts.begin(), devExts.end(),
+                  VK_KHR_COMPUTE_SHADER_DERIVATIVES_EXTENSION_NAME) != devExts.end();
     const bool intDotProduct =
         std::find(devExts.begin(), devExts.end(),
                   VK_KHR_SHADER_INTEGER_DOT_PRODUCT_EXTENSION_NAME) != devExts.end();
@@ -5066,7 +5066,7 @@ OpMemberDecorate %cbuffer_struct 17 Offset 216    ; double doublePackSource
     {
       macros["WORKGROUP_SUPPORT"] = "0";
       macros["SUBGROUP_SUPPORT"] = "0";
-      macros["QUAD_LAYOUT"] = "derivative_group_quadsNV";
+      macros["QUAD_LAYOUT"] = "derivative_group_quadsKHR";
       comppipe_name[countCompPipes] =
           fmt::format("{}x{}x{} : {}", macros["GROUP_SIZE_X"], macros["GROUP_SIZE_Y"],
                       macros["GROUP_SIZE_Z"], macros["QUAD_LAYOUT"]);
@@ -5076,7 +5076,7 @@ OpMemberDecorate %cbuffer_struct 17 Offset 216    ; double doublePackSource
                                           "main", macros, SPIRVTarget::vulkan11)));
       ++countCompPipes;
 
-      macros["QUAD_LAYOUT"] = "derivative_group_LinearNV";
+      macros["QUAD_LAYOUT"] = "derivative_group_linearKHR";
       comppipe_name[countCompPipes] =
           fmt::format("{}x{}x{} : {}", macros["GROUP_SIZE_X"], macros["GROUP_SIZE_Y"],
                       macros["GROUP_SIZE_Z"], macros["QUAD_LAYOUT"]);
@@ -5087,7 +5087,7 @@ OpMemberDecorate %cbuffer_struct 17 Offset 216    ; double doublePackSource
 
       // with workgroup
       macros["WORKGROUP_SUPPORT"] = "1";
-      macros["QUAD_LAYOUT"] = "derivative_group_quadsNV";
+      macros["QUAD_LAYOUT"] = "derivative_group_quadsKHR";
       comppipe_name[countCompPipes] =
           fmt::format("{}x{}x{} : {} + Workgroup", macros["GROUP_SIZE_X"], macros["GROUP_SIZE_Y"],
                       macros["GROUP_SIZE_Z"], macros["QUAD_LAYOUT"]);
@@ -5096,7 +5096,7 @@ OpMemberDecorate %cbuffer_struct 17 Offset 216    ; double doublePackSource
                                           "main", macros, SPIRVTarget::vulkan11)));
       ++countCompPipes;
 
-      macros["QUAD_LAYOUT"] = "derivative_group_LinearNV";
+      macros["QUAD_LAYOUT"] = "derivative_group_linearKHR";
       comppipe_name[countCompPipes] =
           fmt::format("{}x{}x{} : {} + Workgroup", macros["GROUP_SIZE_X"], macros["GROUP_SIZE_Y"],
                       macros["GROUP_SIZE_Z"], macros["QUAD_LAYOUT"]);
@@ -5110,7 +5110,7 @@ OpMemberDecorate %cbuffer_struct 17 Offset 216    ; double doublePackSource
         // with subgroup
         macros["WORKGROUP_SUPPORT"] = "0";
         macros["SUBGROUP_SUPPORT"] = "1";
-        macros["QUAD_LAYOUT"] = "derivative_group_quadsNV";
+        macros["QUAD_LAYOUT"] = "derivative_group_quadsKHR";
         comppipe_name[countCompPipes] =
             fmt::format("{}x{}x{} : {} + Subgroup", macros["GROUP_SIZE_X"], macros["GROUP_SIZE_Y"],
                         macros["GROUP_SIZE_Z"], macros["QUAD_LAYOUT"]);
@@ -5119,7 +5119,7 @@ OpMemberDecorate %cbuffer_struct 17 Offset 216    ; double doublePackSource
                                             "main", macros, SPIRVTarget::vulkan11)));
         ++countCompPipes;
 
-        macros["QUAD_LAYOUT"] = "derivative_group_LinearNV";
+        macros["QUAD_LAYOUT"] = "derivative_group_linearKHR";
         comppipe_name[countCompPipes] =
             fmt::format("{}x{}x{} : {} + Subgroup", macros["GROUP_SIZE_X"], macros["GROUP_SIZE_Y"],
                         macros["GROUP_SIZE_Z"], macros["QUAD_LAYOUT"]);
@@ -5131,7 +5131,7 @@ OpMemberDecorate %cbuffer_struct 17 Offset 216    ; double doublePackSource
         // with subgroup and workgroup
         macros["WORKGROUP_SUPPORT"] = "1";
         macros["SUBGROUP_SUPPORT"] = "1";
-        macros["QUAD_LAYOUT"] = "derivative_group_quadsNV";
+        macros["QUAD_LAYOUT"] = "derivative_group_quadsKHR";
         comppipe_name[countCompPipes] =
             fmt::format("{}x{}x{} : {} + Subgroup + Workgroup", macros["GROUP_SIZE_X"],
                         macros["GROUP_SIZE_Y"], macros["GROUP_SIZE_Z"], macros["QUAD_LAYOUT"]);
@@ -5140,7 +5140,7 @@ OpMemberDecorate %cbuffer_struct 17 Offset 216    ; double doublePackSource
                                             "main", macros, SPIRVTarget::vulkan11)));
         ++countCompPipes;
 
-        macros["QUAD_LAYOUT"] = "derivative_group_LinearNV";
+        macros["QUAD_LAYOUT"] = "derivative_group_linearKHR";
         comppipe_name[countCompPipes] =
             fmt::format("{}x{}x{} : {} + Subgroup + Workgroup", macros["GROUP_SIZE_X"],
                         macros["GROUP_SIZE_Y"], macros["GROUP_SIZE_Z"], macros["QUAD_LAYOUT"]);
