@@ -3810,7 +3810,12 @@ bool WrappedOpenGL::Serialise_glClearNamedFramebufferiv(SerialiserType &ser,
         if(type == eGL_TEXTURE)
         {
           GLint mip = 0, slice = 0;
-          GetFramebufferMipAndLayer(framebuffer.name, eGL_COLOR_ATTACHMENT0, &mip, &slice);
+          if(buffer == eGL_COLOR)
+            GetFramebufferMipAndLayer(framebuffer.name, eGL_COLOR_ATTACHMENT0, &mip, &slice);
+          else if(buffer == eGL_DEPTH)
+            GetFramebufferMipAndLayer(framebuffer.name, eGL_DEPTH_ATTACHMENT, &mip, &slice);
+          else if(buffer == eGL_STENCIL)
+            GetFramebufferMipAndLayer(framebuffer.name, eGL_STENCIL_ATTACHMENT, &mip, &slice);
           action.copyDestinationSubresource.mip = mip;
           action.copyDestinationSubresource.slice = slice;
         }
@@ -3930,7 +3935,12 @@ bool WrappedOpenGL::Serialise_glClearNamedFramebufferuiv(SerialiserType &ser,
         if(type == eGL_TEXTURE)
         {
           GLint mip = 0, slice = 0;
-          GetFramebufferMipAndLayer(framebuffer.name, eGL_COLOR_ATTACHMENT0, &mip, &slice);
+          if(buffer == eGL_COLOR)
+            GetFramebufferMipAndLayer(framebuffer.name, eGL_COLOR_ATTACHMENT0, &mip, &slice);
+          else if(buffer == eGL_DEPTH)
+            GetFramebufferMipAndLayer(framebuffer.name, eGL_DEPTH_ATTACHMENT, &mip, &slice);
+          else if(buffer == eGL_STENCIL)
+            GetFramebufferMipAndLayer(framebuffer.name, eGL_STENCIL_ATTACHMENT, &mip, &slice);
           action.copyDestinationSubresource.mip = mip;
           action.copyDestinationSubresource.slice = slice;
         }
