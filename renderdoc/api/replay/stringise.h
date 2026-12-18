@@ -164,6 +164,13 @@ inline rdcliteral TypeName();
     return STRING_LITERAL(#type);    \
   }
 
+#define DECLARE_STRINGISE_TYPE_NAMED(type, nametype) \
+  template <>                                        \
+  inline rdcliteral TypeName<type>()                 \
+  {                                                  \
+    return nametype;                                 \
+  }
+
 // This is a little bit ugly, but not *too* much. We declare the macro for serialised types to
 // forward-declare the template used by the serialiser. This will be visible externally, but it will
 // do nothing as the template won't be invoked externally. It means we can use the correct macro in
@@ -190,4 +197,8 @@ void DoSerialise(SerialiserType &ser, T &el);
 // have a DoStringise function
 #ifndef DECLARE_REFLECTION_ENUM
 #define DECLARE_REFLECTION_ENUM(type) DECLARE_STRINGISE_TYPE(type)
+#endif
+
+#ifndef DECLARE_REFLECTION_ENUM_NAMED
+#define DECLARE_REFLECTION_ENUM_NAMED(type, nametype) DECLARE_STRINGISE_TYPE_NAMED(type, nametype)
 #endif

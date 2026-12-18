@@ -35,7 +35,7 @@
 #define GLenum RDCGLenum
 #include "gl_enum.h"
 
-DECLARE_REFLECTION_ENUM(RDCGLenum);
+DECLARE_REFLECTION_ENUM_NAMED(RDCGLenum, "GLenum"_lit);
 
 #if ENABLED(RDOC_WIN32)
 
