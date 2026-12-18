@@ -229,7 +229,7 @@ CrashDialog::CrashDialog(PersistentConfig &cfg, QVariantMap crashReportJSON, QWi
 
     text += tr("<p>There is no non-secure bug reporting system available so unfortunately we can't "
                "proceed. If you'd like to send in the capture directly you can "
-               "<a href=\"mailto:baldurk@baldurk.org\">email it to me</a> attaching "
+               "<a href=\"mailto:baldurk@renderdoc.org\">email it to me</a> attaching "
                "<a href=\"%1\">this report</a> ")
                 .arg(QUrl::fromLocalFile(m_ReportPath).toString());
 
@@ -341,8 +341,8 @@ void CrashDialog::on_send_clicked()
                "capture to reproduce the problem it's impossible to tell what "
                "went wrong so a crash report is unfortunately required.\n\n"
                "If you don't wish to share your capture that is OK. You can also email me at <a "
-               "href=\"mailto:baldurk@baldurk.org?subject=RenderDoc%20Unrecoverable%20error\">"
-               "baldurk@baldurk.org</a> with information and I can help investigate.</html>"));
+               "href=\"mailto:baldurk@renderdoc.org?subject=RenderDoc%20Unrecoverable%20error\">"
+               "baldurk@renderdoc.org</a> with information and I can help investigate.</html>"));
       return;
     }
   }

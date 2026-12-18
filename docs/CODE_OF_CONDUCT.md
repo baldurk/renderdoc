@@ -1,6 +1,6 @@
 I want RenderDoc to be an open and welcoming project, and for that reason I want to make sure that people feel secure joining the project by outlining and enforcing expected behaviour from members of the community. This code of conduct is used in many open source projects and embodies that spirit of inclusiveness well.
 
-The full text is listed below. Anywhere that 'community leaders' are referred to as a collective group, this currently refers just directly to me. If you have any queries or issues with the code of conduct, you can get in touch with me [directly via email](mailto:baldurk@baldurk.org)
+The full text is listed below. Anywhere that 'community leaders' are referred to as a collective group, this currently refers just directly to me. If you have any queries or issues with the code of conduct, you can get in touch with me [directly via email](mailto:baldurk@renderdoc.org)
 
 # Contributor Covenant Code of Conduct
 
@@ -64,7 +64,7 @@ representative at an online or offline event.
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the community leaders responsible for enforcement at
-[baldurk@baldurk.org](mailto:baldurk@baldurk.org).
+[baldurk@renderdoc.org](mailto:baldurk@renderdoc.org).
 All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the

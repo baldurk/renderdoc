@@ -36,7 +36,7 @@ Be sure that your repro steps really are steps that anyone can follow. Most of t
 
 Github has a file size limit for uploaded files. In most cases your capture or application will be too large, so you can use a free online service such as dropbox, google drive, mega, or others to share your files.
 
-If you want to share your capture or application privately then please [email me](mailto:baldurk@baldurk.org?subject=RenderDoc%20bug) with it.
+If you want to share your capture or application privately then please [email me](mailto:baldurk@renderdoc.org?subject=RenderDoc%20bug) with it.
 
 When you have no problems sharing these, please do so as soon as you open your issue. If you open the issue without any reproducing materials, then in many cases I'll have to reply to ask for them anyway!
 

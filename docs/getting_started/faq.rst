@@ -1,7 +1,7 @@
 FAQ
 ===
 
-Here is a list of commonly asked questions about RenderDoc. Feel free to `contact me <mailto:baldurk@baldurk.org?subject=RenderDoc%20question>`_ if you have another question that isn't covered here or in this document.
+Here is a list of commonly asked questions about RenderDoc. Feel free to `contact me <mailto:baldurk@renderdoc.org?subject=RenderDoc%20question>`_ if you have another question that isn't covered here or in this document.
 
 What are the details of RenderDoc's Anonymous Analytics?
 --------------------------------------------------------
@@ -38,7 +38,7 @@ All of the good names were taken :-(.
 Who can I contact about bugs, feature requests, other queries?
 --------------------------------------------------------------
 
-At the moment there's just me at the wheel - feel free to `contact me <mailto:baldurk@baldurk.org?subject=RenderDoc%20feedback>`__ if you have anything you'd like to ask or suggest. I use a `GitHub repository <https://github.com/baldurk/renderdoc>`_ for tracking bugs and feature requests so that's the best place to file an issue.
+At the moment there's just me at the wheel - feel free to `contact me <mailto:baldurk@renderdoc.org?subject=RenderDoc%20feedback>`__ if you have anything you'd like to ask or suggest. I use a `GitHub repository <https://github.com/baldurk/renderdoc>`_ for tracking bugs and feature requests so that's the best place to file an issue.
 
 I work on RenderDoc full time contracting for Valve Software, and I am happy to help with anything and work with you if you have any issues that need attention.
 
