@@ -585,7 +585,7 @@ void RenderDoc::UnloadCrashHandler()
 
 void RenderDoc::RegisterMemoryRegion(void *mem, size_t size)
 {
-  SCOPED_READLOCK(m_ExHandlerLock);
+  SCOPED_WRITELOCK(m_ExHandlerLock);
 
   if(m_ExHandler)
     m_ExHandler->RegisterMemoryRegion(mem, size);
@@ -593,7 +593,7 @@ void RenderDoc::RegisterMemoryRegion(void *mem, size_t size)
 
 void RenderDoc::UnregisterMemoryRegion(void *mem)
 {
-  SCOPED_READLOCK(m_ExHandlerLock);
+  SCOPED_WRITELOCK(m_ExHandlerLock);
 
   if(m_ExHandler)
     m_ExHandler->UnregisterMemoryRegion(mem);
